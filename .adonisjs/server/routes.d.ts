@@ -154,6 +154,10 @@ export type ScannedRoutes = {
     'geofence.store': { paramsTuple?: []; params?: {} }
     'geofence.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'geofence.toggle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'site.index': { paramsTuple?: []; params?: {} }
+    'site.store': { paramsTuple?: []; params?: {} }
+    'site.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'site.toggle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'speed_policy.index': { paramsTuple?: []; params?: {} }
     'speed_policy.store': { paramsTuple?: []; params?: {} }
     'speed_policy.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -285,6 +289,10 @@ export type ScannedRoutes = {
     'admin.geofence.store_all': { paramsTuple?: []; params?: {} }
     'admin.geofence.update_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.geofence.toggle_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.site.index_all': { paramsTuple?: []; params?: {} }
+    'admin.site.store_all': { paramsTuple?: []; params?: {} }
+    'admin.site.update_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.site.toggle_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.speed_policy.index_all': { paramsTuple?: []; params?: {} }
     'admin.speed_policy.store_all': { paramsTuple?: []; params?: {} }
     'admin.speed_policy.update_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -378,6 +386,7 @@ export type ScannedRoutes = {
     'client_subscription.index': { paramsTuple?: []; params?: {} }
     'client_subscription.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'geofence.index': { paramsTuple?: []; params?: {} }
+    'site.index': { paramsTuple?: []; params?: {} }
     'speed_policy.index': { paramsTuple?: []; params?: {} }
     'rule.index': { paramsTuple?: []; params?: {} }
     'admin.device_group.index_all': { paramsTuple?: []; params?: {} }
@@ -438,6 +447,7 @@ export type ScannedRoutes = {
     'admin.subscription.index': { paramsTuple?: []; params?: {} }
     'admin.subscription.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.geofence.index_all': { paramsTuple?: []; params?: {} }
+    'admin.site.index_all': { paramsTuple?: []; params?: {} }
     'admin.speed_policy.index_all': { paramsTuple?: []; params?: {} }
     'admin.rule.index_all': { paramsTuple?: []; params?: {} }
     'admin.incident.index_all': { paramsTuple?: []; params?: {} }
@@ -519,6 +529,7 @@ export type ScannedRoutes = {
     'client_subscription.index': { paramsTuple?: []; params?: {} }
     'client_subscription.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'geofence.index': { paramsTuple?: []; params?: {} }
+    'site.index': { paramsTuple?: []; params?: {} }
     'speed_policy.index': { paramsTuple?: []; params?: {} }
     'rule.index': { paramsTuple?: []; params?: {} }
     'admin.device_group.index_all': { paramsTuple?: []; params?: {} }
@@ -579,6 +590,7 @@ export type ScannedRoutes = {
     'admin.subscription.index': { paramsTuple?: []; params?: {} }
     'admin.subscription.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.geofence.index_all': { paramsTuple?: []; params?: {} }
+    'admin.site.index_all': { paramsTuple?: []; params?: {} }
     'admin.speed_policy.index_all': { paramsTuple?: []; params?: {} }
     'admin.rule.index_all': { paramsTuple?: []; params?: {} }
     'admin.incident.index_all': { paramsTuple?: []; params?: {} }
@@ -652,6 +664,8 @@ export type ScannedRoutes = {
     'client_subscription.change_status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'geofence.store': { paramsTuple?: []; params?: {} }
     'geofence.toggle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'site.store': { paramsTuple?: []; params?: {} }
+    'site.toggle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'speed_policy.store': { paramsTuple?: []; params?: {} }
     'speed_policy.toggle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'rule.store': { paramsTuple?: []; params?: {} }
@@ -687,6 +701,8 @@ export type ScannedRoutes = {
     'admin.subscription.change_status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.geofence.store_all': { paramsTuple?: []; params?: {} }
     'admin.geofence.toggle_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.site.store_all': { paramsTuple?: []; params?: {} }
+    'admin.site.toggle_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.speed_policy.store_all': { paramsTuple?: []; params?: {} }
     'admin.speed_policy.toggle_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.rule.store_all': { paramsTuple?: []; params?: {} }
@@ -746,6 +762,7 @@ export type ScannedRoutes = {
     'driver_group.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'client_subscription.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'geofence.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'site.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'speed_policy.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'rule.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.device_group.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -760,6 +777,7 @@ export type ScannedRoutes = {
     'admin.offer.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.subscription.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.geofence.update_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.site.update_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.speed_policy.update_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.rule.update_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.incident.status_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

@@ -1,7 +1,12 @@
 /*
 actions lié à une règle
 */
-import { ACTIONS_WITHOUT_VALUE } from '#domain/policy/code_legacy/rule/rule_actions'
+import {
+  ACTIONS_WITHOUT_VALUE,
+  ENGINE_CUT_COMMAND,
+  RULE_ENGINE_ACTION_TYPES,
+  type RuleActionType,
+} from '#domain/policy/code_legacy/rule/rule_actions'
 /*
 severité d'une règle
 */
@@ -12,16 +17,23 @@ types d'évènements lié à une règle
 import {
   type EventType,
   PUSH_ONLY_EVENT_TYPES,
+  RULE_TRIGGERS,
+  type RuleTrigger,
 } from '#domain/policy/code_legacy/rule/rule_event_types'
 /*
 champs d'une règle
 */
 import {
   EVENT_RULE_FIELDS,
+  GENERAL_SPEED_LIMIT_KPH,
+  PARKING_DURATION_MAX_MINUTES,
+  PARKING_DURATION_MIN_MINUTES,
+  RULE_CONDITIONS,
   RULE_OPERATORS_BY_FIELD,
   type RuleField,
   TIME_RANGE_PATTERN,
 } from '#domain/policy/code_legacy/rule/rule_fields'
+import type { RuleOperator } from '#domain/policy/code_legacy/rule/rule_operators'
 /*
 canal de notification
 */
@@ -53,6 +65,14 @@ import {
   SPEED_LIMIT_MIN_KPH,
   type SpeedPolicyDraft,
 } from '#domain/policy/code_legacy/rule/speed_policy_types'
+/*
+types d'un site (point d'intérêt)
+*/
+import {
+  SITE_RADIUS_MAX_M,
+  SITE_RADIUS_MIN_M,
+  type SiteDraft,
+} from '#domain/policy/code_legacy/rule/site_types'
 
 /**
  * =========================================================================
@@ -73,6 +93,37 @@ import {
 /** Champs de condition acceptés pour un événement. */
 export function ruleFieldsForEvent(event: EventType): readonly RuleField[] {
   return EVENT_RULE_FIELDS[event] ?? []
+}
+
+/** L'événement est-il l'une des 7 règles configurables ? */
+export function isRuleTrigger(event: EventType): event is RuleTrigger {
+  return (RULE_TRIGGERS as readonly EventType[]).includes(event)
+}
+
+/**
+ * Opérateurs autorisés pour une condition : ceux de la règle (`RULE_CONDITIONS`)
+ * pour les 7 règles, sinon ceux du champ.
+ */
+export function ruleOperatorsFor(event: EventType, field: RuleField): readonly RuleOperator[] {
+  if (isRuleTrigger(event) && RULE_CONDITIONS[event].field === field) {
+    return RULE_CONDITIONS[event].operators
+  }
+  return RULE_OPERATORS_BY_FIELD[field]
+}
+
+/**
+ * Valeur d'une condition telle qu'elle est stockée : la règle « vitesse de
+ * conduite » compare toujours à la limitation générale (90 km/h).
+ */
+export function conditionValue(event: EventType, field: RuleField, value: string): string {
+  if (event === 'overspeed' && field === 'speed') return String(GENERAL_SPEED_LIMIT_KPH)
+  return value
+}
+
+/** Paramètre d'une action tel qu'il est stocké : `command` = coupure moteur. */
+export function actionValue(type: RuleActionType, value: string): string {
+  if (type === 'command') return ENGINE_CUT_COMMAND
+  return value
 }
 
 /** Canaux d'une notification : push toujours, plus SMS / e-mail si l'événement le permet. */
@@ -120,7 +171,21 @@ export function conditionTarget(target?: {
  */
 export function ruleProblem(input: RuleDraft): string | null {
   if (!input.name.trim()) return 'Nom de la règle obligatoire.'
+  if (!isRuleTrigger(input.trigger)) {
+    return 'Cet événement ne se configure pas dans le moteur de règles.'
+  }
+  if (input.conditions.length === 0) return 'Ajoutez la condition de la règle.'
   if (input.actions.length === 0) return 'Ajoutez au moins une action.'
+  if (
+    input.actions.some(
+      (a) => !(RULE_ENGINE_ACTION_TYPES as readonly RuleActionType[]).includes(a.type)
+    )
+  ) {
+    return 'Une règle peut seulement envoyer une notification ou couper le moteur.'
+  }
+  if (new Set(input.actions.map((a) => a.type)).size !== input.actions.length) {
+    return "Chaque action ne peut figurer qu'une fois."
+  }
   if (input.actions.some((a) => !ACTIONS_WITHOUT_VALUE.includes(a.type) && !a.value.trim())) {
     return 'Renseignez le paramètre de chaque action.'
   }
@@ -132,7 +197,7 @@ export function ruleProblem(input: RuleDraft): string | null {
     if (!allowed.includes(c.field)) {
       return "Une condition ne correspond pas à l'événement sélectionné."
     }
-    if (!RULE_OPERATORS_BY_FIELD[c.field].includes(c.operator)) {
+    if (!ruleOperatorsFor(input.trigger, c.field).includes(c.operator)) {
       return 'Un opérateur ne correspond pas au type de condition.'
     }
     if (c.field === 'zone' ? zoneIdsOf(input.trigger, c).length === 0 : !c.value.trim()) {
@@ -140,6 +205,23 @@ export function ruleProblem(input: RuleDraft): string | null {
     }
     if ((c.field === 'speed' || c.field === 'duration') && !(Number(c.value) >= 0)) {
       return 'La vitesse et la durée doivent être supérieures ou égales à zéro.'
+    }
+    if (
+      input.trigger === 'overspeed' &&
+      c.field === 'speed' &&
+      Number(c.value) !== GENERAL_SPEED_LIMIT_KPH
+    ) {
+      return `La vitesse de conduite se compare à la limitation générale (${GENERAL_SPEED_LIMIT_KPH} km/h).`
+    }
+    if (c.field === 'parking_duration') {
+      const minutes = Number(c.value)
+      if (
+        !Number.isInteger(minutes) ||
+        minutes < PARKING_DURATION_MIN_MINUTES ||
+        minutes > PARKING_DURATION_MAX_MINUTES
+      ) {
+        return `Temps de stationnement : un nombre entier de minutes entre ${PARKING_DURATION_MIN_MINUTES} et ${PARKING_DURATION_MAX_MINUTES}.`
+      }
     }
     if (c.field === 'time' && !TIME_RANGE_PATTERN.test(c.value)) {
       return 'Indiquez une plage horaire valide (HH:MM-HH:MM).'
@@ -196,7 +278,13 @@ export function resolveConditions(
     if (c.field === 'zone') {
       const ids = zoneIdsOf(trigger, c)
       const zones = ids.map((id) => refs.zones.get(id))
-      if (zones.some((z) => !zoneWatches(z, trigger))) {
+      // « égale à » : la zone doit surveiller l'événement (entrée / sortie) ;
+      // « différente de » : la zone n'est qu'une référence, active.
+      if (
+        c.operator === 'neq'
+          ? zones.some((z) => !z?.active)
+          : zones.some((z) => !zoneWatches(z, trigger))
+      ) {
         return { problem: "Chaque zone choisie doit être active et configurée pour l'événement." }
       }
       out.value = ids[0]
@@ -205,6 +293,11 @@ export function resolveConditions(
         out.values = ids
         out.valueLabels = zones.map((z) => z!.name)
       }
+    }
+    if (c.field === 'site') {
+      const site = refs.sites.get(c.value)
+      if (!site?.active) return { problem: "Choisissez un point d'intérêt actif de ce client." }
+      out.valueLabel = site.name
     }
     if (c.field === 'schedule') {
       const schedule = refs.schedules.get(c.value)
@@ -255,6 +348,18 @@ export function geofenceProblem(input: GeofenceDraft): string | null {
   }
   if (input.shape === 'polygon' && input.points.length < MIN_POLYGON_POINTS) {
     return `Polygone : cliquez au moins ${MIN_POLYGON_POINTS} sommets sur la carte.`
+  }
+  return null
+}
+
+// --------------------------------------------------- sites (points d'intérêt)
+
+/** Site (point d'intérêt) : premier problème, ou `null`. */
+export function siteProblem(input: SiteDraft): string | null {
+  if (!input.name.trim()) return "Nom du point d'intérêt obligatoire."
+  if (!input.position) return 'Cliquez sur la carte pour placer le point.'
+  if (input.radiusM < SITE_RADIUS_MIN_M || input.radiusM > SITE_RADIUS_MAX_M) {
+    return `Rayon de détection entre ${SITE_RADIUS_MIN_M} et ${SITE_RADIUS_MAX_M} m.`
   }
   return null
 }

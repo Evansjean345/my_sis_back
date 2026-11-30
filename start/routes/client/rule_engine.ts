@@ -3,11 +3,13 @@ const GeofenceController = () => import('#presentation/http/controllers/policy/g
 const SpeedPolicyController = () =>
   import('#presentation/http/controllers/policy/speed_policy_controller')
 const RuleController = () => import('#presentation/http/controllers/policy/rule_controller')
+const SiteController = () => import('#presentation/http/controllers/policy/site_controller')
 
 /**
  * Moteur de règles de MON organisation (migration 032) : zones, politiques de
  * vitesse, règles. Lecture : `geofence:read` / `policy:read` ; écriture :
  * `geofence:write` / `policy:write` (admin). Pas de suppression : `/toggle`.
+ * Sites (points d'intérêt, migration 036) : mêmes droits que les zones.
  */
 export const ruleEngineRoutes = () => {
   router
@@ -18,6 +20,17 @@ export const ruleEngineRoutes = () => {
       router.post('/:id/toggle', [GeofenceController, 'toggle'])
     })
     .prefix('/geofences')
+    .where('id', router.matchers.uuid())
+
+  // Sites (points d'intérêt) : règles « entrée de site » / « sortie de site ».
+  router
+    .group(() => {
+      router.get('/', [SiteController, 'index'])
+      router.post('/', [SiteController, 'store'])
+      router.patch('/:id', [SiteController, 'update'])
+      router.post('/:id/toggle', [SiteController, 'toggle'])
+    })
+    .prefix('/sites')
     .where('id', router.matchers.uuid())
 
   router

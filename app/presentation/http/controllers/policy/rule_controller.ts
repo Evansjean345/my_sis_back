@@ -2,7 +2,9 @@ import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import type { RuleConditionInput } from '#domain/policy/code_legacy/rule/rule_types'
 import {
+  actionValue,
   conditionTarget,
+  conditionValue,
   notificationChannels,
   resolveConditions,
   ruleProblem,
@@ -27,6 +29,12 @@ import { RuleEngineBase } from '#presentation/http/controllers/policy/rule_engin
  * Une règle = un événement déclencheur + des conditions (ET ; les zones
  * d'une même SORTIE en OU) + des actions ordonnées (alerte, notification,
  * incident, commande) + une gravité. Une règle inactive n'est jamais évaluée.
+ *
+ * Refonte (migration 036) : 7 règles seulement — vitesse de conduite (= / ≠
+ * 90 km/h), sortie / entrée de zone (= / ≠ zone), entrée / sortie de site
+ * (point d'intérêt), circulation hors horaire (= / ≠ planning), temps de
+ * stationnement (= / ≠ / < / > minutes) ; actions : notification ou
+ * coupure moteur (`engine_cut`).
  *
  * Vérifications (mêmes que la maquette) :
  *   - chaque condition correspond à l'événement et à son opérateur ;
@@ -95,13 +103,13 @@ export default class RuleController extends RuleEngineBase {
     const conditions: RuleConditionInput[] = champs.conditions.map((c) => ({
       field: c.field,
       operator: c.operator,
-      value: c.value ?? '',
+      value: conditionValue(trigger, c.field, c.value ?? ''),
       values: c.values,
       target: conditionTarget(c.target),
     }))
     const actions = champs.actions.map((a) => ({
       type: a.type,
-      value: a.value ?? '',
+      value: actionValue(a.type, a.value ?? ''),
       ...(a.type === 'notify' ? { channels: notificationChannels(trigger, a.channels) } : {}),
     }))
     const probleme = ruleProblem({ name: champs.name, trigger, conditions, actions })

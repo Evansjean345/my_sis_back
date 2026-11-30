@@ -1,11 +1,12 @@
 import vine from '@vinejs/vine'
 import { GEOFENCE_KINDS, GEOFENCE_SHAPES } from '#domain/policy/code_legacy/rule/geofence_types'
-import { RULE_ACTION_TYPES } from '#domain/policy/code_legacy/rule/rule_actions'
+import { RULE_ENGINE_ACTION_TYPES } from '#domain/policy/code_legacy/rule/rule_actions'
 import { SEVERITIES } from '#domain/policy/code_legacy/rule/rule_event_severity'
-import { EVENT_TYPES } from '#domain/policy/code_legacy/rule/rule_event_types'
+import { RULE_TRIGGERS } from '#domain/policy/code_legacy/rule/rule_event_types'
 import { RULE_FIELDS } from '#domain/policy/code_legacy/rule/rule_fields'
 import { NOTIFICATION_CHANNELS } from '#domain/policy/code_legacy/rule/rule_notification_channels'
 import { RULE_OPERATORS } from '#domain/policy/code_legacy/rule/rule_operators'
+import { SITE_RADIUS_MAX_M, SITE_RADIUS_MIN_M } from '#domain/policy/code_legacy/rule/site_types'
 import {
   SPEED_LIMIT_MAX_KPH,
   SPEED_LIMIT_MIN_KPH,
@@ -52,6 +53,20 @@ export const geofenceValidator = vine.compile(
   })
 )
 
+/** POST / PATCH [/admin]/sites — point d'intérêt placé sur la carte. */
+export const siteValidator = vine.compile(
+  vine.object({
+    organizationId: vine.string().uuid().optional(),
+    name: name(),
+    description: description(),
+    /** Absent : refusé par le domaine (« Cliquez sur la carte… »). */
+    position: latLng().nullable().optional(),
+    /** Rayon de détection (mètres), 100 m par défaut. */
+    radiusM: vine.number().min(SITE_RADIUS_MIN_M).max(SITE_RADIUS_MAX_M).optional(),
+    active: vine.boolean().optional(),
+  })
+)
+
 /** POST / PATCH [/admin]/speed-policies */
 export const speedPolicyValidator = vine.compile(
   vine.object({
@@ -81,7 +96,8 @@ export const ruleValidator = vine.compile(
     organizationId: vine.string().uuid().optional(),
     name: name(),
     description: description(),
-    trigger: vine.enum(EVENT_TYPES),
+    /** Une des 7 règles (`RULE_TRIGGERS`). */
+    trigger: vine.enum(RULE_TRIGGERS),
     conditions: vine
       .array(
         vine.object({
@@ -100,7 +116,8 @@ export const ruleValidator = vine.compile(
       .array(
         vine.object({
           id: vine.string().maxLength(64).optional(),
-          type: vine.enum(RULE_ACTION_TYPES),
+          /** Notification ou coupure moteur (`RULE_ENGINE_ACTION_TYPES`). */
+          type: vine.enum(RULE_ENGINE_ACTION_TYPES),
           value: vine.string().trim().maxLength(200).optional(),
           channels: vine.array(vine.enum(NOTIFICATION_CHANNELS)).optional(),
         })
@@ -112,9 +129,11 @@ export const ruleValidator = vine.compile(
 )
 
 /** POST [/admin]/{geofences|speed-policies|rules}/:id/toggle */
+// (sert aussi à POST [/admin]/sites/:id/toggle)
 export const toggleValidator = vine.compile(vine.object({ active: vine.boolean() }))
 
 /** GET /admin/{geofences|speed-policies|rules}?organizationId= */
+// (sert aussi à GET /admin/sites?organizationId=)
 export const ruleEngineListValidator = vine.compile(
   vine.object({ organizationId: vine.string().uuid().optional() })
 )

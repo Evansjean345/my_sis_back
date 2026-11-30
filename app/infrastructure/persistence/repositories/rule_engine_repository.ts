@@ -10,6 +10,7 @@ import type { Severity } from '#domain/policy/code_legacy/rule/rule_event_severi
 import type { EventType } from '#domain/policy/code_legacy/rule/rule_event_types'
 import type { ResolvedCondition, RuleReferences } from '#domain/policy/code_legacy/rule/rule_types'
 import type { SpeedScope } from '#domain/policy/code_legacy/rule/speed_policy_types'
+import { SITE_COLOR } from '#domain/policy/code_legacy/rule/site_types'
 
 /**
  * =========================================================================
@@ -19,6 +20,8 @@ import type { SpeedScope } from '#domain/policy/code_legacy/rule/speed_policy_ty
  * Lectures et écritures SQL des trois ressources, au format attendu par le
  * tableau de bord. `organizationId = null` : toutes les organisations
  * (Super Admin) ; sinon, une seule.
+ *
+ * Sites (points d'intérêt) : `geofences` de type `poi`.
  *
  * Géométrie (PostGIS) : un cercle est stocké en polygone (`ST_Buffer` du
  * centre) avec son centre et son rayon ; un polygone, en MultiPolygon fermé.
@@ -242,6 +245,118 @@ export async function saveGeofence(
       )
     }
     return zoneId!
+  })
+}
+
+// =========================================================================
+//  Sites (points d'intérêt) — `geofences` de type `poi`
+// =========================================================================
+
+export interface SiteDto {
+  id: string
+  organizationId: string
+  organization: OrganizationRef
+  name: string
+  description: string | null
+  position: LatLng
+  radiusM: number
+  color: string
+  active: boolean
+  updatedAt: string
+}
+
+export interface SiteInput {
+  organizationId: string
+  name: string
+  description: string | null
+  position: LatLng
+  radiusM: number
+  active: boolean
+}
+
+export async function listSites(organizationId: string | null): Promise<SiteDto[]> {
+  const rows = await db
+    .from('geofences as g')
+    .join('organizations as o', 'o.id', 'g.organization_id')
+    .whereNull('g.deleted_at')
+    .where('g.kind', 'poi')
+    .if(organizationId !== null, (q) => q.where('g.organization_id', organizationId!))
+    .orderBy('g.name')
+    .select(
+      'g.id',
+      'g.organization_id',
+      'g.name',
+      'g.description',
+      'g.radius_m',
+      'g.color',
+      'g.is_active',
+      'g.updated_at',
+      'o.name as org_name',
+      'o.code as org_code',
+      db.raw('ST_Y(g.center::geometry) as lat'),
+      db.raw('ST_X(g.center::geometry) as lng')
+    )
+  return rows.map((r: any) => ({
+    id: r.id,
+    organizationId: r.organization_id,
+    organization: { id: r.organization_id, name: r.org_name, code: r.org_code },
+    name: r.name,
+    description: r.description,
+    position: { lat: Number(r.lat), lng: Number(r.lng) },
+    radiusM: Number(r.radius_m),
+    color: r.color ?? SITE_COLOR,
+    active: r.is_active,
+    updatedAt: new Date(r.updated_at).toISOString(),
+  }))
+}
+
+export async function findSiteDto(id: string): Promise<SiteDto | null> {
+  const row = await db
+    .from('geofences')
+    .where('id', id)
+    .where('kind', 'poi')
+    .whereNull('deleted_at')
+    .first()
+  if (!row) return null
+  const all = await listSites(row.organization_id)
+  return all.find((s) => s.id === id) ?? null
+}
+
+/**
+ * Crée ou remplace un site : cercle de `radiusM` mètres autour du point
+ * (géométrie obligatoire de `geofences`), surveillé à l'entrée ET à la sortie.
+ */
+export async function saveSite(input: SiteInput, actorId: string | null, id?: string) {
+  return db.transaction(async (trx) => {
+    const { lat, lng } = input.position
+    const values = {
+      name: input.name.trim(),
+      description: input.description,
+      kind: 'poi',
+      shape_type: 'circle',
+      geom: db.raw(
+        `ST_Multi(ST_Buffer(ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography, ?)::geometry)::geography`,
+        [lng, lat, input.radiusM]
+      ),
+      center: db.raw('ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography', [lng, lat]),
+      radius_m: input.radiusM,
+      color: SITE_COLOR,
+      alert_on_entry: true,
+      alert_on_exit: true,
+      is_active: input.active,
+    }
+    let siteId = id
+    if (siteId) {
+      await trx.from('geofences').where('id', siteId).update(values)
+    } else {
+      const [row] = await trx
+        .table('geofences')
+        .insert({ ...values, organization_id: input.organizationId, created_by: actorId })
+        .returning('id')
+      siteId = row.id as string
+    }
+    await trx.rawQuery('UPDATE geofences SET area_m2 = ST_Area(geom) WHERE id = ?', [siteId])
+    return siteId!
   })
 }
 
@@ -550,15 +665,28 @@ async function replaceChildren(trx: Executor, ruleId: string, input: RuleInput) 
 //  Activation et références
 // =========================================================================
 
-const TABLES = { geofence: 'geofences', speed: 'speed_policies', rule: 'policies' } as const
+const TABLES = {
+  geofence: 'geofences',
+  speed: 'speed_policies',
+  rule: 'policies',
+  site: 'geofences',
+} as const
 export type RuleEngineKind = keyof typeof TABLES
+
+/** Zones et sites partagent `geofences` : chaque ressource ne voit que son type. */
+const GEOFENCE_KINDS_OF: Partial<Record<RuleEngineKind, readonly string[]>> = {
+  geofence: ['authorized', 'forbidden'],
+  site: ['poi'],
+}
 
 /** Organisation d'une ressource vivante, ou `null`. */
 export async function ownerOf(kind: RuleEngineKind, id: string): Promise<string | null> {
+  const kinds = GEOFENCE_KINDS_OF[kind]
   const r = await db
     .from(TABLES[kind])
     .where('id', id)
     .whereNull('deleted_at')
+    .if(Boolean(kinds), (q) => q.whereIn('kind', [...kinds!]))
     .select('organization_id')
     .first()
   return r?.organization_id ?? null
@@ -578,7 +706,7 @@ export async function organizationExists(id: string): Promise<boolean> {
  * véhicules, flottes), au format du domaine (`RuleReferences`).
  */
 export async function referencesOf(organizationId: string): Promise<RuleReferences> {
-  const [policies, zones, schedules, vehicles, fleets] = await Promise.all([
+  const [policies, zones, sites, schedules, vehicles, fleets] = await Promise.all([
     db
       .from('speed_policies')
       .where('organization_id', organizationId)
@@ -588,7 +716,14 @@ export async function referencesOf(organizationId: string): Promise<RuleReferenc
       .from('geofences')
       .where('organization_id', organizationId)
       .whereNull('deleted_at')
+      .whereIn('kind', ['authorized', 'forbidden'])
       .select('id', 'name', 'is_active', 'alert_on_entry', 'alert_on_exit'),
+    db
+      .from('geofences')
+      .where('organization_id', organizationId)
+      .whereNull('deleted_at')
+      .where('kind', 'poi')
+      .select('id', 'name', 'is_active'),
     db
       .from('usage_schedules')
       .where('organization_id', organizationId)
@@ -618,6 +753,7 @@ export async function referencesOf(organizationId: string): Promise<RuleReferenc
         },
       ])
     ),
+    sites: new Map(sites.map((s: any) => [s.id, { name: s.name, active: s.is_active }])),
     schedules: new Map(schedules.map((s: any) => [s.id, { name: s.name, active: s.is_active }])),
     vehicles: new Map(
       vehicles.map((v: any) => [

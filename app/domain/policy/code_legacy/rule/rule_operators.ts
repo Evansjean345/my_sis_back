@@ -20,5 +20,8 @@ neq != not equal
 in (inside)
 outside (outside)
 */
+/*
+opérateur de règles SISBM
+*/
 export const RULE_OPERATORS = ['gt', 'lt', 'eq', 'neq', 'in', 'outside'] as const
 export type RuleOperator = (typeof RULE_OPERATORS)[number]

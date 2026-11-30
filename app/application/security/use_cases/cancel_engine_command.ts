@@ -25,6 +25,9 @@ export interface CancelEngineCommandInput {
  * de condamner le boîtier. La machine à états de l'agrégat n'autorise
  * l'annulation qu'avant l'envoi (`approved`, `queued`).
  */
+/*
+annuler une commande moteur qui n'a pas été émise
+*/
 @inject()
 export class CancelEngineCommand implements UseCase<CancelEngineCommandInput, { status: string }> {
   constructor(
@@ -34,8 +37,14 @@ export class CancelEngineCommand implements UseCase<CancelEngineCommandInput, { 
     private readonly audit: AuditLogger
   ) {}
 
+  /*
+  Fonction d'éxecution pour annulation d'une commande
+  */
   async execute(input: CancelEngineCommandInput): Promise<Result<{ status: string }, DomainError>> {
     return this.unitOfWork.run(async (tx) => {
+      /*
+      fonction d'execution d'une commande
+      */
       const command = await this.commands.findById(CommandId.from(input.commandId), tx)
       if (!command) return Err(new NotFoundError('Commande', input.commandId))
 
@@ -49,6 +58,9 @@ export class CancelEngineCommand implements UseCase<CancelEngineCommandInput, { 
       await this.commands.save(command, tx)
       tx.collect(command.pullDomainEvents())
 
+      /*
+      enregistrement de la commande selectionnée
+      */
       await this.audit.record({
         context: input.context,
         action: `security.${command.commandType}.cancelled`,

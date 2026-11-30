@@ -88,6 +88,11 @@ const ISSUES_PONCTUELLES: ReadonlySet<EnforcementOutcome> = new Set(ONE_TIME_OUT
  * client ne doit pas rester ouverte parce que le boîtier d'un autre ne
  * répond pas.
  */
+/*
+appliquer les plages horaires pour la resolution d'une coupure moteur
+calendriers -> resolveUsage - > verdict (libre ou immobilisé)
+verdict + mémoire + faits -> decideEnforcement -> action(cut /restore / rien (nothing))
+*/
 export class EnforceUsageSchedules implements UseCase<
   EnforceUsageSchedulesInput,
   EnforcementReport
@@ -104,6 +109,10 @@ export class EnforceUsageSchedules implements UseCase<
     private readonly onError: (err: unknown, vehicleId: string) => void = () => {}
   ) {}
 
+  /*
+  execution d'une coupure moteur
+  (vehcileId ou organizationId)
+  */
   async execute(
     input: EnforceUsageSchedulesInput = {}
   ): Promise<Result<EnforcementReport, DomainError>> {

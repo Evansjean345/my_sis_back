@@ -2,16 +2,21 @@ import { test } from '@japa/runner'
 import {
   EVENT_TYPES,
   PUSH_ONLY_EVENT_TYPES,
+  RULE_TRIGGERS,
 } from '#domain/policy/code_legacy/rule/rule_event_types'
 import type { RuleReferences } from '#domain/policy/code_legacy/rule/rule_types'
 import {
+  actionValue,
   conditionTarget,
+  conditionValue,
   geofenceAlerts,
   geofenceProblem,
   notificationChannels,
   resolveConditions,
   ruleFieldsForEvent,
+  ruleOperatorsFor,
   ruleProblem,
+  siteProblem,
   speedPolicyProblem,
   zoneIdsOf,
 } from '#domain/policy/rule_policy'
@@ -20,7 +25,7 @@ const base = {
   name: 'Sortie du dépôt',
   trigger: 'geofence_exit' as const,
   conditions: [{ field: 'zone' as const, operator: 'eq' as const, value: 'z1' }],
-  actions: [{ type: 'alert' as const, value: 'critical' }],
+  actions: [{ type: 'notify' as const, value: '', channels: ['push'] }],
 }
 
 test.group('Règles — cohérence', () => {
@@ -28,20 +33,89 @@ test.group('Règles — cohérence', () => {
     assert.isNull(ruleProblem(base))
   })
 
-  test('au moins une action, gravité valide', ({ assert }) => {
+  test('au moins une action : notification ou coupure moteur, sans doublon', ({ assert }) => {
     assert.equal(ruleProblem({ ...base, actions: [] }), 'Ajoutez au moins une action.')
-    assert.match(
-      ruleProblem({ ...base, actions: [{ type: 'alert', value: 'urgent' }] })!,
-      /gravité/
+    assert.isNull(
+      ruleProblem({
+        ...base,
+        actions: [...base.actions, { type: 'command', value: actionValue('command', '') }],
+      })
     )
+    for (const type of ['alert', 'incident'] as const) {
+      assert.match(
+        ruleProblem({ ...base, actions: [{ type, value: 'critical' }] })!,
+        /notification ou couper le moteur/
+      )
+    }
     assert.match(
-      ruleProblem({ ...base, actions: [{ type: 'incident', value: ' ' }] })!,
-      /paramètre/
+      ruleProblem({ ...base, actions: [...base.actions, ...base.actions] })!,
+      /qu'une fois/
     )
+    assert.equal(actionValue('command', 'autre'), 'engine_cut')
+  })
+
+  test('les 7 règles et leur condition obligatoire', ({ assert }) => {
+    assert.deepEqual(
+      [...RULE_TRIGGERS],
+      [
+        'overspeed',
+        'geofence_exit',
+        'geofence_entry',
+        'site_entry',
+        'site_exit',
+        'schedule_violation',
+        'parking_duration',
+      ]
+    )
+    assert.match(ruleProblem({ ...base, conditions: [] })!, /condition de la règle/)
+    assert.match(ruleProblem({ ...base, trigger: 'sos', conditions: [] })!, /ne se configure pas/)
+  })
+
+  test('opérateurs de chaque règle (référentiel du backend)', ({ assert }) => {
+    assert.deepEqual(ruleOperatorsFor('overspeed', 'speed'), ['eq', 'neq'])
+    assert.deepEqual(ruleOperatorsFor('geofence_exit', 'zone'), ['eq', 'neq'])
+    assert.deepEqual(ruleOperatorsFor('geofence_entry', 'zone'), ['eq', 'neq'])
+    assert.deepEqual(ruleOperatorsFor('site_entry', 'site'), ['eq'])
+    assert.deepEqual(ruleOperatorsFor('site_exit', 'site'), ['eq'])
+    assert.deepEqual(ruleOperatorsFor('schedule_violation', 'schedule'), ['eq', 'neq'])
+    assert.deepEqual(ruleOperatorsFor('parking_duration', 'parking_duration'), [
+      'eq',
+      'neq',
+      'lt',
+      'gt',
+    ])
+  })
+
+  test('vitesse de conduite : comparée à la limitation générale de 90 km/h', ({ assert }) => {
+    assert.equal(conditionValue('overspeed', 'speed', '130'), '90')
+    const vitesse = (operator: 'eq' | 'neq' | 'gt', value: string) =>
+      ruleProblem({
+        ...base,
+        trigger: 'overspeed',
+        conditions: [{ field: 'speed', operator, value }],
+      })
+    assert.isNull(vitesse('eq', '90'))
+    assert.isNull(vitesse('neq', '90'))
+    assert.match(vitesse('gt', '90')!, /opérateur/)
+    assert.match(vitesse('eq', '110')!, /90 km\/h/)
+  })
+
+  test('temps de stationnement : minutes entières entre 1 et 10080', ({ assert }) => {
+    const parking = (value: string) =>
+      ruleProblem({
+        ...base,
+        trigger: 'parking_duration',
+        conditions: [{ field: 'parking_duration', operator: 'gt', value }],
+      })
+    assert.isNull(parking('30'))
+    assert.match(parking('0')!, /minutes/)
+    assert.match(parking('12.5')!, /minutes/)
+    assert.match(parking('20000')!, /minutes/)
   })
 
   test("la condition correspond à l'événement et à son opérateur", ({ assert }) => {
-    assert.deepEqual(ruleFieldsForEvent('overspeed'), ['speed_policy'])
+    assert.deepEqual(ruleFieldsForEvent('overspeed'), ['speed'])
+    assert.deepEqual(ruleFieldsForEvent('site_entry'), ['site'])
     assert.deepEqual(ruleFieldsForEvent('sos'), [])
     assert.match(ruleProblem({ ...base, trigger: 'overspeed' })!, /ne correspond pas à l'événement/)
     assert.match(
@@ -107,6 +181,14 @@ test.group('Zones et politiques de vitesse', () => {
     )
   })
 
+  test("point d'intérêt : nom, point placé sur la carte, rayon", ({ assert }) => {
+    const site = { name: 'Agence Plateau', position: { lat: 5.32, lng: -4.02 }, radiusM: 100 }
+    assert.isNull(siteProblem(site))
+    assert.match(siteProblem({ ...site, name: ' ' })!, /Nom/)
+    assert.match(siteProblem({ ...site, position: null })!, /carte/)
+    assert.match(siteProblem({ ...site, radiusM: 5 })!, /Rayon/)
+  })
+
   test("l'événement surveillé dépend du type de zone", ({ assert }) => {
     assert.deepEqual(geofenceAlerts('forbidden'), { alertOnEntry: true, alertOnExit: false })
     assert.deepEqual(geofenceAlerts('authorized'), { alertOnEntry: false, alertOnExit: true })
@@ -133,7 +215,7 @@ test.group('Règles — référentiel', () => {
       assert.notInclude(EVENT_TYPES as readonly string[], removed)
       assert.notInclude(PUSH_ONLY_EVENT_TYPES as readonly string[], removed)
     }
-    assert.lengthOf(EVENT_TYPES, 10)
+    assert.lengthOf(EVENT_TYPES, 13)
   })
 
   test('cible normalisée', ({ assert }) => {
@@ -152,6 +234,10 @@ test.group('Règles — références du client', () => {
     zones: new Map([
       ['z1', { name: 'Dépôt', active: true, alertOnEntry: false, alertOnExit: true }],
       ['z2', { name: 'Port', active: true, alertOnEntry: true, alertOnExit: false }],
+    ]),
+    sites: new Map([
+      ['p1', { name: 'Agence Plateau', active: true }],
+      ['p9', { name: 'Ancien site', active: false }],
     ]),
     schedules: new Map([['s1', { name: 'Semaine', active: true }]]),
     vehicles: new Map([
@@ -188,6 +274,28 @@ test.group('Règles — références du client', () => {
       refs
     )
     assert.match('problem' in ko ? ko.problem : '', /configurée pour l'événement/)
+  })
+
+  test('zone « différente de » : une zone active suffit', ({ assert }) => {
+    const r = resolveConditions(
+      'geofence_exit',
+      [{ field: 'zone', operator: 'neq', value: '', values: ['z2'] }],
+      refs
+    )
+    assert.deepEqual('conditions' in r ? r.conditions[0].valueLabels : null, ['Port'])
+  })
+
+  test("site : point d'intérêt actif du client", ({ assert }) => {
+    const ok = resolveConditions(
+      'site_entry',
+      [{ field: 'site', operator: 'eq', value: 'p1' }],
+      refs
+    )
+    assert.equal('conditions' in ok ? ok.conditions[0].valueLabel : null, 'Agence Plateau')
+    for (const value of ['p9', 'inconnu']) {
+      const ko = resolveConditions('site_exit', [{ field: 'site', operator: 'eq', value }], refs)
+      assert.match('problem' in ko ? ko.problem : '', /point d'intérêt actif/)
+    }
   })
 
   test('références inactives ou inconnues refusées', ({ assert }) => {

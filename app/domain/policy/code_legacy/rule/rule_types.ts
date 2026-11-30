@@ -10,12 +10,21 @@ import type { RuleOperator } from '#domain/policy/code_legacy/rule/rule_operator
  */
 
 /** Ciblage d'une condition : toute l'organisation, un véhicule ou une flotte. */
+/*
+Ciblage d'une condition pour une règle 
+all - toute l'organisation
+vehicle - un vehicule d'une organisation
+fleet - la flotte de toute une organsiation
+*/
 export type ConditionTarget =
   | { type: 'all' }
   | { type: 'vehicle'; id: string; label?: string }
   | { type: 'fleet'; id: string; label?: string }
 
 /** Condition telle que saisie (avant vérification des références). */
+/*
+Interface pour condition d'une règle saisie
+*/
 export interface RuleConditionInput {
   field: RuleField
   operator: RuleOperator
@@ -26,6 +35,9 @@ export interface RuleConditionInput {
 }
 
 /** Action telle que saisie. */
+/*
+action d'une règle
+*/
 export interface RuleActionInput {
   type: RuleActionType
   value: string
@@ -62,6 +74,8 @@ export interface RuleReferences {
     string,
     { name: string; active: boolean; alertOnEntry: boolean; alertOnExit: boolean }
   >
+  /** Sites (points d'intérêt) du client. */
+  sites: ReadonlyMap<string, { name: string; active: boolean }>
   schedules: ReadonlyMap<string, { name: string; active: boolean }>
   vehicles: ReadonlyMap<string, { registration: string; active: boolean }>
   fleets: ReadonlyMap<string, { name: string }>

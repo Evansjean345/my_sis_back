@@ -20,7 +20,8 @@ export class LucidClientSpaceReader implements ClientSpaceReader {
               (SELECT count(*) FROM vehicles v
                 WHERE v.organization_id = o.id AND v.deleted_at IS NULL) AS vehicles,
               (SELECT count(*) FROM geofences g
-                WHERE g.organization_id = o.id AND g.deleted_at IS NULL) AS zones,
+                WHERE g.organization_id = o.id AND g.deleted_at IS NULL
+                  AND g.kind <> 'poi') AS zones,
               (SELECT count(*) FROM speed_policies sp
                 WHERE sp.organization_id = o.id AND sp.deleted_at IS NULL) AS speed_policies,
               (SELECT count(*) FROM policies p

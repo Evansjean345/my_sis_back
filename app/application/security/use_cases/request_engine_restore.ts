@@ -111,6 +111,9 @@ export class RequestEngineRestore implements UseCase<
         await this.commands.save(command, tx)
         tx.collect(command.pullDomainEvents())
 
+        /*
+        enregistrement de l'action emise
+        */
         await this.audit.record({
           context: input.context,
           action: 'security.engine_restore.requested',

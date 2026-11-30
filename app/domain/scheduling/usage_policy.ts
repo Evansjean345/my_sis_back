@@ -48,6 +48,9 @@ export function resolveUsage(assignments: readonly ScheduleAssignment[], now: Da
 }
 
 /** Motif inscrit sur la commande moteur (CM-08 : ≥ 5 caractères, toujours explicite). */
+/*
+fonction de resolution et application d'une plage horaire pour un calendrier
+*/
 export function enforcementReason(verdict: UsageVerdict, action: EnforcementAction): string {
   const nom = verdict.decisive ? `« ${verdict.decisive.scheduleName} »` : null
   if (action === 'cut') {

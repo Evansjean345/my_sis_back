@@ -26,6 +26,9 @@ import {
  * Si l'émission échoue AVANT l'envoi, la commande créée est annulée : une
  * commande `approved` orpheline bloquerait le boîtier (CM-09).
  */
+/*
+emetteur d'un engine commande issuer (emetter)
+*/
 export class UseCaseEngineCommandIssuer implements EngineCommandIssuer {
   constructor(
     private readonly immobilize: RequestImmobilization,
@@ -40,6 +43,7 @@ export class UseCaseEngineCommandIssuer implements EngineCommandIssuer {
     organizationId: string
     reason: string
   }): Promise<IssueOutcome> {
+    //context d'execution d'une commande (emetteur) ici c'est le système
     const context: ExecutionContext = {
       actorId: null,
       actorType: 'system',
@@ -47,6 +51,9 @@ export class UseCaseEngineCommandIssuer implements EngineCommandIssuer {
       requestId: `schedule-enforcer:${input.vehicleId}`,
     }
 
+    /*
+    input action
+    */
     const demande =
       input.action === 'cut'
         ? await this.immobilize.execute({
