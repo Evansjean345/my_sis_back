@@ -37,6 +37,14 @@ export interface MqttTransportConfig {
    * SUBACK de l'abonnement, ce qui fait échouer la connexion elle-même.
    */
   maxAttempts?: number
+  /**
+   * Réparation d'une erreur de schéma corrigible sur place (partition
+   * mensuelle manquante) : `true` = réparée, le message est retraité
+   * immédiatement au lieu d'être mis en quarantaine. Au plus 3 fois par
+   * message. Le transport ne sait rien de la base : c'est `sisbm:ingest` qui
+   * fournit la réparation.
+   */
+  repair?: (err: unknown) => Promise<boolean>
 }
 
 /**
@@ -261,6 +269,7 @@ export class MqttTelemetryTransport implements TelemetryTransport {
   ): Promise<void> {
     this.#enCours += 1
     let attente = 1000
+    let reparations = 0
     const maxEssais = Math.max(1, this.config.maxAttempts ?? 20)
     try {
       for (let essai = 1; ; essai += 1) {
@@ -292,6 +301,13 @@ export class MqttTelemetryTransport implements TelemetryTransport {
            * revenait à chaque redémarrage et l'ingestion ne redémarrait
            * jamais — une seule trame suffisait à arrêter toute la flotte.
            */
+          // Erreur corrigible sur place (partition mensuelle manquante) : on
+          // répare et on retraite le message, sans le mettre en quarantaine.
+          if (reparations < 3 && (await this.reparer(err))) {
+            reparations += 1
+            continue
+          }
+
           const trame = erreurDeTrame(err)
           if (trame) {
             logger.error(
@@ -330,6 +346,17 @@ export class MqttTelemetryTransport implements TelemetryTransport {
       }
     } finally {
       this.#enCours -= 1
+    }
+  }
+
+  /** Réparation fournie par la configuration ; une réparation en échec vaut « non réparé ». */
+  private async reparer(err: unknown): Promise<boolean> {
+    if (!this.config.repair) return false
+    try {
+      return await this.config.repair(err)
+    } catch (e) {
+      logger.error({ err: e }, '[mqtt] réparation impossible')
+      return false
     }
   }
 

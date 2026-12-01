@@ -70,6 +70,8 @@ export default class Ingest extends BaseCommand {
     const { SystemClock } = await import('#infrastructure/services/clock')
     const { UuidGenerator } = await import('#infrastructure/services/id_generator')
     const { FairScheduler } = await import('#infrastructure/telemetry/fair_scheduler')
+    const { ensureMonthlyPartitions, repairMissingPartition } =
+      await import('#infrastructure/persistence/partition_maintenance')
     const { DetectTrackerEvents } =
       await import('#application/event/use_cases/detect_tracker_events')
 
@@ -154,6 +156,8 @@ export default class Ingest extends BaseCommand {
       sessionExpirySeconds: flespi.sessionExpirySeconds,
       //definir pour une flotte
       maxAttempts: 20,
+      // Partition mensuelle manquante : créée sur place, trame retraitée (pas de quarantaine).
+      repair: repairMissingPartition,
     })
 
     let traitees = 0
@@ -265,6 +269,11 @@ export default class Ingest extends BaseCommand {
           }
           return
         } catch (err) {
+          // Partition mensuelle manquante (positions d'un mois sans partition) :
+          // créée sur place, lot rejoué. Borné par `maxEssais`.
+          if (essai < maxEssais && (await repairMissingPartition(err).catch(() => false))) {
+            continue
+          }
           const code = String((err as { code?: unknown }).code ?? '')
           const donneeInvalide = ['22', '23'].includes(code.slice(0, 2))
 
@@ -293,6 +302,23 @@ export default class Ingest extends BaseCommand {
         }
       }
     }
+
+    /**
+     * PARTITIONS MENSUELLES — créées d'avance au démarrage puis toutes les 6 h
+     * (mois précédent → 3 mois plus tard). Sans elles, la base refuse toute
+     * trame dès le changement de mois (SQLSTATE 23514).
+     */
+    const partitions = async () => {
+      try {
+        const creees = await ensureMonthlyPartitions({ monthsBack: 1, monthsAhead: 3 })
+        if (creees.length) this.logger.info(`partitions créées : ${creees.join(', ')}`)
+      } catch (err) {
+        this.logger.error(`partitions : vérification impossible — ${(err as Error).message}`)
+      }
+    }
+    if (!this.dryRun) await partitions()
+    const verificationPartitions = setInterval(() => void partitions(), 6 * 3600_000)
+    verificationPartitions.unref()
 
     if (this.replayPending && !this.dryRun) await rejouerEnAttente()
 
@@ -410,6 +436,7 @@ export default class Ingest extends BaseCommand {
     const arreter = async (signal: string) => {
       this.logger.info(`${signal} reçu — arrêt en cours`)
       clearInterval(bilan)
+      clearInterval(verificationPartitions)
       await transport.disconnect()
 
       /**

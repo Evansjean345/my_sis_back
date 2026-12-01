@@ -297,6 +297,435 @@ export class AuditLogs202611Schema extends BaseModel {
   declare userAgent: string | null
 }
 
+export class AuditLogs202612Schema extends BaseModel {
+  static $columns = ['action', 'actorId', 'actorIp', 'actorLabel', 'actorType', 'afterState', 'beforeState', 'id', 'metadata', 'occurredAt', 'organizationId', 'resourceId', 'resourceType', 'userAgent'] as const
+  $columns = AuditLogs202612Schema.$columns
+  @column()
+  declare action: string
+  @column()
+  declare actorId: string | null
+  @column()
+  declare actorIp: string | null
+  @column()
+  declare actorLabel: string | null
+  @column()
+  declare actorType: string
+  @column()
+  declare afterState: any | null
+  @column()
+  declare beforeState: any | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare metadata: any
+  @column.dateTime()
+  declare occurredAt: DateTime
+  @column()
+  declare organizationId: string | null
+  @column()
+  declare resourceId: string | null
+  @column()
+  declare resourceType: string
+  @column()
+  declare userAgent: string | null
+}
+
+export class AuditLogs202701Schema extends BaseModel {
+  static $columns = ['action', 'actorId', 'actorIp', 'actorLabel', 'actorType', 'afterState', 'beforeState', 'id', 'metadata', 'occurredAt', 'organizationId', 'resourceId', 'resourceType', 'userAgent'] as const
+  $columns = AuditLogs202701Schema.$columns
+  @column()
+  declare action: string
+  @column()
+  declare actorId: string | null
+  @column()
+  declare actorIp: string | null
+  @column()
+  declare actorLabel: string | null
+  @column()
+  declare actorType: string
+  @column()
+  declare afterState: any | null
+  @column()
+  declare beforeState: any | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare metadata: any
+  @column.dateTime()
+  declare occurredAt: DateTime
+  @column()
+  declare organizationId: string | null
+  @column()
+  declare resourceId: string | null
+  @column()
+  declare resourceType: string
+  @column()
+  declare userAgent: string | null
+}
+
+export class AuditLogs202702Schema extends BaseModel {
+  static $columns = ['action', 'actorId', 'actorIp', 'actorLabel', 'actorType', 'afterState', 'beforeState', 'id', 'metadata', 'occurredAt', 'organizationId', 'resourceId', 'resourceType', 'userAgent'] as const
+  $columns = AuditLogs202702Schema.$columns
+  @column()
+  declare action: string
+  @column()
+  declare actorId: string | null
+  @column()
+  declare actorIp: string | null
+  @column()
+  declare actorLabel: string | null
+  @column()
+  declare actorType: string
+  @column()
+  declare afterState: any | null
+  @column()
+  declare beforeState: any | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare metadata: any
+  @column.dateTime()
+  declare occurredAt: DateTime
+  @column()
+  declare organizationId: string | null
+  @column()
+  declare resourceId: string | null
+  @column()
+  declare resourceType: string
+  @column()
+  declare userAgent: string | null
+}
+
+export class AuditLogs202703Schema extends BaseModel {
+  static $columns = ['action', 'actorId', 'actorIp', 'actorLabel', 'actorType', 'afterState', 'beforeState', 'id', 'metadata', 'occurredAt', 'organizationId', 'resourceId', 'resourceType', 'userAgent'] as const
+  $columns = AuditLogs202703Schema.$columns
+  @column()
+  declare action: string
+  @column()
+  declare actorId: string | null
+  @column()
+  declare actorIp: string | null
+  @column()
+  declare actorLabel: string | null
+  @column()
+  declare actorType: string
+  @column()
+  declare afterState: any | null
+  @column()
+  declare beforeState: any | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare metadata: any
+  @column.dateTime()
+  declare occurredAt: DateTime
+  @column()
+  declare organizationId: string | null
+  @column()
+  declare resourceId: string | null
+  @column()
+  declare resourceType: string
+  @column()
+  declare userAgent: string | null
+}
+
+export class AuditLogs202704Schema extends BaseModel {
+  static $columns = ['action', 'actorId', 'actorIp', 'actorLabel', 'actorType', 'afterState', 'beforeState', 'id', 'metadata', 'occurredAt', 'organizationId', 'resourceId', 'resourceType', 'userAgent'] as const
+  $columns = AuditLogs202704Schema.$columns
+  @column()
+  declare action: string
+  @column()
+  declare actorId: string | null
+  @column()
+  declare actorIp: string | null
+  @column()
+  declare actorLabel: string | null
+  @column()
+  declare actorType: string
+  @column()
+  declare afterState: any | null
+  @column()
+  declare beforeState: any | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare metadata: any
+  @column.dateTime()
+  declare occurredAt: DateTime
+  @column()
+  declare organizationId: string | null
+  @column()
+  declare resourceId: string | null
+  @column()
+  declare resourceType: string
+  @column()
+  declare userAgent: string | null
+}
+
+export class AuditLogs202705Schema extends BaseModel {
+  static $columns = ['action', 'actorId', 'actorIp', 'actorLabel', 'actorType', 'afterState', 'beforeState', 'id', 'metadata', 'occurredAt', 'organizationId', 'resourceId', 'resourceType', 'userAgent'] as const
+  $columns = AuditLogs202705Schema.$columns
+  @column()
+  declare action: string
+  @column()
+  declare actorId: string | null
+  @column()
+  declare actorIp: string | null
+  @column()
+  declare actorLabel: string | null
+  @column()
+  declare actorType: string
+  @column()
+  declare afterState: any | null
+  @column()
+  declare beforeState: any | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare metadata: any
+  @column.dateTime()
+  declare occurredAt: DateTime
+  @column()
+  declare organizationId: string | null
+  @column()
+  declare resourceId: string | null
+  @column()
+  declare resourceType: string
+  @column()
+  declare userAgent: string | null
+}
+
+export class AuditLogs202706Schema extends BaseModel {
+  static $columns = ['action', 'actorId', 'actorIp', 'actorLabel', 'actorType', 'afterState', 'beforeState', 'id', 'metadata', 'occurredAt', 'organizationId', 'resourceId', 'resourceType', 'userAgent'] as const
+  $columns = AuditLogs202706Schema.$columns
+  @column()
+  declare action: string
+  @column()
+  declare actorId: string | null
+  @column()
+  declare actorIp: string | null
+  @column()
+  declare actorLabel: string | null
+  @column()
+  declare actorType: string
+  @column()
+  declare afterState: any | null
+  @column()
+  declare beforeState: any | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare metadata: any
+  @column.dateTime()
+  declare occurredAt: DateTime
+  @column()
+  declare organizationId: string | null
+  @column()
+  declare resourceId: string | null
+  @column()
+  declare resourceType: string
+  @column()
+  declare userAgent: string | null
+}
+
+export class AuditLogs202707Schema extends BaseModel {
+  static $columns = ['action', 'actorId', 'actorIp', 'actorLabel', 'actorType', 'afterState', 'beforeState', 'id', 'metadata', 'occurredAt', 'organizationId', 'resourceId', 'resourceType', 'userAgent'] as const
+  $columns = AuditLogs202707Schema.$columns
+  @column()
+  declare action: string
+  @column()
+  declare actorId: string | null
+  @column()
+  declare actorIp: string | null
+  @column()
+  declare actorLabel: string | null
+  @column()
+  declare actorType: string
+  @column()
+  declare afterState: any | null
+  @column()
+  declare beforeState: any | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare metadata: any
+  @column.dateTime()
+  declare occurredAt: DateTime
+  @column()
+  declare organizationId: string | null
+  @column()
+  declare resourceId: string | null
+  @column()
+  declare resourceType: string
+  @column()
+  declare userAgent: string | null
+}
+
+export class AuditLogs202708Schema extends BaseModel {
+  static $columns = ['action', 'actorId', 'actorIp', 'actorLabel', 'actorType', 'afterState', 'beforeState', 'id', 'metadata', 'occurredAt', 'organizationId', 'resourceId', 'resourceType', 'userAgent'] as const
+  $columns = AuditLogs202708Schema.$columns
+  @column()
+  declare action: string
+  @column()
+  declare actorId: string | null
+  @column()
+  declare actorIp: string | null
+  @column()
+  declare actorLabel: string | null
+  @column()
+  declare actorType: string
+  @column()
+  declare afterState: any | null
+  @column()
+  declare beforeState: any | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare metadata: any
+  @column.dateTime()
+  declare occurredAt: DateTime
+  @column()
+  declare organizationId: string | null
+  @column()
+  declare resourceId: string | null
+  @column()
+  declare resourceType: string
+  @column()
+  declare userAgent: string | null
+}
+
+export class AuditLogs202709Schema extends BaseModel {
+  static $columns = ['action', 'actorId', 'actorIp', 'actorLabel', 'actorType', 'afterState', 'beforeState', 'id', 'metadata', 'occurredAt', 'organizationId', 'resourceId', 'resourceType', 'userAgent'] as const
+  $columns = AuditLogs202709Schema.$columns
+  @column()
+  declare action: string
+  @column()
+  declare actorId: string | null
+  @column()
+  declare actorIp: string | null
+  @column()
+  declare actorLabel: string | null
+  @column()
+  declare actorType: string
+  @column()
+  declare afterState: any | null
+  @column()
+  declare beforeState: any | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare metadata: any
+  @column.dateTime()
+  declare occurredAt: DateTime
+  @column()
+  declare organizationId: string | null
+  @column()
+  declare resourceId: string | null
+  @column()
+  declare resourceType: string
+  @column()
+  declare userAgent: string | null
+}
+
+export class AuditLogs202710Schema extends BaseModel {
+  static $columns = ['action', 'actorId', 'actorIp', 'actorLabel', 'actorType', 'afterState', 'beforeState', 'id', 'metadata', 'occurredAt', 'organizationId', 'resourceId', 'resourceType', 'userAgent'] as const
+  $columns = AuditLogs202710Schema.$columns
+  @column()
+  declare action: string
+  @column()
+  declare actorId: string | null
+  @column()
+  declare actorIp: string | null
+  @column()
+  declare actorLabel: string | null
+  @column()
+  declare actorType: string
+  @column()
+  declare afterState: any | null
+  @column()
+  declare beforeState: any | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare metadata: any
+  @column.dateTime()
+  declare occurredAt: DateTime
+  @column()
+  declare organizationId: string | null
+  @column()
+  declare resourceId: string | null
+  @column()
+  declare resourceType: string
+  @column()
+  declare userAgent: string | null
+}
+
+export class AuditLogs202711Schema extends BaseModel {
+  static $columns = ['action', 'actorId', 'actorIp', 'actorLabel', 'actorType', 'afterState', 'beforeState', 'id', 'metadata', 'occurredAt', 'organizationId', 'resourceId', 'resourceType', 'userAgent'] as const
+  $columns = AuditLogs202711Schema.$columns
+  @column()
+  declare action: string
+  @column()
+  declare actorId: string | null
+  @column()
+  declare actorIp: string | null
+  @column()
+  declare actorLabel: string | null
+  @column()
+  declare actorType: string
+  @column()
+  declare afterState: any | null
+  @column()
+  declare beforeState: any | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare metadata: any
+  @column.dateTime()
+  declare occurredAt: DateTime
+  @column()
+  declare organizationId: string | null
+  @column()
+  declare resourceId: string | null
+  @column()
+  declare resourceType: string
+  @column()
+  declare userAgent: string | null
+}
+
+export class AuditLogs202712Schema extends BaseModel {
+  static $columns = ['action', 'actorId', 'actorIp', 'actorLabel', 'actorType', 'afterState', 'beforeState', 'id', 'metadata', 'occurredAt', 'organizationId', 'resourceId', 'resourceType', 'userAgent'] as const
+  $columns = AuditLogs202712Schema.$columns
+  @column()
+  declare action: string
+  @column()
+  declare actorId: string | null
+  @column()
+  declare actorIp: string | null
+  @column()
+  declare actorLabel: string | null
+  @column()
+  declare actorType: string
+  @column()
+  declare afterState: any | null
+  @column()
+  declare beforeState: any | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare metadata: any
+  @column.dateTime()
+  declare occurredAt: DateTime
+  @column()
+  declare organizationId: string | null
+  @column()
+  declare resourceId: string | null
+  @column()
+  declare resourceType: string
+  @column()
+  declare userAgent: string | null
+}
+
 export class AuthAccessTokenSchema extends BaseModel {
   static $columns = ['abilities', 'createdAt', 'expiresAt', 'hash', 'id', 'lastUsedAt', 'name', 'tokenableId', 'type', 'updatedAt'] as const
   $columns = AuthAccessTokenSchema.$columns
@@ -974,6 +1403,331 @@ export class IngestMessages202611Schema extends BaseModel {
   declare status: string
 }
 
+export class IngestMessages202612Schema extends BaseModel {
+  static $columns = ['deviceId', 'deviceIdent', 'errorMessage', 'externalId', 'id', 'payload', 'processedAt', 'receivedAt', 'source', 'status'] as const
+  $columns = IngestMessages202612Schema.$columns
+  @column()
+  declare deviceId: string | null
+  @column()
+  declare deviceIdent: string | null
+  @column()
+  declare errorMessage: string | null
+  @column()
+  declare externalId: string
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare payload: any
+  @column.dateTime()
+  declare processedAt: DateTime | null
+  @column.dateTime()
+  declare receivedAt: DateTime
+  @column()
+  declare source: string
+  @column()
+  declare status: string
+}
+
+export class IngestMessages202701Schema extends BaseModel {
+  static $columns = ['deviceId', 'deviceIdent', 'errorMessage', 'externalId', 'id', 'payload', 'processedAt', 'receivedAt', 'source', 'status'] as const
+  $columns = IngestMessages202701Schema.$columns
+  @column()
+  declare deviceId: string | null
+  @column()
+  declare deviceIdent: string | null
+  @column()
+  declare errorMessage: string | null
+  @column()
+  declare externalId: string
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare payload: any
+  @column.dateTime()
+  declare processedAt: DateTime | null
+  @column.dateTime()
+  declare receivedAt: DateTime
+  @column()
+  declare source: string
+  @column()
+  declare status: string
+}
+
+export class IngestMessages202702Schema extends BaseModel {
+  static $columns = ['deviceId', 'deviceIdent', 'errorMessage', 'externalId', 'id', 'payload', 'processedAt', 'receivedAt', 'source', 'status'] as const
+  $columns = IngestMessages202702Schema.$columns
+  @column()
+  declare deviceId: string | null
+  @column()
+  declare deviceIdent: string | null
+  @column()
+  declare errorMessage: string | null
+  @column()
+  declare externalId: string
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare payload: any
+  @column.dateTime()
+  declare processedAt: DateTime | null
+  @column.dateTime()
+  declare receivedAt: DateTime
+  @column()
+  declare source: string
+  @column()
+  declare status: string
+}
+
+export class IngestMessages202703Schema extends BaseModel {
+  static $columns = ['deviceId', 'deviceIdent', 'errorMessage', 'externalId', 'id', 'payload', 'processedAt', 'receivedAt', 'source', 'status'] as const
+  $columns = IngestMessages202703Schema.$columns
+  @column()
+  declare deviceId: string | null
+  @column()
+  declare deviceIdent: string | null
+  @column()
+  declare errorMessage: string | null
+  @column()
+  declare externalId: string
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare payload: any
+  @column.dateTime()
+  declare processedAt: DateTime | null
+  @column.dateTime()
+  declare receivedAt: DateTime
+  @column()
+  declare source: string
+  @column()
+  declare status: string
+}
+
+export class IngestMessages202704Schema extends BaseModel {
+  static $columns = ['deviceId', 'deviceIdent', 'errorMessage', 'externalId', 'id', 'payload', 'processedAt', 'receivedAt', 'source', 'status'] as const
+  $columns = IngestMessages202704Schema.$columns
+  @column()
+  declare deviceId: string | null
+  @column()
+  declare deviceIdent: string | null
+  @column()
+  declare errorMessage: string | null
+  @column()
+  declare externalId: string
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare payload: any
+  @column.dateTime()
+  declare processedAt: DateTime | null
+  @column.dateTime()
+  declare receivedAt: DateTime
+  @column()
+  declare source: string
+  @column()
+  declare status: string
+}
+
+export class IngestMessages202705Schema extends BaseModel {
+  static $columns = ['deviceId', 'deviceIdent', 'errorMessage', 'externalId', 'id', 'payload', 'processedAt', 'receivedAt', 'source', 'status'] as const
+  $columns = IngestMessages202705Schema.$columns
+  @column()
+  declare deviceId: string | null
+  @column()
+  declare deviceIdent: string | null
+  @column()
+  declare errorMessage: string | null
+  @column()
+  declare externalId: string
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare payload: any
+  @column.dateTime()
+  declare processedAt: DateTime | null
+  @column.dateTime()
+  declare receivedAt: DateTime
+  @column()
+  declare source: string
+  @column()
+  declare status: string
+}
+
+export class IngestMessages202706Schema extends BaseModel {
+  static $columns = ['deviceId', 'deviceIdent', 'errorMessage', 'externalId', 'id', 'payload', 'processedAt', 'receivedAt', 'source', 'status'] as const
+  $columns = IngestMessages202706Schema.$columns
+  @column()
+  declare deviceId: string | null
+  @column()
+  declare deviceIdent: string | null
+  @column()
+  declare errorMessage: string | null
+  @column()
+  declare externalId: string
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare payload: any
+  @column.dateTime()
+  declare processedAt: DateTime | null
+  @column.dateTime()
+  declare receivedAt: DateTime
+  @column()
+  declare source: string
+  @column()
+  declare status: string
+}
+
+export class IngestMessages202707Schema extends BaseModel {
+  static $columns = ['deviceId', 'deviceIdent', 'errorMessage', 'externalId', 'id', 'payload', 'processedAt', 'receivedAt', 'source', 'status'] as const
+  $columns = IngestMessages202707Schema.$columns
+  @column()
+  declare deviceId: string | null
+  @column()
+  declare deviceIdent: string | null
+  @column()
+  declare errorMessage: string | null
+  @column()
+  declare externalId: string
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare payload: any
+  @column.dateTime()
+  declare processedAt: DateTime | null
+  @column.dateTime()
+  declare receivedAt: DateTime
+  @column()
+  declare source: string
+  @column()
+  declare status: string
+}
+
+export class IngestMessages202708Schema extends BaseModel {
+  static $columns = ['deviceId', 'deviceIdent', 'errorMessage', 'externalId', 'id', 'payload', 'processedAt', 'receivedAt', 'source', 'status'] as const
+  $columns = IngestMessages202708Schema.$columns
+  @column()
+  declare deviceId: string | null
+  @column()
+  declare deviceIdent: string | null
+  @column()
+  declare errorMessage: string | null
+  @column()
+  declare externalId: string
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare payload: any
+  @column.dateTime()
+  declare processedAt: DateTime | null
+  @column.dateTime()
+  declare receivedAt: DateTime
+  @column()
+  declare source: string
+  @column()
+  declare status: string
+}
+
+export class IngestMessages202709Schema extends BaseModel {
+  static $columns = ['deviceId', 'deviceIdent', 'errorMessage', 'externalId', 'id', 'payload', 'processedAt', 'receivedAt', 'source', 'status'] as const
+  $columns = IngestMessages202709Schema.$columns
+  @column()
+  declare deviceId: string | null
+  @column()
+  declare deviceIdent: string | null
+  @column()
+  declare errorMessage: string | null
+  @column()
+  declare externalId: string
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare payload: any
+  @column.dateTime()
+  declare processedAt: DateTime | null
+  @column.dateTime()
+  declare receivedAt: DateTime
+  @column()
+  declare source: string
+  @column()
+  declare status: string
+}
+
+export class IngestMessages202710Schema extends BaseModel {
+  static $columns = ['deviceId', 'deviceIdent', 'errorMessage', 'externalId', 'id', 'payload', 'processedAt', 'receivedAt', 'source', 'status'] as const
+  $columns = IngestMessages202710Schema.$columns
+  @column()
+  declare deviceId: string | null
+  @column()
+  declare deviceIdent: string | null
+  @column()
+  declare errorMessage: string | null
+  @column()
+  declare externalId: string
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare payload: any
+  @column.dateTime()
+  declare processedAt: DateTime | null
+  @column.dateTime()
+  declare receivedAt: DateTime
+  @column()
+  declare source: string
+  @column()
+  declare status: string
+}
+
+export class IngestMessages202711Schema extends BaseModel {
+  static $columns = ['deviceId', 'deviceIdent', 'errorMessage', 'externalId', 'id', 'payload', 'processedAt', 'receivedAt', 'source', 'status'] as const
+  $columns = IngestMessages202711Schema.$columns
+  @column()
+  declare deviceId: string | null
+  @column()
+  declare deviceIdent: string | null
+  @column()
+  declare errorMessage: string | null
+  @column()
+  declare externalId: string
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare payload: any
+  @column.dateTime()
+  declare processedAt: DateTime | null
+  @column.dateTime()
+  declare receivedAt: DateTime
+  @column()
+  declare source: string
+  @column()
+  declare status: string
+}
+
+export class IngestMessages202712Schema extends BaseModel {
+  static $columns = ['deviceId', 'deviceIdent', 'errorMessage', 'externalId', 'id', 'payload', 'processedAt', 'receivedAt', 'source', 'status'] as const
+  $columns = IngestMessages202712Schema.$columns
+  @column()
+  declare deviceId: string | null
+  @column()
+  declare deviceIdent: string | null
+  @column()
+  declare errorMessage: string | null
+  @column()
+  declare externalId: string
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare payload: any
+  @column.dateTime()
+  declare processedAt: DateTime | null
+  @column.dateTime()
+  declare receivedAt: DateTime
+  @column()
+  declare source: string
+  @column()
+  declare status: string
+}
+
 export class NotificationTemplateSchema extends BaseModel {
   static $columns = ['body', 'channel', 'code', 'createdAt', 'id', 'isActive', 'locale', 'organizationId', 'subject', 'updatedAt'] as const
   $columns = NotificationTemplateSchema.$columns
@@ -1551,6 +2305,669 @@ export class Positions202610Schema extends BaseModel {
 export class Positions202611Schema extends BaseModel {
   static $columns = ['altitudeM', 'batteryPct', 'deviceId', 'externalVoltageV', 'gsmSignal', 'hdop', 'headingDeg', 'id', 'ignition', 'invalidReason', 'isBacklog', 'isValid', 'location', 'movement', 'organizationId', 'raw', 'receivedAt', 'recordedAt', 'satellites', 'source', 'speedKph', 'tripId', 'vehicleId'] as const
   $columns = Positions202611Schema.$columns
+  @column()
+  declare altitudeM: string | null
+  @column()
+  declare batteryPct: string | null
+  @column()
+  declare deviceId: string
+  @column()
+  declare externalVoltageV: string | null
+  @column()
+  declare gsmSignal: number | null
+  @column()
+  declare hdop: string | null
+  @column()
+  declare headingDeg: string | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare ignition: boolean | null
+  @column()
+  declare invalidReason: string | null
+  @column()
+  declare isBacklog: boolean
+  @column()
+  declare isValid: boolean
+  @column()
+  declare location: any
+  @column()
+  declare movement: boolean | null
+  @column()
+  declare organizationId: string
+  @column()
+  declare raw: any | null
+  @column.dateTime()
+  declare receivedAt: DateTime
+  @column.dateTime()
+  declare recordedAt: DateTime
+  @column()
+  declare satellites: number | null
+  @column()
+  declare source: string
+  @column()
+  declare speedKph: string | null
+  @column()
+  declare tripId: string | null
+  @column()
+  declare vehicleId: string | null
+}
+
+export class Positions202612Schema extends BaseModel {
+  static $columns = ['altitudeM', 'batteryPct', 'deviceId', 'externalVoltageV', 'gsmSignal', 'hdop', 'headingDeg', 'id', 'ignition', 'invalidReason', 'isBacklog', 'isValid', 'location', 'movement', 'organizationId', 'raw', 'receivedAt', 'recordedAt', 'satellites', 'source', 'speedKph', 'tripId', 'vehicleId'] as const
+  $columns = Positions202612Schema.$columns
+  @column()
+  declare altitudeM: string | null
+  @column()
+  declare batteryPct: string | null
+  @column()
+  declare deviceId: string
+  @column()
+  declare externalVoltageV: string | null
+  @column()
+  declare gsmSignal: number | null
+  @column()
+  declare hdop: string | null
+  @column()
+  declare headingDeg: string | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare ignition: boolean | null
+  @column()
+  declare invalidReason: string | null
+  @column()
+  declare isBacklog: boolean
+  @column()
+  declare isValid: boolean
+  @column()
+  declare location: any
+  @column()
+  declare movement: boolean | null
+  @column()
+  declare organizationId: string
+  @column()
+  declare raw: any | null
+  @column.dateTime()
+  declare receivedAt: DateTime
+  @column.dateTime()
+  declare recordedAt: DateTime
+  @column()
+  declare satellites: number | null
+  @column()
+  declare source: string
+  @column()
+  declare speedKph: string | null
+  @column()
+  declare tripId: string | null
+  @column()
+  declare vehicleId: string | null
+}
+
+export class Positions202701Schema extends BaseModel {
+  static $columns = ['altitudeM', 'batteryPct', 'deviceId', 'externalVoltageV', 'gsmSignal', 'hdop', 'headingDeg', 'id', 'ignition', 'invalidReason', 'isBacklog', 'isValid', 'location', 'movement', 'organizationId', 'raw', 'receivedAt', 'recordedAt', 'satellites', 'source', 'speedKph', 'tripId', 'vehicleId'] as const
+  $columns = Positions202701Schema.$columns
+  @column()
+  declare altitudeM: string | null
+  @column()
+  declare batteryPct: string | null
+  @column()
+  declare deviceId: string
+  @column()
+  declare externalVoltageV: string | null
+  @column()
+  declare gsmSignal: number | null
+  @column()
+  declare hdop: string | null
+  @column()
+  declare headingDeg: string | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare ignition: boolean | null
+  @column()
+  declare invalidReason: string | null
+  @column()
+  declare isBacklog: boolean
+  @column()
+  declare isValid: boolean
+  @column()
+  declare location: any
+  @column()
+  declare movement: boolean | null
+  @column()
+  declare organizationId: string
+  @column()
+  declare raw: any | null
+  @column.dateTime()
+  declare receivedAt: DateTime
+  @column.dateTime()
+  declare recordedAt: DateTime
+  @column()
+  declare satellites: number | null
+  @column()
+  declare source: string
+  @column()
+  declare speedKph: string | null
+  @column()
+  declare tripId: string | null
+  @column()
+  declare vehicleId: string | null
+}
+
+export class Positions202702Schema extends BaseModel {
+  static $columns = ['altitudeM', 'batteryPct', 'deviceId', 'externalVoltageV', 'gsmSignal', 'hdop', 'headingDeg', 'id', 'ignition', 'invalidReason', 'isBacklog', 'isValid', 'location', 'movement', 'organizationId', 'raw', 'receivedAt', 'recordedAt', 'satellites', 'source', 'speedKph', 'tripId', 'vehicleId'] as const
+  $columns = Positions202702Schema.$columns
+  @column()
+  declare altitudeM: string | null
+  @column()
+  declare batteryPct: string | null
+  @column()
+  declare deviceId: string
+  @column()
+  declare externalVoltageV: string | null
+  @column()
+  declare gsmSignal: number | null
+  @column()
+  declare hdop: string | null
+  @column()
+  declare headingDeg: string | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare ignition: boolean | null
+  @column()
+  declare invalidReason: string | null
+  @column()
+  declare isBacklog: boolean
+  @column()
+  declare isValid: boolean
+  @column()
+  declare location: any
+  @column()
+  declare movement: boolean | null
+  @column()
+  declare organizationId: string
+  @column()
+  declare raw: any | null
+  @column.dateTime()
+  declare receivedAt: DateTime
+  @column.dateTime()
+  declare recordedAt: DateTime
+  @column()
+  declare satellites: number | null
+  @column()
+  declare source: string
+  @column()
+  declare speedKph: string | null
+  @column()
+  declare tripId: string | null
+  @column()
+  declare vehicleId: string | null
+}
+
+export class Positions202703Schema extends BaseModel {
+  static $columns = ['altitudeM', 'batteryPct', 'deviceId', 'externalVoltageV', 'gsmSignal', 'hdop', 'headingDeg', 'id', 'ignition', 'invalidReason', 'isBacklog', 'isValid', 'location', 'movement', 'organizationId', 'raw', 'receivedAt', 'recordedAt', 'satellites', 'source', 'speedKph', 'tripId', 'vehicleId'] as const
+  $columns = Positions202703Schema.$columns
+  @column()
+  declare altitudeM: string | null
+  @column()
+  declare batteryPct: string | null
+  @column()
+  declare deviceId: string
+  @column()
+  declare externalVoltageV: string | null
+  @column()
+  declare gsmSignal: number | null
+  @column()
+  declare hdop: string | null
+  @column()
+  declare headingDeg: string | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare ignition: boolean | null
+  @column()
+  declare invalidReason: string | null
+  @column()
+  declare isBacklog: boolean
+  @column()
+  declare isValid: boolean
+  @column()
+  declare location: any
+  @column()
+  declare movement: boolean | null
+  @column()
+  declare organizationId: string
+  @column()
+  declare raw: any | null
+  @column.dateTime()
+  declare receivedAt: DateTime
+  @column.dateTime()
+  declare recordedAt: DateTime
+  @column()
+  declare satellites: number | null
+  @column()
+  declare source: string
+  @column()
+  declare speedKph: string | null
+  @column()
+  declare tripId: string | null
+  @column()
+  declare vehicleId: string | null
+}
+
+export class Positions202704Schema extends BaseModel {
+  static $columns = ['altitudeM', 'batteryPct', 'deviceId', 'externalVoltageV', 'gsmSignal', 'hdop', 'headingDeg', 'id', 'ignition', 'invalidReason', 'isBacklog', 'isValid', 'location', 'movement', 'organizationId', 'raw', 'receivedAt', 'recordedAt', 'satellites', 'source', 'speedKph', 'tripId', 'vehicleId'] as const
+  $columns = Positions202704Schema.$columns
+  @column()
+  declare altitudeM: string | null
+  @column()
+  declare batteryPct: string | null
+  @column()
+  declare deviceId: string
+  @column()
+  declare externalVoltageV: string | null
+  @column()
+  declare gsmSignal: number | null
+  @column()
+  declare hdop: string | null
+  @column()
+  declare headingDeg: string | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare ignition: boolean | null
+  @column()
+  declare invalidReason: string | null
+  @column()
+  declare isBacklog: boolean
+  @column()
+  declare isValid: boolean
+  @column()
+  declare location: any
+  @column()
+  declare movement: boolean | null
+  @column()
+  declare organizationId: string
+  @column()
+  declare raw: any | null
+  @column.dateTime()
+  declare receivedAt: DateTime
+  @column.dateTime()
+  declare recordedAt: DateTime
+  @column()
+  declare satellites: number | null
+  @column()
+  declare source: string
+  @column()
+  declare speedKph: string | null
+  @column()
+  declare tripId: string | null
+  @column()
+  declare vehicleId: string | null
+}
+
+export class Positions202705Schema extends BaseModel {
+  static $columns = ['altitudeM', 'batteryPct', 'deviceId', 'externalVoltageV', 'gsmSignal', 'hdop', 'headingDeg', 'id', 'ignition', 'invalidReason', 'isBacklog', 'isValid', 'location', 'movement', 'organizationId', 'raw', 'receivedAt', 'recordedAt', 'satellites', 'source', 'speedKph', 'tripId', 'vehicleId'] as const
+  $columns = Positions202705Schema.$columns
+  @column()
+  declare altitudeM: string | null
+  @column()
+  declare batteryPct: string | null
+  @column()
+  declare deviceId: string
+  @column()
+  declare externalVoltageV: string | null
+  @column()
+  declare gsmSignal: number | null
+  @column()
+  declare hdop: string | null
+  @column()
+  declare headingDeg: string | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare ignition: boolean | null
+  @column()
+  declare invalidReason: string | null
+  @column()
+  declare isBacklog: boolean
+  @column()
+  declare isValid: boolean
+  @column()
+  declare location: any
+  @column()
+  declare movement: boolean | null
+  @column()
+  declare organizationId: string
+  @column()
+  declare raw: any | null
+  @column.dateTime()
+  declare receivedAt: DateTime
+  @column.dateTime()
+  declare recordedAt: DateTime
+  @column()
+  declare satellites: number | null
+  @column()
+  declare source: string
+  @column()
+  declare speedKph: string | null
+  @column()
+  declare tripId: string | null
+  @column()
+  declare vehicleId: string | null
+}
+
+export class Positions202706Schema extends BaseModel {
+  static $columns = ['altitudeM', 'batteryPct', 'deviceId', 'externalVoltageV', 'gsmSignal', 'hdop', 'headingDeg', 'id', 'ignition', 'invalidReason', 'isBacklog', 'isValid', 'location', 'movement', 'organizationId', 'raw', 'receivedAt', 'recordedAt', 'satellites', 'source', 'speedKph', 'tripId', 'vehicleId'] as const
+  $columns = Positions202706Schema.$columns
+  @column()
+  declare altitudeM: string | null
+  @column()
+  declare batteryPct: string | null
+  @column()
+  declare deviceId: string
+  @column()
+  declare externalVoltageV: string | null
+  @column()
+  declare gsmSignal: number | null
+  @column()
+  declare hdop: string | null
+  @column()
+  declare headingDeg: string | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare ignition: boolean | null
+  @column()
+  declare invalidReason: string | null
+  @column()
+  declare isBacklog: boolean
+  @column()
+  declare isValid: boolean
+  @column()
+  declare location: any
+  @column()
+  declare movement: boolean | null
+  @column()
+  declare organizationId: string
+  @column()
+  declare raw: any | null
+  @column.dateTime()
+  declare receivedAt: DateTime
+  @column.dateTime()
+  declare recordedAt: DateTime
+  @column()
+  declare satellites: number | null
+  @column()
+  declare source: string
+  @column()
+  declare speedKph: string | null
+  @column()
+  declare tripId: string | null
+  @column()
+  declare vehicleId: string | null
+}
+
+export class Positions202707Schema extends BaseModel {
+  static $columns = ['altitudeM', 'batteryPct', 'deviceId', 'externalVoltageV', 'gsmSignal', 'hdop', 'headingDeg', 'id', 'ignition', 'invalidReason', 'isBacklog', 'isValid', 'location', 'movement', 'organizationId', 'raw', 'receivedAt', 'recordedAt', 'satellites', 'source', 'speedKph', 'tripId', 'vehicleId'] as const
+  $columns = Positions202707Schema.$columns
+  @column()
+  declare altitudeM: string | null
+  @column()
+  declare batteryPct: string | null
+  @column()
+  declare deviceId: string
+  @column()
+  declare externalVoltageV: string | null
+  @column()
+  declare gsmSignal: number | null
+  @column()
+  declare hdop: string | null
+  @column()
+  declare headingDeg: string | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare ignition: boolean | null
+  @column()
+  declare invalidReason: string | null
+  @column()
+  declare isBacklog: boolean
+  @column()
+  declare isValid: boolean
+  @column()
+  declare location: any
+  @column()
+  declare movement: boolean | null
+  @column()
+  declare organizationId: string
+  @column()
+  declare raw: any | null
+  @column.dateTime()
+  declare receivedAt: DateTime
+  @column.dateTime()
+  declare recordedAt: DateTime
+  @column()
+  declare satellites: number | null
+  @column()
+  declare source: string
+  @column()
+  declare speedKph: string | null
+  @column()
+  declare tripId: string | null
+  @column()
+  declare vehicleId: string | null
+}
+
+export class Positions202708Schema extends BaseModel {
+  static $columns = ['altitudeM', 'batteryPct', 'deviceId', 'externalVoltageV', 'gsmSignal', 'hdop', 'headingDeg', 'id', 'ignition', 'invalidReason', 'isBacklog', 'isValid', 'location', 'movement', 'organizationId', 'raw', 'receivedAt', 'recordedAt', 'satellites', 'source', 'speedKph', 'tripId', 'vehicleId'] as const
+  $columns = Positions202708Schema.$columns
+  @column()
+  declare altitudeM: string | null
+  @column()
+  declare batteryPct: string | null
+  @column()
+  declare deviceId: string
+  @column()
+  declare externalVoltageV: string | null
+  @column()
+  declare gsmSignal: number | null
+  @column()
+  declare hdop: string | null
+  @column()
+  declare headingDeg: string | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare ignition: boolean | null
+  @column()
+  declare invalidReason: string | null
+  @column()
+  declare isBacklog: boolean
+  @column()
+  declare isValid: boolean
+  @column()
+  declare location: any
+  @column()
+  declare movement: boolean | null
+  @column()
+  declare organizationId: string
+  @column()
+  declare raw: any | null
+  @column.dateTime()
+  declare receivedAt: DateTime
+  @column.dateTime()
+  declare recordedAt: DateTime
+  @column()
+  declare satellites: number | null
+  @column()
+  declare source: string
+  @column()
+  declare speedKph: string | null
+  @column()
+  declare tripId: string | null
+  @column()
+  declare vehicleId: string | null
+}
+
+export class Positions202709Schema extends BaseModel {
+  static $columns = ['altitudeM', 'batteryPct', 'deviceId', 'externalVoltageV', 'gsmSignal', 'hdop', 'headingDeg', 'id', 'ignition', 'invalidReason', 'isBacklog', 'isValid', 'location', 'movement', 'organizationId', 'raw', 'receivedAt', 'recordedAt', 'satellites', 'source', 'speedKph', 'tripId', 'vehicleId'] as const
+  $columns = Positions202709Schema.$columns
+  @column()
+  declare altitudeM: string | null
+  @column()
+  declare batteryPct: string | null
+  @column()
+  declare deviceId: string
+  @column()
+  declare externalVoltageV: string | null
+  @column()
+  declare gsmSignal: number | null
+  @column()
+  declare hdop: string | null
+  @column()
+  declare headingDeg: string | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare ignition: boolean | null
+  @column()
+  declare invalidReason: string | null
+  @column()
+  declare isBacklog: boolean
+  @column()
+  declare isValid: boolean
+  @column()
+  declare location: any
+  @column()
+  declare movement: boolean | null
+  @column()
+  declare organizationId: string
+  @column()
+  declare raw: any | null
+  @column.dateTime()
+  declare receivedAt: DateTime
+  @column.dateTime()
+  declare recordedAt: DateTime
+  @column()
+  declare satellites: number | null
+  @column()
+  declare source: string
+  @column()
+  declare speedKph: string | null
+  @column()
+  declare tripId: string | null
+  @column()
+  declare vehicleId: string | null
+}
+
+export class Positions202710Schema extends BaseModel {
+  static $columns = ['altitudeM', 'batteryPct', 'deviceId', 'externalVoltageV', 'gsmSignal', 'hdop', 'headingDeg', 'id', 'ignition', 'invalidReason', 'isBacklog', 'isValid', 'location', 'movement', 'organizationId', 'raw', 'receivedAt', 'recordedAt', 'satellites', 'source', 'speedKph', 'tripId', 'vehicleId'] as const
+  $columns = Positions202710Schema.$columns
+  @column()
+  declare altitudeM: string | null
+  @column()
+  declare batteryPct: string | null
+  @column()
+  declare deviceId: string
+  @column()
+  declare externalVoltageV: string | null
+  @column()
+  declare gsmSignal: number | null
+  @column()
+  declare hdop: string | null
+  @column()
+  declare headingDeg: string | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare ignition: boolean | null
+  @column()
+  declare invalidReason: string | null
+  @column()
+  declare isBacklog: boolean
+  @column()
+  declare isValid: boolean
+  @column()
+  declare location: any
+  @column()
+  declare movement: boolean | null
+  @column()
+  declare organizationId: string
+  @column()
+  declare raw: any | null
+  @column.dateTime()
+  declare receivedAt: DateTime
+  @column.dateTime()
+  declare recordedAt: DateTime
+  @column()
+  declare satellites: number | null
+  @column()
+  declare source: string
+  @column()
+  declare speedKph: string | null
+  @column()
+  declare tripId: string | null
+  @column()
+  declare vehicleId: string | null
+}
+
+export class Positions202711Schema extends BaseModel {
+  static $columns = ['altitudeM', 'batteryPct', 'deviceId', 'externalVoltageV', 'gsmSignal', 'hdop', 'headingDeg', 'id', 'ignition', 'invalidReason', 'isBacklog', 'isValid', 'location', 'movement', 'organizationId', 'raw', 'receivedAt', 'recordedAt', 'satellites', 'source', 'speedKph', 'tripId', 'vehicleId'] as const
+  $columns = Positions202711Schema.$columns
+  @column()
+  declare altitudeM: string | null
+  @column()
+  declare batteryPct: string | null
+  @column()
+  declare deviceId: string
+  @column()
+  declare externalVoltageV: string | null
+  @column()
+  declare gsmSignal: number | null
+  @column()
+  declare hdop: string | null
+  @column()
+  declare headingDeg: string | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare ignition: boolean | null
+  @column()
+  declare invalidReason: string | null
+  @column()
+  declare isBacklog: boolean
+  @column()
+  declare isValid: boolean
+  @column()
+  declare location: any
+  @column()
+  declare movement: boolean | null
+  @column()
+  declare organizationId: string
+  @column()
+  declare raw: any | null
+  @column.dateTime()
+  declare receivedAt: DateTime
+  @column.dateTime()
+  declare recordedAt: DateTime
+  @column()
+  declare satellites: number | null
+  @column()
+  declare source: string
+  @column()
+  declare speedKph: string | null
+  @column()
+  declare tripId: string | null
+  @column()
+  declare vehicleId: string | null
+}
+
+export class Positions202712Schema extends BaseModel {
+  static $columns = ['altitudeM', 'batteryPct', 'deviceId', 'externalVoltageV', 'gsmSignal', 'hdop', 'headingDeg', 'id', 'ignition', 'invalidReason', 'isBacklog', 'isValid', 'location', 'movement', 'organizationId', 'raw', 'receivedAt', 'recordedAt', 'satellites', 'source', 'speedKph', 'tripId', 'vehicleId'] as const
+  $columns = Positions202712Schema.$columns
   @column()
   declare altitudeM: string | null
   @column()
