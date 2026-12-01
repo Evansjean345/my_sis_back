@@ -111,3 +111,20 @@ export interface TripReader {
 }
 
 export type { TelemetryFrame }
+
+/**
+ * Gestion des événements : reçoit les trames d'un boîtier connu, après leur
+ * ingestion. Au mieux — l'implémentation ne lève jamais d'erreur : une
+ * détection en échec ne doit pas faire perdre les positions.
+ */
+export interface TrackerEventSink {
+  onFrames(input: {
+    device: { deviceId: string; organizationId: string; vehicleId: string | null }
+    frames: readonly TelemetryFrame[]
+    /**
+     * Position retenue par le filtre qualité (pas de saut invraisemblable…) :
+     * seules ces positions comptent pour les zones et les sites.
+     */
+    positionTrusted?: (frame: TelemetryFrame) => boolean
+  }): Promise<void>
+}

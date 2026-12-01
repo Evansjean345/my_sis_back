@@ -16,6 +16,7 @@ import {
 import { RequestPasswordReset } from '#application/identity/use_cases/request_password_reset'
 import { VerifyPasswordResetCode } from '#application/identity/use_cases/verify_password_reset_code'
 import { ResetPassword } from '#application/identity/use_cases/reset_password'
+import { recordSystemEvent } from '#infrastructure/services/system_events'
 
 /**
  * Authentification.
@@ -72,6 +73,16 @@ export default class AuthController {
         user.failedAttempts = 0
       }
       await user.save()
+      // Événement système « Tentative de connexion échouée » (compte existant).
+      await recordSystemEvent({
+        code: 'login_failed',
+        organizationId: user.organizationId,
+        actorId: user.id,
+        detail: user.email,
+        resourceType: 'user',
+        resourceId: user.id,
+        payload: { ip: request.ip(), locked: Boolean(user.lockedUntil) },
+      })
       return response.unauthorized(invalid)
     }
 
@@ -87,6 +98,17 @@ export default class AuthController {
     await user.save()
 
     const token = await UserModel.accessTokens.create(user, ['*'], { expiresIn: '7 days' })
+
+    // Événement système « Connexion à la plateforme ».
+    await recordSystemEvent({
+      code: 'platform_login',
+      organizationId: user.organizationId,
+      actorId: user.id,
+      detail: user.email,
+      resourceType: 'user',
+      resourceId: user.id,
+      payload: { ip: request.ip() },
+    })
 
     return response.ok({
       data: {
@@ -148,6 +170,15 @@ export default class AuthController {
   async logout({ auth, response }: HttpContext) {
     const user = auth.getUserOrFail() as UserModel
     await UserModel.accessTokens.delete(user, auth.user!.currentAccessToken.identifier)
+    // Événement système « Déconnexion de la plateforme ».
+    await recordSystemEvent({
+      code: 'platform_logout',
+      organizationId: user.organizationId,
+      actorId: user.id,
+      detail: user.email,
+      resourceType: 'user',
+      resourceId: user.id,
+    })
     return response.noContent()
   }
 

@@ -1,6 +1,7 @@
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
 import type { AuditLogger, ExecutionContext } from '#application/ports'
+import { recordAuditedAction } from '#infrastructure/services/system_events'
 
 /**
  * Écriture append-only dans `audit_logs` (TDR §II.5).
@@ -35,5 +36,8 @@ export class LucidAuditLogger implements AuditLogger {
       metadata: JSON.stringify({ ...entry.metadata, requestId: entry.context.requestId }),
       occurred_at: DateTime.now().toSQL(),
     })
+    // Gestion des événements : l'action devient un événement système si elle
+    // figure dans `SYSTEM_EVENT_ACTIONS` (au mieux, ne lève jamais).
+    await recordAuditedAction(entry)
   }
 }

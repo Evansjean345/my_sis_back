@@ -31,6 +31,7 @@ import {
   serializeWithOrganizations,
   type TenantScope,
 } from '#presentation/http/support/platform_scope'
+import { recordSystemEvent } from '#infrastructure/services/system_events'
 
 /**
  * =========================================================================
@@ -411,8 +412,21 @@ export default class UserController {
       }
     }
 
+    const ancienRole = utilisateur.roleId
     utilisateur.merge(payload)
     await utilisateur.save()
+    // Événement système « Modification des droits » : le rôle a changé.
+    if (payload.roleId && payload.roleId !== ancienRole) {
+      await recordSystemEvent({
+        code: 'rights_modified',
+        organizationId: utilisateur.organizationId,
+        actorId: toExecutionContext(ctx).actorId,
+        detail: utilisateur.email,
+        resourceType: 'user',
+        resourceId: utilisateur.id,
+        payload: { previousRoleId: ancienRole, roleId: payload.roleId },
+      })
+    }
     return ctx.response.ok({ data: utilisateur.serialize() })
   }
 
@@ -488,6 +502,15 @@ export default class UserController {
     utilisateur.deletedAt = DateTime.now()
     await utilisateur.save()
     await UserModel.revokeAllTokens(utilisateur.id)
+    // Événement système « Suppression d'un compte ».
+    await recordSystemEvent({
+      code: 'account_deleted',
+      organizationId: utilisateur.organizationId,
+      actorId: contexte.actorId,
+      detail: utilisateur.email,
+      resourceType: 'user',
+      resourceId: utilisateur.id,
+    })
 
     return ctx.response.noContent()
   }

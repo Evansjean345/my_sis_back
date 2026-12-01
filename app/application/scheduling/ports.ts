@@ -297,3 +297,19 @@ export interface EngineCommandIssuer {
 }
 
 export type { DesiredUsage, EnforcementEventKind }
+
+/**
+ * Gestion des événements : « Conduite hors horaires autorisés ». Appelé quand
+ * le moteur veut couper un véhicule HORS de ses plages et que la coupure est
+ * refusée parce que le véhicule roule (CM-07). Au mieux : ne lève jamais.
+ */
+export interface ScheduleViolationSink {
+  onViolation(input: {
+    organizationId: string
+    vehicleId: string
+    scheduleId: string | null
+    scheduleName: string | null
+    reason: string
+    at: Date
+  }): Promise<void>
+}

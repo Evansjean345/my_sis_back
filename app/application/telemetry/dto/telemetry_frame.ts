@@ -38,6 +38,30 @@ export interface TelemetryFrame {
   batteryPct: number | null
   externalVoltageV: number | null
 
+  /**
+   * Alarmes et événements signalés par le boîtier (gestion des événements).
+   * Facultatif : un analyseur qui ne les connaît pas laisse le champ absent.
+   */
+  alarms?: TrackerAlarms
+  /** Réseau GSM (opérateur, cellule). */
+  gsm?: { mcc: number | null; mnc: number | null; cellId: number | null; lac: number | null }
+
   /** Trame brute conservée pour le rejeu et le diagnostic. */
   raw: Record<string, unknown>
+}
+
+/** Alarmes du boîtier : `true` levée, `false` retombée, `null` non transmise. */
+export interface TrackerAlarms {
+  /** Coupure de l'alimentation principale. */
+  powerCut: boolean | null
+  /** Arrêt / déconnexion du boîtier. */
+  shutdown: boolean | null
+  /** Excès de vitesse détecté par le boîtier. */
+  overspeed: boolean | null
+  /** Antenne GPS coupée. */
+  gpsAntennaCut: boolean | null
+  /** Vibration (non utilisée par les événements du fichier Excel, conservée). */
+  vibration: boolean | null
+  /** Mouvement détecté par le boîtier. */
+  movement: boolean | null
 }

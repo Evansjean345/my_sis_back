@@ -306,6 +306,11 @@ export type ScannedRoutes = {
     'admin.incident.show_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.incident.status_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.trip_report.trips_all': { paramsTuple?: []; params?: {} }
+    'admin.event.catalogue': { paramsTuple?: []; params?: {} }
+    'admin.event.index': { paramsTuple?: []; params?: {} }
+    'admin.event.alerts': { paramsTuple?: []; params?: {} }
+    'admin.event.show_alert': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.event.alert_status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'flespi_channel.health': { paramsTuple?: []; params?: {} }
     'flespi_channel.protocols': { paramsTuple?: []; params?: {} }
     'flespi_channel.device_types': { paramsTuple: [ParamValue]; params: {'protocol': ParamValue} }
@@ -453,6 +458,10 @@ export type ScannedRoutes = {
     'admin.incident.index_all': { paramsTuple?: []; params?: {} }
     'admin.incident.show_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.trip_report.trips_all': { paramsTuple?: []; params?: {} }
+    'admin.event.catalogue': { paramsTuple?: []; params?: {} }
+    'admin.event.index': { paramsTuple?: []; params?: {} }
+    'admin.event.alerts': { paramsTuple?: []; params?: {} }
+    'admin.event.show_alert': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'flespi_channel.health': { paramsTuple?: []; params?: {} }
     'flespi_channel.protocols': { paramsTuple?: []; params?: {} }
     'flespi_channel.device_types': { paramsTuple: [ParamValue]; params: {'protocol': ParamValue} }
@@ -596,6 +605,10 @@ export type ScannedRoutes = {
     'admin.incident.index_all': { paramsTuple?: []; params?: {} }
     'admin.incident.show_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.trip_report.trips_all': { paramsTuple?: []; params?: {} }
+    'admin.event.catalogue': { paramsTuple?: []; params?: {} }
+    'admin.event.index': { paramsTuple?: []; params?: {} }
+    'admin.event.alerts': { paramsTuple?: []; params?: {} }
+    'admin.event.show_alert': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'flespi_channel.health': { paramsTuple?: []; params?: {} }
     'flespi_channel.protocols': { paramsTuple?: []; params?: {} }
     'flespi_channel.device_types': { paramsTuple: [ParamValue]; params: {'protocol': ParamValue} }
@@ -781,6 +794,7 @@ export type ScannedRoutes = {
     'admin.speed_policy.update_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.rule.update_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.incident.status_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.event.alert_status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'flespi_channel.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   PUT: {

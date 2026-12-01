@@ -8,7 +8,7 @@ import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 
 export class AlertSchema extends BaseModel {
-  static $columns = ['acknowledgedAt', 'acknowledgedBy', 'alertType', 'context', 'createdAt', 'eventId', 'id', 'incidentId', 'lastOccurredAt', 'location', 'message', 'occurrences', 'organizationId', 'policyId', 'resolutionNote', 'resolvedAt', 'resolvedBy', 'severity', 'status', 'title', 'triggeredAt', 'updatedAt', 'vehicleId'] as const
+  static $columns = ['acknowledgedAt', 'acknowledgedBy', 'alertType', 'context', 'createdAt', 'eventId', 'family', 'id', 'incidentId', 'lastOccurredAt', 'location', 'message', 'occurrences', 'organizationId', 'policyId', 'resolutionNote', 'resolvedAt', 'resolvedBy', 'severity', 'status', 'subjectKey', 'title', 'triggeredAt', 'updatedAt', 'vehicleId'] as const
   $columns = AlertSchema.$columns
   @column.dateTime()
   declare acknowledgedAt: DateTime | null
@@ -22,6 +22,8 @@ export class AlertSchema extends BaseModel {
   declare createdAt: DateTime
   @column()
   declare eventId: string | null
+  @column()
+  declare family: string | null
   @column({ isPrimary: true })
   declare id: string
   @column()
@@ -48,6 +50,8 @@ export class AlertSchema extends BaseModel {
   declare severity: string
   @column()
   declare status: string
+  @column()
+  declare subjectKey: string | null
   @column()
   declare title: string
   @column.dateTime()
@@ -429,6 +433,21 @@ export class DeviceCommandSchema extends BaseModel {
   declare vehicleId: string | null
 }
 
+export class DeviceEventStateSchema extends BaseModel {
+  static $columns = ['deviceId', 'organizationId', 'state', 'updatedAt', 'vehicleId'] as const
+  $columns = DeviceEventStateSchema.$columns
+  @column({ isPrimary: true })
+  declare deviceId: string
+  @column()
+  declare organizationId: string
+  @column()
+  declare state: any
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare vehicleId: string | null
+}
+
 export class DeviceGroupMemberSchema extends BaseModel {
   static $columns = ['addedAt', 'deviceGroupId', 'deviceId'] as const
   $columns = DeviceGroupMemberSchema.$columns
@@ -586,7 +605,7 @@ export class DriverSchema extends BaseModel {
 }
 
 export class EventSchema extends BaseModel {
-  static $columns = ['actualValue', 'createdAt', 'dedupKey', 'deviceId', 'eventType', 'geofenceId', 'id', 'location', 'occurredAt', 'organizationId', 'payload', 'positionId', 'receivedAt', 'severity', 'speedKph', 'thresholdValue', 'tripId', 'vehicleId'] as const
+  static $columns = ['actualValue', 'createdAt', 'dedupKey', 'deviceId', 'eventType', 'family', 'geofenceId', 'id', 'location', 'occurredAt', 'organizationId', 'payload', 'positionId', 'receivedAt', 'severity', 'speedKph', 'subjectKey', 'thresholdValue', 'tripId', 'vehicleId'] as const
   $columns = EventSchema.$columns
   @column()
   declare actualValue: string | null
@@ -598,6 +617,8 @@ export class EventSchema extends BaseModel {
   declare deviceId: string | null
   @column()
   declare eventType: string
+  @column()
+  declare family: string | null
   @column()
   declare geofenceId: string | null
   @column({ isPrimary: true })
@@ -618,6 +639,8 @@ export class EventSchema extends BaseModel {
   declare severity: string
   @column()
   declare speedKph: string | null
+  @column()
+  declare subjectKey: string | null
   @column()
   declare thresholdValue: string | null
   @column()
@@ -751,7 +774,7 @@ export class IncidentTimelineSchema extends BaseModel {
 }
 
 export class IncidentSchema extends BaseModel {
-  static $columns = ['acknowledgedAt', 'assignedTo', 'category', 'closedAt', 'createdAt', 'description', 'id', 'location', 'occurredAt', 'openedAt', 'openedBy', 'organizationId', 'reference', 'resolution', 'resolvedAt', 'resolvedBy', 'severity', 'status', 'title', 'updatedAt', 'vehicleId'] as const
+  static $columns = ['acknowledgedAt', 'assignedTo', 'category', 'closedAt', 'createdAt', 'description', 'eventType', 'id', 'location', 'occurredAt', 'openedAt', 'openedBy', 'organizationId', 'reference', 'resolution', 'resolvedAt', 'resolvedBy', 'severity', 'status', 'subjectKey', 'title', 'updatedAt', 'vehicleId'] as const
   $columns = IncidentSchema.$columns
   @column.dateTime()
   declare acknowledgedAt: DateTime | null
@@ -765,6 +788,8 @@ export class IncidentSchema extends BaseModel {
   declare createdAt: DateTime
   @column()
   declare description: string | null
+  @column()
+  declare eventType: string | null
   @column({ isPrimary: true })
   declare id: string
   @column()
@@ -789,6 +814,8 @@ export class IncidentSchema extends BaseModel {
   declare severity: string
   @column()
   declare status: string
+  @column()
+  declare subjectKey: string | null
   @column()
   declare title: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })

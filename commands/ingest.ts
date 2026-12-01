@@ -70,6 +70,8 @@ export default class Ingest extends BaseCommand {
     const { SystemClock } = await import('#infrastructure/services/clock')
     const { UuidGenerator } = await import('#infrastructure/services/id_generator')
     const { FairScheduler } = await import('#infrastructure/telemetry/fair_scheduler')
+    const { DetectTrackerEvents } =
+      await import('#application/event/use_cases/detect_tracker_events')
 
     const flespi = sisbmConfig.flespi
     if (!flespi.mqttToken) {
@@ -129,7 +131,9 @@ export default class Ingest extends BaseCommand {
         idleSpeedThresholdKph: 3,
       },
       // Présence des boîtiers : un tracker sans fix GPS reste visible « en ligne ».
-      new LucidDevicePresenceRepository()
+      new LucidDevicePresenceRepository(),
+      // Gestion des événements : alertes et incidents sur les trames du boîtier.
+      await this.app.container.make(DetectTrackerEvents)
     )
 
     const transport = new MqttTelemetryTransport({

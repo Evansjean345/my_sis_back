@@ -178,6 +178,33 @@ export class FlespiFrameParser {
       externalVoltageV: nombre(
         premier(brut, 'external.powersource.voltage', 'power.supply.voltage')
       ),
+      /**
+       * Alarmes du boîtier, pour la gestion des événements (relevé sur trame
+       * MV730 : `power.cut.alarm`, `shutdown.alarm`, `overspeeding.event`,
+       * `vibration.alarm`, `movement.event`).
+       */
+      alarms: {
+        powerCut: booleen(premier(brut, 'power.cut.alarm', 'external.powersource.cut.alarm')),
+        shutdown: booleen(premier(brut, 'shutdown.alarm', 'device.shutdown.alarm')),
+        overspeed: booleen(premier(brut, 'overspeeding.event', 'overspeeding.status')),
+        gpsAntennaCut: booleen(
+          premier(
+            brut,
+            'gnss.antenna.cut.status',
+            'gps.antenna.cut.status',
+            'gnss.antenna.disconnect.alarm',
+            'gps.antenna.disconnect.alarm'
+          )
+        ),
+        vibration: booleen(premier(brut, 'vibration.alarm')),
+        movement: booleen(premier(brut, 'movement.event')),
+      },
+      gsm: {
+        mcc: nombre(premier(brut, 'gsm.mcc')),
+        mnc: nombre(premier(brut, 'gsm.mnc')),
+        cellId: nombre(premier(brut, 'gsm.cellid')),
+        lac: nombre(premier(brut, 'gsm.lac')),
+      },
       raw: brut,
     }
   }

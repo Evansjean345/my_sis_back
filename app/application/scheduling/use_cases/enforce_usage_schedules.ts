@@ -10,6 +10,7 @@ import type {
   EnforcementStateStore,
   EnforcementTarget,
   IssueOutcome,
+  ScheduleViolationSink,
 } from '#application/scheduling/ports'
 import {
   DISPATCH_FAILED_CODE,
@@ -66,6 +67,11 @@ export interface EnforcementSettings {
 }
 
 const REFUS_PASSAGERS: ReadonlySet<string> = new Set(TRANSIENT_REFUSAL_CODES)
+/** Refus qui prouvent que le véhicule roule (contrainte CM-07). */
+const VEHICULE_EN_MOUVEMENT: ReadonlySet<string> = new Set([
+  'E_VEHICLE_IN_MOTION',
+  'E_UNSAFE_SPEED',
+])
 const ISSUES_PONCTUELLES: ReadonlySet<EnforcementOutcome> = new Set(ONE_TIME_OUTCOMES)
 
 /**
@@ -106,7 +112,9 @@ export class EnforceUsageSchedules implements UseCase<
     private readonly audit: AuditLogger,
     private readonly events: EnforcementEventLog,
     private readonly settings: EnforcementSettings,
-    private readonly onError: (err: unknown, vehicleId: string) => void = () => {}
+    private readonly onError: (err: unknown, vehicleId: string) => void = () => {},
+    /** Gestion des événements : conduite hors horaires autorisés (optionnel). */
+    private readonly violations?: ScheduleViolationSink
   ) {}
 
   /*
@@ -176,6 +184,22 @@ export class EnforceUsageSchedules implements UseCase<
     }
 
     const state = nextState({ target, verdict, decision, attempts, nextAttemptAt, issued, now })
+
+    // Coupure refusée parce que le véhicule ROULE hors de ses plages : conduite hors horaires.
+    if (
+      decision.action === 'cut' &&
+      issued?.errorCode &&
+      VEHICULE_EN_MOUVEMENT.has(issued.errorCode)
+    ) {
+      await this.violations?.onViolation({
+        organizationId: target.organizationId,
+        vehicleId: target.vehicleId,
+        scheduleId: verdict.decisive?.scheduleId ?? null,
+        scheduleName: verdict.decisive?.scheduleName ?? null,
+        reason: issued.errorCode,
+        at: now,
+      })
+    }
 
     if (hasChanged(previous, state)) await this.store.save(state)
     const journal = journalEvents({ target, verdict, decision, previous, issued, now })

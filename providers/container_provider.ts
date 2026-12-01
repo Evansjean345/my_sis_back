@@ -89,6 +89,25 @@ import { TwilioSmsGateway } from '#infrastructure/gateways/twilio/twilio_sms_gat
 import { TwilioAccountGateway } from '#infrastructure/gateways/twilio/twilio_account_gateway'
 import { LogSmsGateway } from '#infrastructure/gateways/sms/log_sms_gateway'
 import { OutboxDispatcher } from '#infrastructure/messaging/outbox_dispatcher'
+import { DEFAULT_EVENT_THRESHOLDS } from '#domain/event/code_legacy/event/event_thresholds'
+import { RecordEvents } from '#application/event/use_cases/record_events'
+import { DetectTrackerEvents } from '#application/event/use_cases/detect_tracker_events'
+import { ScanEventWatchdogs } from '#application/event/use_cases/scan_event_watchdogs'
+import {
+  ChangeAlertStatus,
+  ListAlerts,
+  ListEvents,
+} from '#application/event/use_cases/alert_use_cases'
+import { CommandFailureEvents } from '#application/event/handlers/command_failure_events'
+import { ScheduleViolationEvents } from '#application/event/handlers/schedule_violation_events'
+import {
+  LucidCommandContextReader,
+  LucidEventStore,
+  LucidGeofenceLocator,
+  LucidTrackerEventStateStore,
+  LucidWatchdogReader,
+} from '#infrastructure/persistence/repositories/event_repository'
+import { LucidEventReader } from '#infrastructure/persistence/readers/event_reader'
 import { hostname } from 'node:os'
 
 /**
@@ -291,6 +310,8 @@ export default class ContainerProvider {
 
     // ------------------------------------------------------------- outbox
     this.registerOutbox()
+    // Événements → alertes → incidents (fichier « LISTE DES ÉVÉNEMENTS SISBM CORE »).
+    this.registerEvents()
 
     // ------------------------------------------------------------- groupes et audit
     // Adaptateurs sans état : un singleton suffit, et le conteneur peut les
@@ -348,7 +369,9 @@ export default class ContainerProvider {
           logger.error(
             { err, vehicleId },
             '[schedules] erreur pendant l’application d’un calendrier'
-          )
+          ),
+        // Gestion des événements : « Conduite hors horaires autorisés ».
+        await resolver.make(ScheduleViolationEvents)
       )
     })
   }
@@ -453,7 +476,7 @@ export default class ContainerProvider {
     })
     this.app.container.singleton(OutboxDispatcher, async (resolver) => {
       return new OutboxDispatcher(
-        [await resolver.make(IdentityNotifications)],
+        [await resolver.make(IdentityNotifications), await resolver.make(CommandFailureEvents)],
         {
           batchSize: cfg.batchSize,
           maxAttempts: cfg.maxAttempts,
@@ -464,6 +487,57 @@ export default class ContainerProvider {
         (level, message, meta) => logger[level](meta, message)
       )
     })
+  }
+
+  /**
+   * Événements → alertes → incidents. Une seule chaîne d'enregistrement
+   * (`RecordEvents`) pour toutes les sources : trames du boîtier, plages
+   * horaires, commandes, audit, connexions, surveillances périodiques.
+   */
+  private registerEvents() {
+    const store = new LucidEventStore()
+    const states = new LucidTrackerEventStateStore()
+    this.app.container.singleton(RecordEvents, () => new RecordEvents(store, new SystemClock()))
+    this.app.container.singleton(DetectTrackerEvents, async (r) => {
+      return new DetectTrackerEvents(
+        states,
+        new LucidGeofenceLocator(),
+        await r.make(RecordEvents),
+        DEFAULT_EVENT_THRESHOLDS,
+        (err, deviceId) =>
+          logger.error({ err, deviceId }, '[events] détection impossible sur les trames du boîtier')
+      )
+    })
+    this.app.container.singleton(ScanEventWatchdogs, async (r) => {
+      return new ScanEventWatchdogs(
+        new LucidWatchdogReader(),
+        states,
+        await r.make(RecordEvents),
+        new SystemClock(),
+        DEFAULT_EVENT_THRESHOLDS
+      )
+    })
+    this.app.container.singleton(CommandFailureEvents, async (r) => {
+      return new CommandFailureEvents(new LucidCommandContextReader(), await r.make(RecordEvents))
+    })
+    this.app.container.singleton(ScheduleViolationEvents, async (r) => {
+      return new ScheduleViolationEvents(await r.make(RecordEvents), (err, vehicleId) =>
+        logger.error({ err, vehicleId }, '[events] conduite hors horaires non enregistrée')
+      )
+    })
+    this.app.container.singleton(LucidEventReader, () => new LucidEventReader())
+    this.app.container.singleton(
+      ListEvents,
+      async (r) => new ListEvents(await r.make(LucidEventReader))
+    )
+    this.app.container.singleton(
+      ListAlerts,
+      async (r) => new ListAlerts(await r.make(LucidEventReader))
+    )
+    this.app.container.singleton(
+      ChangeAlertStatus,
+      async (r) => new ChangeAlertStatus(await r.make(LucidEventReader), new SystemClock())
+    )
   }
 
   /**

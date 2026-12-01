@@ -33,6 +33,7 @@ import type {
   RealtimeBroadcaster,
   ResolvedDevice,
   TelemetryFrame,
+  TrackerEventSink,
 } from '#application/telemetry/ports'
 //NB : ligne 329 à verifier avant la publication pour transactionScope
 
@@ -132,7 +133,12 @@ export class IngestTelemetryFrames implements UseCase<IngestTelemetryInput, Inge
      * Optionnel pour ne pas casser les assemblages existants ; branché par
      * `sisbm:ingest`. Sans lui, un boîtier sans fix GPS reste invisible.
      */
-    private readonly presence?: DevicePresenceRepository
+    private readonly presence?: DevicePresenceRepository,
+    /**
+     * Gestion des événements (alertes, incidents) sur les trames du boîtier.
+     * Optionnel, comme la présence ; branché par `sisbm:ingest`.
+     */
+    private readonly trackerEvents?: TrackerEventSink
   ) {}
 
   //implementation du pattern unitOFWork pour ce use_case
@@ -228,6 +234,22 @@ export class IngestTelemetryFrames implements UseCase<IngestTelemetryInput, Inge
         reference = { coordinates: lecture.coordinates, recordedAt: lecture.recordedAt }
       }
     }
+
+    /**
+     * Événements : TOUTES les trames d'un boîtier connu, y compris celles que
+     * le filtre qualité écarte (sans fix GPS : c'est justement la perte du
+     * signal). Seules les positions RETENUES comptent pour les zones et les
+     * sites. Au mieux : `onFrames` ne lève jamais d'erreur.
+     */
+    if (this.trackerEvents) {
+      const retenues = new Set(lectures.filter((l) => l.isValid).map((l) => l.recordedAt.getTime()))
+      await this.trackerEvents.onFrames({
+        device,
+        frames,
+        positionTrusted: (f) => retenues.has(f.recordedAt.getTime()),
+      })
+    }
+
     if (lectures.length === 0) return Ok(undefined)
 
     // Trajet en cours, diffusé APRÈS le COMMIT : un trajet annoncé puis annulé

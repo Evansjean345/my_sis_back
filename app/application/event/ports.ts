@@ -1,0 +1,73 @@
+import type {
+  AlertListPage,
+  AlertListQuery,
+  AlertStatusChange,
+  AlertView,
+  EventListPage,
+  EventListQuery,
+  EventOutcome,
+  EventPlan,
+  EventRecovery,
+  GeofenceHit,
+  LatLng,
+  TrackerContext,
+  TrackerEventState,
+} from '#domain/event/code_legacy/event/event_types'
+
+/**
+ * =========================================================================
+ *  ÉVÉNEMENTS — ports applicatifs
+ * =========================================================================
+ */
+
+/** Écriture de la chaîne événement → alerte → incident. */
+export interface EventStore {
+  /**
+   * Enregistre l'événement, son alerte et son incident en UNE transaction.
+   * Idempotent : un événement déjà enregistré (même `dedupKey`) ne refait rien.
+   * La ligne de suivi de l'incident vient du domaine (`incidentTimelineNote`).
+   */
+  persist(plan: EventPlan): Promise<EventOutcome>
+  /** Résout les alertes OUVERTES de ces retours à la normale. Renvoie le nombre résolu. */
+  resolveAlerts(recoveries: readonly EventRecovery[], note: string, at: Date): Promise<number>
+}
+
+/** Mémoire des détecteurs par boîtier (`device_event_states`). */
+export interface TrackerEventStateStore {
+  load(deviceId: string): Promise<TrackerEventState | null>
+  save(ctx: TrackerContext, state: TrackerEventState): Promise<void>
+}
+
+/** Zones et sites ACTIFS contenant des positions. */
+export interface GeofenceLocator {
+  /** Une liste par point, dans l'ordre des points. */
+  locate(organizationId: string, points: readonly LatLng[]): Promise<GeofenceHit[][]>
+}
+
+/** Surveillances périodiques : trackers silencieux, abonnements échus. */
+export interface WatchdogReader {
+  /** Boîtiers affectés dont la dernière trame est plus ancienne que `before`. */
+  silentTrackers(before: Date): Promise<Array<TrackerContext & { lastSeenAt: Date }>>
+  /** Abonnements ACTIFS dont la date de fin est passée (`today` exclu). */
+  expiredSubscriptions(
+    today: string
+  ): Promise<Array<{ id: string; reference: string; organizationId: string; endDate: string }>>
+}
+
+/** Contexte d'une commande boîtier (organisation, véhicule, type). */
+export interface CommandContextReader {
+  find(commandId: string): Promise<{
+    organizationId: string
+    deviceId: string | null
+    vehicleId: string | null
+    commandType: string | null
+  } | null>
+}
+
+/** Lecture et suivi des événements et des alertes. */
+export interface EventReader {
+  listEvents(query: EventListQuery): Promise<EventListPage>
+  listAlerts(query: AlertListQuery): Promise<AlertListPage>
+  findAlert(alertId: string): Promise<AlertView | null>
+  changeAlertStatus(alertId: string, change: AlertStatusChange): Promise<AlertView>
+}
