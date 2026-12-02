@@ -19,6 +19,9 @@ export interface LatLng {
  * Sujet d'un événement : ce qui regroupe ses répétitions. Une alerte ouverte
  * (et un incident ouvert) par événement ET par sujet.
  */
+/*
+type sujet d'un évèneent : vehicule, boîtier, utilisateur, organisation, abonnement
+*/
 export type EventSubject =
   | { readonly type: 'vehicle'; readonly id: string }
   | { readonly type: 'device'; readonly id: string }
@@ -27,6 +30,9 @@ export type EventSubject =
   | { readonly type: 'subscription'; readonly id: string }
 
 /** Événement constaté, prêt à être enregistré. */
+/*
+interface de détection d'un évènement
+*/
 export interface DetectedEvent {
   readonly code: EventCode
   readonly organizationId: string
@@ -49,6 +55,9 @@ export interface DetectedEvent {
 }
 
 /** Retour à la normale : résout l'alerte ouverte de cet événement sur ce sujet. */
+/*
+interface d'enregistrement d'un évènement
+*/
 export interface EventRecovery {
   readonly code: EventCode
   readonly organizationId: string
@@ -59,6 +68,9 @@ export interface EventRecovery {
 // ------------------------------------------------------------------ tracker
 
 /** Zone ou site qui contient une position. */
+/*
+déclenchement d'un évènement lié à une zone ou un site
+*/
 export interface GeofenceHit {
   readonly id: string
   readonly name: string
@@ -66,6 +78,9 @@ export interface GeofenceHit {
 }
 
 /** Ce qu'une trame du boîtier dit, sans aucun nom de champ du fournisseur. */
+/*
+trame lisible par un boitier, sans nom de champ du fournisseur
+*/
 export interface TrackerSignals {
   readonly recordedAt: Date
   readonly receivedAt: Date
@@ -100,6 +115,9 @@ export interface TrackerSignals {
 }
 
 /** Boîtier concerné par une trame. */
+/*
+boitier concerné par une trame
+*/
 export interface TrackerContext {
   readonly organizationId: string
   readonly deviceId: string
@@ -111,6 +129,9 @@ export interface TrackerContext {
  * c'est elle qui transforme des états (« antenne coupée ») en événements
  * (« l'antenne VIENT d'être coupée »), une seule fois.
  */
+/*
+interface liée à la mémoire des détecteurs pour un boîtier
+*/
 export interface TrackerEventState {
   readonly lastRecordedAt: string | null
   readonly ignition: boolean | null

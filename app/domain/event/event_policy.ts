@@ -59,15 +59,23 @@ import type {
 
 // ---------------------------------------------------------------- catalogue
 
+/** Le code est-il un code d'événement connu ? */
 export function isEventCode(value: string): value is EventCode {
+  /*
+  fonction de lecture pour vérifier si un évènement est connu 
+  */
   return (EVENT_CODES as readonly string[]).includes(value)
 }
 
+/** foonction de définition d'un code d'événement connu. */
 export function eventDefinition(code: EventCode): EventDefinition {
   return EVENT_CATALOGUE[code]
 }
 
 /** Catalogue par famille, dans l'ordre du fichier Excel. */
+/*
+catalague de définition d'évènements par famille, dans l'ordre du fichier Excel
+*/
 export function eventCatalogueByFamily(): Array<{
   family: EventFamily
   label: string
@@ -84,6 +92,9 @@ export function eventCatalogueByFamily(): Array<{
 }
 
 /** Codes d'une famille. */
+/*
+fonction de filtrage des évènements par famille
+*/
 export function eventCodesOf(family: EventFamily): EventCode[] {
   return EVENT_CODES.filter((code) => EVENT_CATALOGUE[code].family === family)
 }
@@ -108,10 +119,22 @@ export function groupingKeyOf(event: DetectedEvent): string {
 // -------------------------------------------------------------------- plan
 
 /** Ce que la chaîne fait d'un événement : alerte, incident (colonnes du fichier Excel). */
+/*
+ce que fait la chaine d'un évènement 
+*/
 export function planEvent(event: DetectedEvent): EventPlan {
+  /*
+  définition d'un évènement
+  */
   const def = EVENT_CATALOGUE[event.code]
   const key = groupingKeyOf(event)
+  /*
+  titre d'un évènement : label + détail si présent
+  */
   const titre = event.detail ? `${def.label} — ${event.detail}` : def.label
+  /*
+   de traitement d'une alerte
+  */
   const alert: AlertDraft | null = def.alert
     ? {
         organizationId: event.organizationId,
@@ -133,6 +156,9 @@ export function planEvent(event: DetectedEvent): EventPlan {
         },
       }
     : null
+  /*
+    traitement d'un incident
+    */
   const incident: IncidentPlan | null =
     def.incident && def.incidentCategory
       ? {
@@ -151,6 +177,9 @@ export function planEvent(event: DetectedEvent): EventPlan {
 }
 
 /** Ligne de suivi d'un incident qui reçoit une nouvelle occurrence. */
+/*
+fonction de traitement d'un incident qui reçoit une nouvelle occurrence
+*/
 export function incidentTimelineNote(event: DetectedEvent, created: boolean): string {
   const def = EVENT_CATALOGUE[event.code]
   const quand = event.occurredAt.toISOString()
@@ -165,6 +194,9 @@ export function incidentTimelineNote(event: DetectedEvent, created: boolean): st
  * Changement de statut d'une alerte : premier problème, ou `null`. Messages
  * destinés à l'utilisateur.
  */
+/*
+fonction de traitement d'une alerte
+*/
 export function alertStatusProblem(current: AlertStatus, next: AlertStatus): string | null {
   if (current === next) return 'L’alerte a déjà ce statut.'
   if (!ALERT_TRANSITIONS[current].includes(next)) {
@@ -234,6 +266,12 @@ export function systemEvent(input: {
 
 // --------------------------------------------------------- autres sources
 
+/*
+-----------------------------------------------------------------------
+évènements lié à une commande distante echouée (TRACKER ET FLESPI)
+------------------------------------------------------------------------
+*/
+
 /** Échec d'une commande distante (outbox `security.command.failed`). */
 export function remoteCommandFailedEvent(input: {
   commandId: string
@@ -271,11 +309,17 @@ export function remoteCommandFailedEvent(input: {
   }
 }
 
+/*
+-------------------------------------------------------------------------
+évènements lié à une violation de plage horaire (SCHEDULE VIOLATION) — un événement par minute au plus
+-------------------------------------------------------------------------
+*/
 /**
  * Conduite hors horaires autorisés : le moteur des plages horaires veut couper
  * le moteur, mais le véhicule roule (refus `E_VEHICLE_IN_MOTION` /
  * `E_UNSAFE_SPEED`, contrainte CM-07). Une occurrence par minute au plus.
  */
+
 export function scheduleViolationEvent(input: {
   organizationId: string
   vehicleId: string
@@ -303,6 +347,12 @@ export function scheduleViolationEvent(input: {
   }
 }
 
+/*
+------------------------------------------------------------------------------------------------
+évènements lié à un abonnement expiré (SUBSCRIPTION EXPIRED) — un événement par échéance
+------------------------------------------------------------------------------------------------
+*/
+
 /** Abonnement actif dont la date de fin est dépassée : un événement par échéance. */
 export function subscriptionExpiredEvent(input: {
   subscriptionId: string
@@ -328,6 +378,10 @@ export function subscriptionExpiredEvent(input: {
     dedupKey: `subscription_expired:${input.subscriptionId}:${input.endDate}`,
   }
 }
+
+/*
+Fonction de traitement pour vérifier si un point GPS est exploitable
+*/
 
 /** Point GPS d'un événement, si les coordonnées sont exploitables. */
 export function locationOf(latitude: number, longitude: number): LatLng | null {

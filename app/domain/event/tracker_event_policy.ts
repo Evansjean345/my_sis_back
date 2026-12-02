@@ -53,6 +53,9 @@ import { locationOf } from '#domain/event/event_policy'
  */
 
 /** Mémoire d'un boîtier jamais vu. */
+/*
+fonction de traitement pour initialiser l'état d'un boîtier jamais vu
+*/
 export function initialTrackerState(): TrackerEventState {
   return {
     lastRecordedAt: null,
@@ -76,6 +79,9 @@ export function initialTrackerState(): TrackerEventState {
 }
 
 /** Sujet des événements d'un boîtier : son véhicule, à défaut le boîtier. */
+/*
+sujet d'évènement d'un boîtier : son véhicule, à défaut le boîtier
+*/
 function subjectOf(ctx: TrackerContext): EventSubject {
   return ctx.vehicleId
     ? { type: 'vehicle', id: ctx.vehicleId }

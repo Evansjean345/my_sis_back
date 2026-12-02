@@ -12,6 +12,7 @@
  */
 /*
 statuts d'une alerte
+nouvelle alerte, reconnue, résolue, fermée, fausse alerte
 */
 export const ALERT_STATUSES = [
   'new',
@@ -23,9 +24,15 @@ export const ALERT_STATUSES = [
 export type AlertStatus = (typeof ALERT_STATUSES)[number]
 
 /** Alertes encore ouvertes. */
+/*
+statuts d'alerte ouverte
+*/
 export const OPEN_ALERT_STATUSES = ['new', 'acknowledged'] as const satisfies readonly AlertStatus[]
 
 /** Changements de statut permis (les statuts finaux ne bougent plus). */
+/*
+changements de status d'une alerte
+*/
 export const ALERT_TRANSITIONS: Readonly<Record<AlertStatus, readonly AlertStatus[]>> = {
   new: ['acknowledged', 'resolved', 'closed', 'false_positive'],
   acknowledged: ['resolved', 'closed', 'false_positive'],
@@ -35,6 +42,9 @@ export const ALERT_TRANSITIONS: Readonly<Record<AlertStatus, readonly AlertStatu
 }
 
 /** Note de résolution des alertes résolues automatiquement. */
+/*
+notes de resolution d'une alerte resolue automatiquement
+*/
 export const AUTO_RESOLUTION_NOTE = 'Résolue automatiquement : situation revenue à la normale.'
 
 export const ALERT_LIST_DEFAULT_PER_PAGE = 25

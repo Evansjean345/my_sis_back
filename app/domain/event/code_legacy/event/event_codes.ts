@@ -11,7 +11,7 @@
  * de règles (`RULE_TRIGGERS`) : le moteur de règles reste tel quel.
  */
 /*
-codes des évènements de la plateforme SISBM
+codes de sécurité lié à un évènement , évènement de sécurité , techniques et système
 */
 export const EVENT_CODES = [
   // ---- sécurité

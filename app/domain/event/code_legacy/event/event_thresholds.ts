@@ -5,6 +5,9 @@
  * passées en paramètre aux fonctions de détection : un test ou un futur
  * réglage par client peut les remplacer sans toucher aux règles.
  */
+/*
+seuil de valeur par defaut des détecteurs d'évènements passées lié à un tracker
+*/
 export interface EventThresholds {
   /** Vitesse au-delà de laquelle le véhicule est en excès (km/h) : limitation générale. */
   readonly overspeedKph: number

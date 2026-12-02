@@ -5,6 +5,9 @@
 familles d'évènements de la plateforme SISBM
 sécurité - conduite - moteur - technique - système
 */
+/*
+types d'évènements de la plateforme SISBM
+*/
 export const EVENT_FAMILIES = [
   'security', // événements de sécurité
   'driving', // événements de conduite
@@ -15,6 +18,9 @@ export const EVENT_FAMILIES = [
 export type EventFamily = (typeof EVENT_FAMILIES)[number]
 
 /** Libellés affichés (mêmes intitulés que le fichier Excel). */
+/*
+label d'évènements affichés dans la plateforme SISBM CORE
+*/
 export const EVENT_FAMILY_LABELS: Readonly<Record<EventFamily, string>> = {
   security: 'Événements de sécurité',
   driving: 'Événements de conduite',

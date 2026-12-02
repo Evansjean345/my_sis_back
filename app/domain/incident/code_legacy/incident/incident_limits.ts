@@ -3,6 +3,9 @@
  */
 
 /** Référence lisible : `INC-2026-000123` (séquence `incidents_reference_seq`). */
+/*
+fonction de limite de traitement d'un incident
+*/
 export const INCIDENT_REFERENCE_PREFIX = 'INC'
 export const INCIDENT_REFERENCE_DIGITS = 6
 
