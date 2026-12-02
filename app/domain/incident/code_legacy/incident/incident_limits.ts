@@ -17,3 +17,7 @@ export const INCIDENT_RESOLUTION_MAX_LENGTH = 2000
 
 export const INCIDENT_LIST_DEFAULT_PER_PAGE = 25
 export const INCIDENT_LIST_MAX_PER_PAGE = 100
+
+/** Note de suivi (timeline) : texte libre du super administrateur (équipe SISBM). */
+export const INCIDENT_NOTE_MIN_LENGTH = 2
+export const INCIDENT_NOTE_MAX_LENGTH = 2000

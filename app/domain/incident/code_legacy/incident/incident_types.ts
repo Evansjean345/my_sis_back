@@ -1,6 +1,7 @@
 import type { IncidentCategory } from '#domain/incident/code_legacy/incident/incident_categories'
 import type { IncidentSeverity } from '#domain/incident/code_legacy/incident/incident_severities'
 import type { IncidentStatus } from '#domain/incident/code_legacy/incident/incident_statuses'
+import type { IncidentDeclaration } from '#domain/incident/code_legacy/incident/incident_declarations'
 
 /**
  * =========================================================================
@@ -26,6 +27,8 @@ export interface IncidentView {
   readonly resolvedAt: string | null
   readonly closedAt: string | null
   readonly resolution: string | null
+  /** Dossier déclaré pour le compte du client : nature du constat et déclarant. */
+  readonly declaration: IncidentDeclaration | null
 }
 
 /** Recherche de dossiers. `organizationId: null` : toutes les organisations (exploitant). */
@@ -35,6 +38,8 @@ export interface IncidentListQuery {
   readonly severity?: IncidentSeverity
   readonly category?: IncidentCategory
   readonly search?: string
+  /** `true` : seulement les déclarations faites pour le client ; `false` : les autres. */
+  readonly declared?: boolean
   readonly page: number
   readonly perPage: number
 }
@@ -59,6 +64,8 @@ export interface IncidentDraft {
   readonly title: string
   readonly description: string | null
   readonly occurredAt: Date
+  /** Déclaration pour le compte du client (absent : dossier ouvert par l'exploitant). */
+  readonly declaration?: IncidentDeclaration | null
 }
 
 /** Changement de statut, avec les dates qu'il renseigne. */

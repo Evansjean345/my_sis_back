@@ -40,6 +40,9 @@ export const INCIDENT_TRANSITIONS: Readonly<Record<IncidentStatus, readonly Inci
 }
 
 /** Statuts qui exigent un texte de résolution (ce qui a été fait, ou pourquoi on classe). */
+/*
+status de transition sur resolution d'un incident
+*/
 export const INCIDENT_STATUSES_REQUIRING_RESOLUTION = [
   'resolved',
   'closed',

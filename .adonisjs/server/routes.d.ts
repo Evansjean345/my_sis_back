@@ -303,8 +303,11 @@ export type ScannedRoutes = {
     'admin.rule.toggle_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.incident.index_all': { paramsTuple?: []; params?: {} }
     'admin.incident.store_all': { paramsTuple?: []; params?: {} }
+    'admin.incident.declare_all': { paramsTuple?: []; params?: {} }
     'admin.incident.show_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.incident.status_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.incident.timeline_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.incident.note_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.trip_report.trips_all': { paramsTuple?: []; params?: {} }
     'admin.event.catalogue': { paramsTuple?: []; params?: {} }
     'admin.event.index': { paramsTuple?: []; params?: {} }
@@ -457,6 +460,7 @@ export type ScannedRoutes = {
     'admin.rule.index_all': { paramsTuple?: []; params?: {} }
     'admin.incident.index_all': { paramsTuple?: []; params?: {} }
     'admin.incident.show_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.incident.timeline_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.trip_report.trips_all': { paramsTuple?: []; params?: {} }
     'admin.event.catalogue': { paramsTuple?: []; params?: {} }
     'admin.event.index': { paramsTuple?: []; params?: {} }
@@ -604,6 +608,7 @@ export type ScannedRoutes = {
     'admin.rule.index_all': { paramsTuple?: []; params?: {} }
     'admin.incident.index_all': { paramsTuple?: []; params?: {} }
     'admin.incident.show_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.incident.timeline_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.trip_report.trips_all': { paramsTuple?: []; params?: {} }
     'admin.event.catalogue': { paramsTuple?: []; params?: {} }
     'admin.event.index': { paramsTuple?: []; params?: {} }
@@ -721,6 +726,8 @@ export type ScannedRoutes = {
     'admin.rule.store_all': { paramsTuple?: []; params?: {} }
     'admin.rule.toggle_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.incident.store_all': { paramsTuple?: []; params?: {} }
+    'admin.incident.declare_all': { paramsTuple?: []; params?: {} }
+    'admin.incident.note_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'flespi_channel.store': { paramsTuple?: []; params?: {} }
     'twilio_webhook.sms_status': { paramsTuple?: []; params?: {} }
   }

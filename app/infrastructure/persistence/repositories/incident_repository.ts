@@ -1,6 +1,7 @@
 import db from '@adonisjs/lucid/services/db'
 import type { IncidentRepository } from '#application/incident/ports'
 import type { IncidentCategory } from '#domain/incident/code_legacy/incident/incident_categories'
+import type { IncidentDeclarationNature } from '#domain/incident/code_legacy/incident/incident_declarations'
 import type { IncidentSeverity } from '#domain/incident/code_legacy/incident/incident_severities'
 import {
   INCIDENT_STATUSES,
@@ -14,12 +15,17 @@ import type {
   IncidentView,
 } from '#domain/incident/code_legacy/incident/incident_types'
 import { incidentReference } from '#domain/incident/incident_policy'
+import type {
+  IncidentTimelineDraft,
+  IncidentTimelineEntry,
+} from '#domain/incident/code_legacy/incident/incident_timeline'
 
 const COLONNES = `
   i.id, i.organization_id, i.reference, i.vehicle_id, v.registration,
   i.category, i.severity, i.status, i.title, i.description,
   i.occurred_at, i.opened_at, i.opened_by, u.full_name AS opened_by_name,
-  i.acknowledged_at, i.resolved_at, i.closed_at, i.resolution`
+  i.acknowledged_at, i.resolved_at, i.closed_at, i.resolution,
+  i.declaration_nature, i.reporter_name, i.reporter_contact`
 
 const JOINTURES = `
   FROM incidents i
@@ -51,6 +57,13 @@ function toView(r: Record<string, unknown>): IncidentView {
     resolvedAt: isoOrNull(r.resolved_at),
     closedAt: isoOrNull(r.closed_at),
     resolution: (r.resolution as string | null) ?? null,
+    declaration: r.declaration_nature
+      ? {
+          nature: r.declaration_nature as IncidentDeclarationNature,
+          reporterName: String(r.reporter_name ?? ''),
+          reporterContact: String(r.reporter_contact ?? ''),
+        }
+      : null,
   }
 }
 
@@ -82,6 +95,11 @@ export class LucidIncidentRepository implements IncidentRepository {
         '(i.title ILIKE :search OR i.reference ILIKE :search OR v.registration ILIKE :search)'
       )
       params.search = `%${q.search}%`
+    }
+    if (q.declared !== undefined) {
+      perimetre.push(
+        q.declared ? 'i.declaration_nature IS NOT NULL' : 'i.declaration_nature IS NULL'
+      )
     }
     const filtres = q.status ? [...perimetre, 'i.status = :status'] : perimetre
 
@@ -167,6 +185,9 @@ export class LucidIncidentRepository implements IncidentRepository {
           occurred_at: draft.occurredAt.toISOString(),
           opened_at: at.toISOString(),
           opened_by: openedBy,
+          declaration_nature: draft.declaration?.nature ?? null,
+          reporter_name: draft.declaration?.reporterName ?? null,
+          reporter_contact: draft.declaration?.reporterContact ?? null,
         })
         .returning('id')
       return String(typeof ligne === 'object' ? ligne.id : ligne)
@@ -193,5 +214,56 @@ export class LucidIncidentRepository implements IncidentRepository {
     }
     await db.from('incidents').where('id', incidentId).update(champs)
     return (await this.find(incidentId))!
+  }
+
+  async timeline(incidentId: string): Promise<IncidentTimelineEntry[]> {
+    const lignes = await db
+      .from('incident_timeline as t')
+      .leftJoin('users as u', 'u.id', 't.author_id')
+      .where('t.incident_id', incidentId)
+      .orderBy('t.created_at', 'asc')
+      .orderBy('t.id', 'asc')
+      .select(
+        't.id',
+        't.kind',
+        't.content',
+        't.metadata',
+        't.created_at',
+        't.author_id',
+        'u.full_name'
+      )
+    return lignes.map(timelineEntry)
+  }
+
+  async addTimelineEntry(
+    incidentId: string,
+    entry: IncidentTimelineDraft
+  ): Promise<IncidentTimelineEntry> {
+    const [ligne] = await db
+      .table('incident_timeline')
+      .insert({
+        incident_id: incidentId,
+        author_id: entry.authorId,
+        kind: entry.kind,
+        content: entry.content,
+        metadata: JSON.stringify(entry.metadata ?? {}),
+      })
+      .returning(['id', 'kind', 'content', 'metadata', 'created_at', 'author_id'])
+    const auteur = entry.authorId
+      ? await db.from('users').where('id', entry.authorId).select('full_name').first()
+      : null
+    return timelineEntry({ ...ligne, full_name: auteur?.full_name ?? null })
+  }
+}
+
+/** Ligne SQL du suivi → vue. */
+function timelineEntry(r: any): IncidentTimelineEntry {
+  return {
+    id: String(r.id),
+    kind: r.kind,
+    content: r.content ?? null,
+    author: r.author_id ? { id: r.author_id, fullName: r.full_name ?? '' } : null,
+    metadata: (typeof r.metadata === 'string' ? JSON.parse(r.metadata) : r.metadata) ?? {},
+    createdAt: new Date(r.created_at).toISOString(),
   }
 }

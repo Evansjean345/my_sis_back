@@ -1,6 +1,12 @@
 import vine from '@vinejs/vine'
 import { INCIDENT_CATEGORIES } from '#domain/incident/code_legacy/incident/incident_categories'
 import {
+  INCIDENT_DECLARATION_NATURES,
+  INCIDENT_DECLARATION_REPORTER_CONTACT_MAX_LENGTH,
+  INCIDENT_DECLARATION_REPORTER_NAME_MAX_LENGTH,
+} from '#domain/incident/code_legacy/incident/incident_declarations'
+import {
+  INCIDENT_NOTE_MAX_LENGTH,
   INCIDENT_DESCRIPTION_MAX_LENGTH,
   INCIDENT_LIST_MAX_PER_PAGE,
   INCIDENT_RESOLUTION_MAX_LENGTH,
@@ -22,6 +28,7 @@ export const listIncidentsValidator = vine.compile(
     severity: vine.enum(INCIDENT_SEVERITIES).optional(),
     category: vine.enum(INCIDENT_CATEGORIES).optional(),
     search: vine.string().trim().minLength(1).maxLength(80).optional(),
+    declared: vine.boolean().optional(),
     page: vine.number().withoutDecimals().min(1).optional(),
     perPage: vine.number().withoutDecimals().min(1).max(INCIDENT_LIST_MAX_PER_PAGE).optional(),
   })
@@ -58,5 +65,28 @@ export const changeIncidentStatusValidator = vine.compile(
       .maxLength(INCIDENT_RESOLUTION_MAX_LENGTH)
       .nullable()
       .optional(),
+  })
+)
+
+/** POST /admin/incidents/:id/notes — la note vide ou trop longue est une règle du domaine. */
+export const addIncidentNoteValidator = vine.compile(
+  vine.object({
+    content: vine.string().trim().maxLength(INCIDENT_NOTE_MAX_LENGTH),
+  })
+)
+
+/**
+ * POST /admin/incidents/declarations — déclaration pour le compte d'un client.
+ * Champs vides, date future : règles du domaine (`declarationDraft`).
+ */
+export const declareIncidentValidator = vine.compile(
+  vine.object({
+    organizationId: vine.string().uuid(),
+    vehicleId: vine.string().uuid(),
+    occurredAt: vine.date({ formats: ['iso8601'] }),
+    nature: vine.enum(INCIDENT_DECLARATION_NATURES),
+    description: vine.string().maxLength(INCIDENT_DESCRIPTION_MAX_LENGTH),
+    reporterName: vine.string().maxLength(INCIDENT_DECLARATION_REPORTER_NAME_MAX_LENGTH),
+    reporterContact: vine.string().maxLength(INCIDENT_DECLARATION_REPORTER_CONTACT_MAX_LENGTH),
   })
 )

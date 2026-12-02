@@ -3,7 +3,7 @@ import type { AuditLogger, Clock, ExecutionContext, UseCase } from '#application
 import type { IncidentRepository } from '#application/incident/ports'
 import type { IncidentStatus } from '#domain/incident/code_legacy/incident/incident_statuses'
 import type { IncidentView } from '#domain/incident/code_legacy/incident/incident_types'
-import { checkTransition } from '#domain/incident/incident_policy'
+import { checkTransition, statusChangeNote } from '#domain/incident/incident_policy'
 
 export interface ChangeIncidentStatusInput {
   context: ExecutionContext
@@ -47,6 +47,13 @@ export class ChangeIncidentStatus implements UseCase<ChangeIncidentStatusInput, 
       resolution: verifie.value.resolution,
       actorId: input.context.actorId,
       at: this.clock.now(),
+    })
+    // Suivi du dossier : chaque changement de statut y laisse une ligne.
+    await this.incidents.addTimelineEntry(actuel.id, {
+      kind: 'status_change',
+      content: statusChangeNote(actuel.status, apres.status, apres.resolution),
+      authorId: input.context.actorId,
+      metadata: { from: actuel.status, to: apres.status },
     })
     await this.audit
       .record({

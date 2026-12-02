@@ -5,6 +5,8 @@ import type { TripReader } from '#application/telemetry/ports'
 import { OpenIncident } from '#application/incident/use_cases/open_incident'
 import { ChangeIncidentStatus } from '#application/incident/use_cases/change_incident_status'
 import { ListIncidents } from '#application/incident/use_cases/list_incidents'
+import { AddIncidentNote } from '#application/incident/use_cases/add_incident_note'
+import { DeclareIncident } from '#application/incident/use_cases/declare_incident'
 import { BuildTripReport } from '#application/telemetry/use_cases/build_trip_report'
 import {
   INCIDENT_STATUSES,
@@ -18,7 +20,17 @@ import type {
   IncidentStatusChange,
   IncidentView,
 } from '#domain/incident/code_legacy/incident/incident_types'
-import { checkTransition, incidentReference } from '#domain/incident/incident_policy'
+import {
+  checkTransition,
+  declarationDraft,
+  incidentReference,
+  noteProblem,
+  statusChangeNote,
+} from '#domain/incident/incident_policy'
+import type {
+  IncidentTimelineDraft,
+  IncidentTimelineEntry,
+} from '#domain/incident/code_legacy/incident/incident_timeline'
 import type { VehicleTripStats } from '#domain/telemetry/code_legacy/trip/trip_report_types'
 import { tripReportRange, tripReportTotals } from '#domain/telemetry/trip_reading_policy'
 
@@ -57,6 +69,7 @@ function dossier(over: Partial<IncidentView> = {}): IncidentView {
     resolvedAt: null,
     closedAt: null,
     resolution: null,
+    declaration: null,
     ...over,
   }
 }
@@ -65,6 +78,7 @@ class FakeIncidents implements IncidentRepository {
   readonly listes: IncidentListQuery[] = []
   readonly crees: IncidentDraft[] = []
   readonly changements: IncidentStatusChange[] = []
+  readonly suivi: IncidentTimelineDraft[] = []
   constructor(private actuel: IncidentView | null = dossier()) {}
   async list(q: IncidentListQuery) {
     this.listes.push(q)
@@ -85,12 +99,30 @@ class FakeIncidents implements IncidentRepository {
   }
   async create(draft: IncidentDraft) {
     this.crees.push(draft)
-    return dossier({ title: draft.title })
+    return dossier({ title: draft.title, declaration: draft.declaration ?? null })
   }
   async changeStatus(_id: string, c: IncidentStatusChange) {
     this.changements.push(c)
     this.actuel = dossier({ ...this.actuel!, status: c.status, resolution: c.resolution })
     return this.actuel
+  }
+  async timeline(): Promise<IncidentTimelineEntry[]> {
+    return this.suivi.map((e, i) => ligneDeSuivi(e, i))
+  }
+  async addTimelineEntry(_id: string, e: IncidentTimelineDraft) {
+    this.suivi.push(e)
+    return ligneDeSuivi(e, this.suivi.length - 1)
+  }
+}
+
+function ligneDeSuivi(e: IncidentTimelineDraft, i: number): IncidentTimelineEntry {
+  return {
+    id: String(i + 1),
+    kind: e.kind,
+    content: e.content,
+    author: e.authorId ? { id: e.authorId, fullName: 'Agent' } : null,
+    metadata: e.metadata ?? {},
+    createdAt: NOW.toISOString(),
   }
 }
 
@@ -256,6 +288,141 @@ const ligne = (over: Partial<VehicleTripStats>): VehicleTripStats => ({
   avgSpeedKph: null,
   lastTripAt: null,
   ...over,
+})
+
+test.group('incidents · suivi du dossier', () => {
+  test('ouverture et changements de statut écrits dans le suivi', async ({ assert }) => {
+    const repo = new FakeIncidents(dossier({ status: 'open' }))
+    const { logger } = audit()
+    await new OpenIncident(repo, { now: () => NOW }, logger).execute({
+      context: CONTEXTE,
+      draft: brouillon(),
+    })
+    const change = new ChangeIncidentStatus(repo, { now: () => NOW }, logger)
+    await change.execute({
+      context: CONTEXTE,
+      scopeOrganizationId: null,
+      incidentId: dossier().id,
+      status: 'in_progress',
+    })
+    await change.execute({
+      context: CONTEXTE,
+      scopeOrganizationId: null,
+      incidentId: dossier().id,
+      status: 'resolved',
+      resolution: 'Boîtier remplacé.',
+    })
+    assert.deepEqual(
+      repo.suivi.map((e) => e.kind),
+      ['system', 'status_change', 'status_change']
+    )
+    assert.equal(repo.suivi[1].content, 'Statut : Ouvert → En cours.')
+    assert.equal(repo.suivi[2].content, 'Statut : En cours → Résolu. Boîtier remplacé.')
+    assert.deepEqual(repo.suivi[2].metadata, { from: 'in_progress', to: 'resolved' })
+  })
+
+  test('réouverture signalée dans le suivi', ({ assert }) => {
+    assert.equal(
+      statusChangeNote('resolved', 'in_progress', null),
+      'Dossier rouvert : Résolu → En cours.'
+    )
+  })
+
+  test('note : vide, trop longue ou dossier clos refusés', async ({ assert }) => {
+    assert.isNull(noteProblem('open', 'Client rappelé, véhicule au garage.'))
+    assert.match(noteProblem('open', '  ')!, /vide/)
+    assert.match(noteProblem('in_progress', 'x'.repeat(2001))!, /2000/)
+    assert.match(noteProblem('closed', 'Trop tard')!, /clos/)
+
+    const repo = new FakeIncidents(dossier({ status: 'in_progress' }))
+    const { logger, actions } = audit()
+    const r = await new AddIncidentNote(repo, logger).execute({
+      context: CONTEXTE,
+      scopeOrganizationId: null,
+      incidentId: dossier().id,
+      content: '  Technicien envoyé sur place.  ',
+    })
+    assert.isTrue(r.ok)
+    assert.equal(repo.suivi[0].content, 'Technicien envoyé sur place.')
+    assert.equal(repo.suivi[0].kind, 'comment')
+    assert.deepEqual(actions, ['incident.note_added'])
+
+    const clos = await new AddIncidentNote(
+      new FakeIncidents(dossier({ status: 'closed' })),
+      logger
+    ).execute({
+      context: CONTEXTE,
+      scopeOrganizationId: null,
+      incidentId: dossier().id,
+      content: 'Note',
+    })
+    assert.isFalse(clos.ok)
+  })
+})
+
+test.group('incidents · déclaration pour le compte du client', () => {
+  const declaration = (over = {}) => ({
+    organizationId: ORG,
+    vehicleId: VEHICULE,
+    occurredAt: new Date(NOW.getTime() - 3_600_000),
+    nature: 'starting_difficulty' as const,
+    description: '  Le moteur ne redémarre plus après le déblocage.  ',
+    reporterName: ' Awa Koné ',
+    reporterContact: '07 07 07 07 07',
+    ...over,
+  })
+
+  test('la nature du constat donne le titre, la catégorie et la gravité', ({ assert }) => {
+    const r = declarationDraft(declaration(), NOW)
+    assert.isTrue(r.ok)
+    if (!r.ok) return
+    assert.equal(r.value.title, 'Difficulté de démarrage après une commande')
+    assert.equal(r.value.category, 'breakdown')
+    assert.equal(r.value.severity, 'critical')
+    assert.equal(r.value.description, 'Le moteur ne redémarre plus après le déblocage.')
+    assert.deepEqual(r.value.declaration, {
+      nature: 'starting_difficulty',
+      reporterName: 'Awa Koné',
+      reporterContact: '07 07 07 07 07',
+    })
+  })
+
+  test('refus : date future, description ou déclarant manquant', ({ assert }) => {
+    const champ = (over: object) => {
+      const r = declarationDraft(declaration(over), NOW)
+      return r.ok ? null : (r.error.details as { field: string }).field
+    }
+    assert.equal(champ({ occurredAt: new Date(NOW.getTime() + 3_600_000) }), 'occurredAt')
+    assert.isNull(champ({ occurredAt: new Date(NOW.getTime() + 60_000) })) // tolérance d'horloge
+    assert.equal(champ({ description: '   ' }), 'description')
+    assert.equal(champ({ reporterName: '' }), 'reporterName')
+    assert.equal(champ({ reporterContact: ' ' }), 'reporterContact')
+  })
+
+  test('cas d’usage : dossier ouvert avec le déclarant, suivi et audit', async ({ assert }) => {
+    const repo = new FakeIncidents()
+    const { logger, actions } = audit()
+    const open = new OpenIncident(repo, { now: () => NOW }, logger)
+    const r = await new DeclareIncident(open, { now: () => NOW }).execute({
+      context: CONTEXTE,
+      declaration: declaration(),
+    })
+    assert.isTrue(r.ok)
+    assert.equal(repo.crees[0].declaration?.reporterName, 'Awa Koné')
+    assert.match(repo.suivi[0].content, /pour le compte du client — signalé par Awa Koné/)
+    assert.deepEqual(actions, ['incident.opened'])
+  })
+
+  test('cas d’usage : véhicule d’un autre client refusé', async ({ assert }) => {
+    const repo = new FakeIncidents()
+    const open = new OpenIncident(repo, { now: () => NOW }, audit().logger)
+    const r = await new DeclareIncident(open, { now: () => NOW }).execute({
+      context: CONTEXTE,
+      declaration: declaration({ vehicleId: '33333333-3333-4333-8333-333333333333' }),
+    })
+    assert.isFalse(r.ok)
+    assert.lengthOf(repo.crees, 0)
+  })
 })
 
 test.group('rapport de trajets', () => {

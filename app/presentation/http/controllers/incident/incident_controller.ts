@@ -4,9 +4,13 @@ import type { DomainError } from '#domain/kernel'
 import { ListIncidents } from '#application/incident/use_cases/list_incidents'
 import { OpenIncident } from '#application/incident/use_cases/open_incident'
 import { ChangeIncidentStatus } from '#application/incident/use_cases/change_incident_status'
+import { AddIncidentNote } from '#application/incident/use_cases/add_incident_note'
+import { DeclareIncident } from '#application/incident/use_cases/declare_incident'
 import { LucidIncidentRepository } from '#infrastructure/persistence/repositories/incident_repository'
 import {
+  addIncidentNoteValidator,
   changeIncidentStatusValidator,
+  declareIncidentValidator,
   listIncidentsValidator,
   openIncidentValidator,
 } from '#presentation/http/validators/incident/incident_validators'
@@ -29,7 +33,9 @@ export default class IncidentController {
     private readonly listIncidents: ListIncidents,
     private readonly openIncident: OpenIncident,
     private readonly changeStatus: ChangeIncidentStatus,
-    private readonly incidents: LucidIncidentRepository
+    private readonly incidents: LucidIncidentRepository,
+    private readonly addNote: AddIncidentNote,
+    private readonly declareIncident: DeclareIncident
   ) {}
 
   /** GET /admin/incidents ?organizationId=&status=&severity=&category=&search=&page=&perPage= */
@@ -69,6 +75,21 @@ export default class IncidentController {
     return ctx.response.created({ data: r.value })
   }
 
+  /**
+   * POST /admin/incidents/declarations — déclaration pour le compte d'un client :
+   * { organizationId, vehicleId, occurredAt, nature, description, reporterName, reporterContact }
+   */
+  async declareAll(ctx: HttpContext) {
+    await authorizePlatform(ctx)
+    const p = await ctx.request.validateUsing(declareIncidentValidator)
+    const r = await this.declareIncident.execute({
+      context: toExecutionContext(ctx),
+      declaration: p,
+    })
+    if (!r.ok) return this.echec(ctx, r.error)
+    return ctx.response.created({ data: r.value })
+  }
+
   /** PATCH /admin/incidents/:id/status — { status, resolution? } */
   async statusAll(ctx: HttpContext) {
     await authorizePlatform(ctx)
@@ -82,6 +103,28 @@ export default class IncidentController {
     })
     if (!r.ok) return this.echec(ctx, r.error)
     return ctx.response.ok({ data: r.value })
+  }
+
+  /** GET /admin/incidents/:id/timeline — suivi du dossier, la ligne la plus ancienne d'abord. */
+  async timelineAll(ctx: HttpContext) {
+    await authorizePlatform(ctx)
+    const incident = await this.incidents.find(ctx.params.id)
+    if (!incident) return notFoundInScope(ctx, 'Incident')
+    return ctx.response.ok({ data: await this.incidents.timeline(incident.id) })
+  }
+
+  /** POST /admin/incidents/:id/notes — { content } */
+  async noteAll(ctx: HttpContext) {
+    await authorizePlatform(ctx)
+    const p = await ctx.request.validateUsing(addIncidentNoteValidator)
+    const r = await this.addNote.execute({
+      context: toExecutionContext(ctx),
+      scopeOrganizationId: null,
+      incidentId: ctx.params.id,
+      content: p.content,
+    })
+    if (!r.ok) return this.echec(ctx, r.error)
+    return ctx.response.created({ data: r.value })
   }
 
   private echec(ctx: HttpContext, error: DomainError) {

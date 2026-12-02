@@ -1203,7 +1203,7 @@ export class IncidentTimelineSchema extends BaseModel {
 }
 
 export class IncidentSchema extends BaseModel {
-  static $columns = ['acknowledgedAt', 'assignedTo', 'category', 'closedAt', 'createdAt', 'description', 'eventType', 'id', 'location', 'occurredAt', 'openedAt', 'openedBy', 'organizationId', 'reference', 'resolution', 'resolvedAt', 'resolvedBy', 'severity', 'status', 'subjectKey', 'title', 'updatedAt', 'vehicleId'] as const
+  static $columns = ['acknowledgedAt', 'assignedTo', 'category', 'closedAt', 'createdAt', 'declarationNature', 'description', 'eventType', 'id', 'location', 'occurredAt', 'openedAt', 'openedBy', 'organizationId', 'reference', 'reporterContact', 'reporterName', 'resolution', 'resolvedAt', 'resolvedBy', 'severity', 'status', 'subjectKey', 'title', 'updatedAt', 'vehicleId'] as const
   $columns = IncidentSchema.$columns
   @column.dateTime()
   declare acknowledgedAt: DateTime | null
@@ -1215,6 +1215,8 @@ export class IncidentSchema extends BaseModel {
   declare closedAt: DateTime | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
+  @column()
+  declare declarationNature: string | null
   @column()
   declare description: string | null
   @column()
@@ -1233,6 +1235,10 @@ export class IncidentSchema extends BaseModel {
   declare organizationId: string
   @column()
   declare reference: string
+  @column()
+  declare reporterContact: string | null
+  @column()
+  declare reporterName: string | null
   @column()
   declare resolution: string | null
   @column.dateTime()

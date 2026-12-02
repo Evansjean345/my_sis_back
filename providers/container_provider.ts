@@ -37,6 +37,8 @@ import { LucidIncidentRepository } from '#infrastructure/persistence/repositorie
 import { ListIncidents } from '#application/incident/use_cases/list_incidents'
 import { OpenIncident } from '#application/incident/use_cases/open_incident'
 import { ChangeIncidentStatus } from '#application/incident/use_cases/change_incident_status'
+import { AddIncidentNote } from '#application/incident/use_cases/add_incident_note'
+import { DeclareIncident } from '#application/incident/use_cases/declare_incident'
 import { BuildTripReport } from '#application/telemetry/use_cases/build_trip_report'
 import {
   LucidOrganizationRepository,
@@ -233,6 +235,17 @@ export default class ContainerProvider {
           new SystemClock(),
           new LucidAuditLogger()
         )
+    )
+    // Déclaration pour le compte d'un client : passe par l'ouverture d'un dossier.
+    this.app.container.singleton(
+      DeclareIncident,
+      async (r) => new DeclareIncident(await r.make(OpenIncident), new SystemClock())
+    )
+    // Suivi du dossier : note du super administrateur.
+    this.app.container.singleton(
+      AddIncidentNote,
+      async (r) =>
+        new AddIncidentNote(await r.make(LucidIncidentRepository), new LucidAuditLogger())
     )
 
     // ------------------------------------------------------------- sécurité

@@ -6,6 +6,7 @@ import type {
   IncidentView,
 } from '#domain/incident/code_legacy/incident/incident_types'
 import { IncidentVehicleOutOfScopeError } from '#domain/incident/errors'
+import { declarationNote, openingNote } from '#domain/incident/incident_policy'
 
 export interface OpenIncidentInput {
   context: ExecutionContext
@@ -38,6 +39,14 @@ export class OpenIncident implements UseCase<OpenIncidentInput, IncidentView> {
     }
 
     const incident = await this.incidents.create(draft, input.context.actorId, this.clock.now())
+    // Suivi du dossier : première ligne, l'ouverture.
+    await this.incidents.addTimelineEntry(incident.id, {
+      kind: 'system',
+      content: draft.declaration
+        ? declarationNote(incident.reference, draft.declaration)
+        : openingNote(incident.reference),
+      authorId: input.context.actorId,
+    })
     await this.audit
       .record({
         context: { ...input.context, organizationId: draft.organizationId },
@@ -50,6 +59,7 @@ export class OpenIncident implements UseCase<OpenIncidentInput, IncidentView> {
           category: incident.category,
           severity: incident.severity,
           vehicleId: draft.vehicleId,
+          declaration: draft.declaration ?? null,
         },
       })
       .catch(() => undefined)
