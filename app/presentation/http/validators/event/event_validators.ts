@@ -20,6 +20,7 @@ export const listEventsValidator = vine.compile(
     type: vine.enum(EVENT_CODES).optional(),
     severity: vine.enum(EVENT_SEVERITIES).optional(),
     vehicleId: vine.string().uuid().optional(),
+    incidentId: vine.string().uuid().optional(),
     from: vine.date({ formats: ['iso8601'] }).optional(),
     to: vine.date({ formats: ['iso8601'] }).optional(),
     page: vine.number().withoutDecimals().min(1).optional(),

@@ -1,6 +1,10 @@
 import vine from '@vinejs/vine'
 import { INCIDENT_CATEGORIES } from '#domain/incident/code_legacy/incident/incident_categories'
 import {
+  INCIDENT_PANELS,
+  INCIDENT_SOURCES,
+} from '#domain/incident/code_legacy/incident/incident_sources'
+import {
   INCIDENT_DECLARATION_NATURES,
   INCIDENT_DECLARATION_REPORTER_CONTACT_MAX_LENGTH,
   INCIDENT_DECLARATION_REPORTER_NAME_MAX_LENGTH,
@@ -29,6 +33,17 @@ export const listIncidentsValidator = vine.compile(
     category: vine.enum(INCIDENT_CATEGORIES).optional(),
     search: vine.string().trim().minLength(1).maxLength(80).optional(),
     declared: vine.boolean().optional(),
+    source: vine.enum(INCIDENT_SOURCES).optional(),
+    panel: vine.enum(INCIDENT_PANELS).optional(),
+    vehicleId: vine.string().uuid().optional(),
+    from: vine
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional(),
+    to: vine
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional(),
     page: vine.number().withoutDecimals().min(1).optional(),
     perPage: vine.number().withoutDecimals().min(1).max(INCIDENT_LIST_MAX_PER_PAGE).optional(),
   })

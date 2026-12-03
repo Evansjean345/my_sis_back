@@ -235,6 +235,8 @@ export interface EventListQuery {
   readonly type?: EventCode
   readonly severity?: EventSeverity
   readonly vehicleId?: string
+  /** Événements absorbés par les alertes rattachées à ce dossier d'incident. */
+  readonly incidentId?: string
   readonly from?: Date
   readonly to?: Date
   readonly page: number

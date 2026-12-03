@@ -12,6 +12,9 @@ import { locationOf } from '#domain/event/event_policy'
 import { detectTrackerEvents } from '#domain/event/tracker_event_policy'
 
 /** Trame normalisée → signaux du domaine (zones et sites : `null` si position invalide). */
+/*
+Trame normalisée → signaux du domaine (zones et sites : `null` si position invalide) --- IGNORE ---
+*/
 export function trackerSignalsOf(
   frame: TelemetryFrame,
   geofences: readonly GeofenceHit[] | null

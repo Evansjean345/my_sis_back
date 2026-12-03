@@ -2,6 +2,12 @@ import db from '@adonisjs/lucid/services/db'
 import type { IncidentRepository } from '#application/incident/ports'
 import type { IncidentCategory } from '#domain/incident/code_legacy/incident/incident_categories'
 import type { IncidentDeclarationNature } from '#domain/incident/code_legacy/incident/incident_declarations'
+import {
+  INCIDENT_PANEL_STATUSES,
+  INCIDENT_SOURCES,
+  type IncidentSource,
+} from '#domain/incident/code_legacy/incident/incident_sources'
+import { incidentSource } from '#domain/incident/incident_policy'
 import type { IncidentSeverity } from '#domain/incident/code_legacy/incident/incident_severities'
 import {
   INCIDENT_STATUSES,
@@ -27,6 +33,13 @@ const COLONNES = `
   i.acknowledged_at, i.resolved_at, i.closed_at, i.resolution,
   i.declaration_nature, i.reporter_name, i.reporter_contact`
 
+/** Origine d'un dossier en SQL — même règle que `incidentSource` (incident_policy). */
+const ORIGINE = `CASE
+  WHEN i.declaration_nature IS NOT NULL THEN 'client_report'
+  WHEN i.opened_by IS NOT NULL THEN 'sisbm_report'
+  ELSE 'alert_center'
+END`
+
 const JOINTURES = `
   FROM incidents i
   LEFT JOIN vehicles v ON v.id = i.vehicle_id
@@ -36,6 +49,11 @@ const iso = (v: unknown): string => new Date(v as string).toISOString()
 const isoOrNull = (v: unknown): string | null => (v ? iso(v) : null)
 
 function toView(r: Record<string, unknown>): IncidentView {
+  const dossier = champsDuDossier(r)
+  return { ...dossier, source: incidentSource(dossier) }
+}
+
+function champsDuDossier(r: Record<string, unknown>): Omit<IncidentView, 'source'> {
   return {
     id: String(r.id),
     organizationId: String(r.organization_id),
@@ -101,9 +119,33 @@ export class LucidIncidentRepository implements IncidentRepository {
         q.declared ? 'i.declaration_nature IS NOT NULL' : 'i.declaration_nature IS NULL'
       )
     }
-    const filtres = q.status ? [...perimetre, 'i.status = :status'] : perimetre
+    if (q.vehicleId) {
+      perimetre.push('i.vehicle_id = :vehicle')
+      params.vehicle = q.vehicleId
+    }
+    if (q.from) {
+      perimetre.push('i.opened_at >= CAST(:from AS date)')
+      params.from = q.from
+    }
+    if (q.to) {
+      perimetre.push("i.opened_at < CAST(:to AS date) + interval '1 day'")
+      params.to = q.to
+    }
+    // Compteurs par origine : sans les filtres d'origine ni de statut.
+    const sansOrigine = [...perimetre]
+    if (q.source) {
+      perimetre.push(`${ORIGINE} = :source`)
+      params.source = q.source
+    }
+    const filtres = [...perimetre]
+    if (q.status) filtres.push('i.status = :status')
+    if (q.panel) {
+      filtres.push(
+        `i.status IN (${INCIDENT_PANEL_STATUSES[q.panel].map((st) => `'${st}'`).join(', ')})`
+      )
+    }
 
-    const [lignes, compteurs] = await Promise.all([
+    const [lignes, compteurs, origines] = await Promise.all([
       db.rawQuery(
         `SELECT ${COLONNES}, count(*) OVER () AS total ${JOINTURES}
           WHERE ${filtres.join(' AND ')}
@@ -122,6 +164,12 @@ export class LucidIncidentRepository implements IncidentRepository {
           GROUP BY i.status`,
         params
       ),
+      db.rawQuery(
+        `SELECT ${ORIGINE} AS source, count(*) AS n ${JOINTURES}
+          WHERE ${sansOrigine.join(' AND ')}
+          GROUP BY 1`,
+        params
+      ),
     ])
 
     const rows = (lignes.rows ?? []) as Record<string, unknown>[]
@@ -132,9 +180,22 @@ export class LucidIncidentRepository implements IncidentRepository {
     for (const c of (compteurs.rows ?? []) as Record<string, unknown>[]) {
       counts[c.status as IncidentStatus] = Number(c.n)
     }
+    const sources = Object.fromEntries(INCIDENT_SOURCES.map((o) => [o, 0])) as Record<
+      IncidentSource,
+      number
+    >
+    for (const o of (origines.rows ?? []) as Record<string, unknown>[]) {
+      sources[o.source as IncidentSource] = Number(o.n)
+    }
     return {
       data: rows.map(toView),
-      meta: { total: Number(rows[0]?.total ?? 0), page: q.page, perPage: q.perPage, counts },
+      meta: {
+        total: Number(rows[0]?.total ?? 0),
+        page: q.page,
+        perPage: q.perPage,
+        counts,
+        sources,
+      },
     }
   }
 

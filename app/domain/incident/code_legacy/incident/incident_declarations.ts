@@ -14,6 +14,13 @@ import type { IncidentSeverity } from '#domain/incident/code_legacy/incident/inc
  */
 /*
 nature d'un constat déclaré par un client (même liste que la maquette sisbm_interne)
+véhicule non visible sur la carte
+informations du véhicule non actualisées
+position affichée incorrecte
+commande à distance sans effet
+difficulté de démarrage après une commande
+véhicule ou équipement apparemment endommagé
+autre problème
 */
 export const INCIDENT_DECLARATION_NATURES = [
   'vehicle_not_visible', // véhicule non visible sur la carte
@@ -29,6 +36,13 @@ export type IncidentDeclarationNature = (typeof INCIDENT_DECLARATION_NATURES)[nu
 /** Intitulé : devient le titre du dossier. */
 /*
 libellés des natures de constat
+libélé de la nature du constat (véhicule non visible sur la carte)
+informations du véhicule non actualisées
+position affichée incorrecte
+commande à distance sans effet
+difficulté de démarrage après une commande
+véhicule ou équipement apparemment endommagé
+autre problème
 */
 export const INCIDENT_DECLARATION_NATURE_LABELS: Readonly<
   Record<IncidentDeclarationNature, string>
@@ -48,6 +62,11 @@ export const INCIDENT_DECLARATION_NATURE_LABELS: Readonly<
  */
 /*
 catégorie et gravité du dossier selon la nature du constat
+catégorie et sévérité du dossier selon la nature du constat
+device_issue ; severity : warning
+breakdown ; severity : critical
+accident ; severity : warning
+other ; severity : warning  
 */
 export const INCIDENT_DECLARATION_PROFILES: Readonly<
   Record<IncidentDeclarationNature, { category: IncidentCategory; severity: IncidentSeverity }>

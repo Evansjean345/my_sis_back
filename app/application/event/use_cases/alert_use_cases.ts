@@ -19,6 +19,9 @@ import type {
 import { alertStatusProblem } from '#domain/event/event_policy'
 
 /** CAS D'USAGE — Journal des événements (filtres : organisation, famille, type, véhicule, période). */
+/*
+Cas d'usage pour lecture des évènenements
+*/
 export class ListEvents implements UseCase<EventListQuery, EventListPage> {
   constructor(private readonly reader: EventReader) {}
   async execute(query: EventListQuery): Promise<Result<EventListPage, DomainError>> {
@@ -27,6 +30,9 @@ export class ListEvents implements UseCase<EventListQuery, EventListPage> {
 }
 
 /** CAS D'USAGE — Alertes (filtres : organisation, statut, gravité, famille, type, véhicule, incident). */
+/*
+cas d'usage pour lecture des alertes
+*/
 export class ListAlerts implements UseCase<AlertListQuery, AlertListPage> {
   constructor(private readonly reader: EventReader) {}
   async execute(query: AlertListQuery): Promise<Result<AlertListPage, DomainError>> {
@@ -34,6 +40,9 @@ export class ListAlerts implements UseCase<AlertListQuery, AlertListPage> {
   }
 }
 
+/*
+changement de statut d'une alerte
+*/
 export interface ChangeAlertStatusInput {
   context: ExecutionContext
   /** `null` : toutes les organisations (exploitant). */
@@ -48,6 +57,9 @@ export interface ChangeAlertStatusInput {
  * faux positif). Facultatif : les alertes sont créées et résolues
  * automatiquement ; ce suivi sert seulement à les archiver.
  */
+/*
+changement de statut d'une alerte
+*/
 export class ChangeAlertStatus implements UseCase<ChangeAlertStatusInput, AlertView> {
   constructor(
     private readonly reader: EventReader,
@@ -62,6 +74,7 @@ export class ChangeAlertStatus implements UseCase<ChangeAlertStatusInput, AlertV
     ) {
       return Err(new NotFoundError('Alerte', input.alertId))
     }
+    //fonction de résolution du statut d'une alerte
     const probleme = alertStatusProblem(alerte.status, input.status)
     if (probleme) {
       return Err(

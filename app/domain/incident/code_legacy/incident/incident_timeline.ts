@@ -11,6 +11,12 @@ import type { IncidentStatus } from '#domain/incident/code_legacy/incident/incid
  */
 /*
 types de lignes du suivi d'un incident
+timline pour les types d'inicdents
+comment - note libre du super administrateur (équipe SISBM)
+status_change - changement de statut (ancien → nouveau, résolution)
+assignment - affectation (réservé)
+attachment - pièce jointe (réservé)
+system - ligne écrite par la plateforme (ouverture, événement automatique…)
 */
 export const INCIDENT_TIMELINE_KINDS = [
   'comment',

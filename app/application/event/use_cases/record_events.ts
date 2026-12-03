@@ -41,6 +41,9 @@ export interface RecordEventsOutput {
  * Aucune validation d'opérateur : tout est automatique. Les décisions sont
  * dans le domaine (`planEvent`) ; ce cas d'usage orchestre.
  */
+/*
+cas d'usage d'enregistrement des évènements
+*/
 export class RecordEvents {
   constructor(
     private readonly store: EventStore,

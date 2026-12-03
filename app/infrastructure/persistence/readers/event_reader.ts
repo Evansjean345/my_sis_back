@@ -117,6 +117,24 @@ export class LucidEventReader implements EventReader {
     if (q.type) ajouter('e.event_type = ?', q.type)
     if (q.severity) ajouter('e.severity = ?', q.severity)
     if (q.vehicleId) ajouter('e.vehicle_id = ?', q.vehicleId)
+    if (q.incidentId) {
+      // Événement déclencheur d'une alerte du dossier, ou répétition absorbée par
+      // elle (même type, même sujet, pendant que l'alerte était ouverte).
+      ajouter(
+        `EXISTS (
+          SELECT 1 FROM alerts a
+           WHERE a.incident_id = ?
+             AND (a.event_id = e.id
+               OR (a.subject_key IS NOT NULL
+                   AND a.subject_key = e.subject_key
+                   AND a.alert_type = e.event_type
+                   AND a.organization_id = e.organization_id
+                   AND e.occurred_at BETWEEN a.triggered_at
+                       AND COALESCE(a.resolved_at, a.last_occurred_at, a.triggered_at)))
+        )`,
+        q.incidentId
+      )
+    }
     if (q.from) ajouter('e.occurred_at >= ?', q.from.toISOString())
     if (q.to) ajouter('e.occurred_at <= ?', q.to.toISOString())
     // Compteurs par famille : sans le filtre de famille.

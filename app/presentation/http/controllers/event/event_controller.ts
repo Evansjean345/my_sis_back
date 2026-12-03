@@ -43,7 +43,7 @@ export default class EventController {
     return ctx.response.ok({ data: eventCatalogueByFamily() })
   }
 
-  /** GET /admin/events ?organizationId=&family=&type=&severity=&vehicleId=&from=&to=&page=&perPage= */
+  /** GET /admin/events ?organizationId=&family=&type=&severity=&vehicleId=&incidentId=&from=&to=&page=&perPage= */
   async index(ctx: HttpContext) {
     await authorizePlatform(ctx)
     const f = await ctx.request.validateUsing(listEventsValidator)
@@ -53,6 +53,7 @@ export default class EventController {
       type: f.type,
       severity: f.severity,
       vehicleId: f.vehicleId,
+      incidentId: f.incidentId,
       from: f.from,
       to: f.to,
       page: f.page ?? 1,

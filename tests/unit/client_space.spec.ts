@@ -24,6 +24,7 @@ import {
   checkTransition,
   declarationDraft,
   incidentReference,
+  incidentSource,
   noteProblem,
   statusChangeNote,
 } from '#domain/incident/incident_policy'
@@ -70,6 +71,7 @@ function dossier(over: Partial<IncidentView> = {}): IncidentView {
     closedAt: null,
     resolution: null,
     declaration: null,
+    source: 'sisbm_report',
     ...over,
   }
 }
@@ -86,7 +88,8 @@ class FakeIncidents implements IncidentRepository {
       IncidentStatus,
       number
     >
-    return { data: [], meta: { total: 0, page: q.page, perPage: q.perPage, counts } }
+    const sources = { client_report: 0, sisbm_report: 0, alert_center: 0 }
+    return { data: [], meta: { total: 0, page: q.page, perPage: q.perPage, counts, sources } }
   }
   async find() {
     return this.actuel
@@ -422,6 +425,16 @@ test.group('incidents · déclaration pour le compte du client', () => {
     })
     assert.isFalse(r.ok)
     assert.lengthOf(repo.crees, 0)
+  })
+})
+
+test.group('incidents · origine du dossier', () => {
+  test('déclaration client, super administrateur ou alerte automatique', ({ assert }) => {
+    const declaration = { nature: 'other', reporterName: 'Awa', reporterContact: '07' }
+    const auteur = { id: 'u1', fullName: 'Exploitant' }
+    assert.equal(incidentSource({ declaration, openedBy: auteur }), 'client_report')
+    assert.equal(incidentSource({ declaration: null, openedBy: auteur }), 'sisbm_report')
+    assert.equal(incidentSource({ declaration: null, openedBy: null }), 'alert_center')
   })
 })
 

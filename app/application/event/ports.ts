@@ -21,6 +21,9 @@ import type {
  */
 
 /** Écriture de la chaîne événement → alerte → incident. */
+/*
+pattern pour resolution d'un évenement, alerte et incident
+*/
 export interface EventStore {
   /**
    * Enregistre l'événement, son alerte et son incident en UNE transaction.
@@ -33,6 +36,9 @@ export interface EventStore {
 }
 
 /** Mémoire des détecteurs par boîtier (`device_event_states`). */
+/*
+Pattern pour lecture et ecriture de l'état d'un évenement par un boitier
+*/
 export interface TrackerEventStateStore {
   load(deviceId: string): Promise<TrackerEventState | null>
   save(ctx: TrackerContext, state: TrackerEventState): Promise<void>

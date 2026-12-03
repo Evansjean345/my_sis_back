@@ -9,6 +9,7 @@ import {
   type IncidentDeclarationInput,
 } from '#domain/incident/code_legacy/incident/incident_declarations'
 import type { IncidentDraft } from '#domain/incident/code_legacy/incident/incident_types'
+import type { IncidentSource } from '#domain/incident/code_legacy/incident/incident_sources'
 import {
   INCIDENT_DESCRIPTION_MAX_LENGTH,
   INCIDENT_NOTE_MAX_LENGTH,
@@ -178,4 +179,20 @@ export function declarationDraft(
 /** Ligne de suivi de l'ouverture d'un dossier déclaré pour le client. */
 export function declarationNote(reference: string, declaration: IncidentDeclaration): string {
   return `Incident ${reference} déclaré pour le compte du client — signalé par ${declaration.reporterName} (${declaration.reporterContact}).`
+}
+
+// ------------------------------------------------------------------ origine
+
+/**
+ * Origine d'un dossier : une déclaration pour le client l'emporte ; sinon un
+ * auteur signifie une ouverture par le super administrateur ; sans auteur,
+ * c'est la chaîne événement → alerte → incident (automatique).
+ */
+export function incidentSource(dossier: {
+  readonly declaration: unknown
+  readonly openedBy: unknown
+}): IncidentSource {
+  if (dossier.declaration) return 'client_report'
+  if (dossier.openedBy) return 'sisbm_report'
+  return 'alert_center'
 }
