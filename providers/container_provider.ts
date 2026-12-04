@@ -79,6 +79,18 @@ import type { EmailGateway } from '#application/notification/ports'
 import { BrevoClient } from '#infrastructure/gateways/brevo/brevo_client'
 import { BrevoEmailGateway } from '#infrastructure/gateways/brevo/brevo_email_gateway'
 import { LogEmailGateway } from '#infrastructure/gateways/brevo/log_email_gateway'
+import {
+  BrevoSenderDirectory,
+  ConfiguredSenderDirectory,
+} from '#infrastructure/gateways/brevo/brevo_sender_directory'
+import {
+  ListEmailHistory,
+  ListEmailSenders,
+  SendAdminEmail,
+} from '#application/notification/use_cases/email_admin_use_cases'
+import { IncidentNotifications } from '#application/notification/handlers/incident_notifications'
+import { LucidEmailHistoryReader } from '#infrastructure/persistence/readers/email_history_reader'
+import { LucidNotificationContactReader } from '#infrastructure/persistence/readers/notification_contact_reader'
 import type { SmsGateway } from '#application/notification/ports'
 import { LucidOtpRepository } from '#infrastructure/persistence/repositories/otp_repository'
 import {
@@ -468,6 +480,31 @@ export default class ContainerProvider {
       )
     })
 
+    // ---- module e-mail du tableau de bord (expéditeurs, envoi, historique)
+    const expediteurDefaut = { email: mail.fromEmail, name: mail.fromName }
+    const annuaire = async (resolver: { make: <T>(c: new (...a: any[]) => T) => Promise<T> }) =>
+      mail.provider === 'brevo'
+        ? new BrevoSenderDirectory(await resolver.make(BrevoClient))
+        : new ConfiguredSenderDirectory(expediteurDefaut)
+    this.app.container.singleton(
+      ListEmailSenders,
+      async (resolver) => new ListEmailSenders(await annuaire(resolver), expediteurDefaut)
+    )
+    this.app.container.singleton(
+      SendAdminEmail,
+      async (resolver) =>
+        new SendAdminEmail(
+          await annuaire(resolver),
+          await resolver.make(EmailSender),
+          new LucidAuditLogger(),
+          { brand: mail.fromName }
+        )
+    )
+    this.app.container.singleton(
+      ListEmailHistory,
+      () => new ListEmailHistory(new LucidEmailHistoryReader())
+    )
+
     // ---- répartiteur : le canal du message choisit l'expéditeur
     this.app.container.singleton(NotificationDispatcher, async (resolver) => {
       return new NotificationDispatcher(
@@ -487,9 +524,27 @@ export default class ContainerProvider {
         { brand: sisbmConfig.sms.brand }
       )
     })
+    // E-mails automatiques : dossiers (client) et alertes critiques (équipe SISBM).
+    this.app.container.singleton(IncidentNotifications, async (resolver) => {
+      const n = sisbmConfig.notifications
+      return new IncidentNotifications(
+        new LucidNotificationContactReader(n.platformOrganizationCode),
+        await resolver.make(EmailSender),
+        {
+          brand: sisbmConfig.mail.fromName,
+          incidentEmails: Boolean(n.incidentEmails),
+          criticalAlertEmails: Boolean(n.criticalAlertEmails),
+          alertRecipients: n.alertRecipients,
+        }
+      )
+    })
     this.app.container.singleton(OutboxDispatcher, async (resolver) => {
       return new OutboxDispatcher(
-        [await resolver.make(IdentityNotifications), await resolver.make(CommandFailureEvents)],
+        [
+          await resolver.make(IdentityNotifications),
+          await resolver.make(CommandFailureEvents),
+          await resolver.make(IncidentNotifications),
+        ],
         {
           batchSize: cfg.batchSize,
           maxAttempts: cfg.maxAttempts,

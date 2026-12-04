@@ -30,8 +30,8 @@ export class LucidNotificationJournal implements NotificationJournal {
     const insere = await c.rawQuery(
       `INSERT INTO notifications (organization_id, channel, subject, recipient_user_id,
                                   recipient_address, template_code, body, status, attempts,
-                                  provider, segments, dedup_key, payload)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'queued', 1, ?, ?, ?, ?::jsonb)
+                                  provider, segments, dedup_key, payload, incident_id, alert_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'queued', 1, ?, ?, ?, ?::jsonb, ?, ?)
        ON CONFLICT (dedup_key) WHERE dedup_key IS NOT NULL DO NOTHING
        RETURNING id`,
       [
@@ -46,6 +46,8 @@ export class LucidNotificationJournal implements NotificationJournal {
         entry.segments,
         entry.dedupKey,
         JSON.stringify(entry.payload ?? {}),
+        entry.incidentId ?? null,
+        entry.alertId ?? null,
       ]
     )
     if (insere.rows?.length) return { notificationId: insere.rows[0].id, retried: false }

@@ -202,6 +202,25 @@ const sisbmConfig = {
     replyTo: env.get('MAIL_REPLY_TO', ''),
   },
 
+  /**
+   * Notifications e-mail automatiques (outbox → Brevo), sans validation :
+   *  - dossier ouvert, résolu ou clôturé → contact du client (`organizations.contact_email`)
+   *    et déclarant quand il a laissé une adresse e-mail ;
+   *  - alerte critique → `ALERT_EMAIL_RECIPIENTS` (liste séparée par des virgules),
+   *    à défaut le contact de l'organisation plateforme.
+   */
+  notifications: {
+    incidentEmails: env.get('NOTIFY_INCIDENT_EMAILS', true),
+    criticalAlertEmails: env.get('NOTIFY_CRITICAL_ALERT_EMAILS', true),
+    alertRecipients: env
+      .get('ALERT_EMAIL_RECIPIENTS', '')
+      .split(',')
+      .map((e: string) => e.trim())
+      .filter((e: string) => e.length > 0),
+    /** Organisation plateforme : ses événements système n'écrivent pas « au client ». */
+    platformOrganizationCode: env.get('PLATFORM_ORGANIZATION_CODE', 'sisbm'),
+  },
+
   /** API Brevo v3 — clé « API v3 » (`xkeysib-…`), jamais commitée. */
   brevo: {
     apiKey: env.get('BREVO_API_KEY', ''),

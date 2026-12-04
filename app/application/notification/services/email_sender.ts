@@ -15,6 +15,11 @@ export interface EmailRequest {
   templateCode: string
   dedupKey: string | null
   payload?: Record<string, unknown>
+  /** Expéditeur Brevo choisi ; absent : celui de la configuration. */
+  sender?: { email: string; name: string }
+  attachments?: ReadonlyArray<{ name: string; contentBase64: string }>
+  incidentId?: string | null
+  alertId?: string | null
 }
 
 export type EmailOutcome =
@@ -75,7 +80,14 @@ export class EmailSender {
       segments: 1,
       provider: this.gateway.provider,
       dedupKey: req.dedupKey,
-      payload: req.payload,
+      // Le journal garde le NOM des pièces jointes et l'expéditeur, jamais leur contenu.
+      payload: {
+        ...req.payload,
+        ...(req.sender ? { sender: req.sender.email } : {}),
+        ...(req.attachments?.length ? { attachments: req.attachments.map((a) => a.name) } : {}),
+      },
+      incidentId: req.incidentId ?? null,
+      alertId: req.alertId ?? null,
     })
     if (!reservation) return { status: 'duplicate' }
 
@@ -90,6 +102,8 @@ export class EmailSender {
         text: req.text,
         tags: [req.templateCode],
         reference: reservation.notificationId,
+        sender: req.sender,
+        attachments: req.attachments,
       })
     } catch (err) {
       // Issue inconnue : Brevo a peut-être accepté l'e-mail. Pas de nouvel essai.

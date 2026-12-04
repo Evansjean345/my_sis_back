@@ -18,6 +18,7 @@ import { adminRuleEngineRoutes } from '#start/routes/admin/admin_rule_engine'
 import { adminIncidentRoutes } from '#start/routes/admin/admin_incidents'
 import { adminReportRoutes } from '#start/routes/admin/admin_reports'
 import { adminEventRoutes } from '#start/routes/admin/admin_events'
+import { adminEmailRoutes } from '#start/routes/admin/admin_emails'
 
 export const adminRoutes = () => {
   router
@@ -39,6 +40,7 @@ export const adminRoutes = () => {
       adminIncidentRoutes()
       adminReportRoutes()
       adminEventRoutes()
+      adminEmailRoutes()
     })
     .prefix('/admin')
     .as('admin')

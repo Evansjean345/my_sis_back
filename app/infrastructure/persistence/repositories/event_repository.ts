@@ -1,4 +1,6 @@
 import db from '@adonisjs/lucid/services/db'
+import { writeOutbox } from '#infrastructure/persistence/outbox_writer'
+import { NOTIFICATION_TOPICS } from '#domain/notification/code_legacy/email/email_rules'
 import type {
   CommandContextReader,
   EventStore,
@@ -131,6 +133,13 @@ export class LucidEventStore implements EventStore {
           .returning('id')
         alertId = idOf(ligne)
         alertCreated = true
+        // Notification (alerte critique → équipe SISBM), après le COMMIT.
+        await writeOutbox(trx, NOTIFICATION_TOPICS.alertRaised, alertId, {
+          alertId,
+          organizationId: a.organizationId,
+          severity: a.severity,
+          type: a.type,
+        })
       }
       if (!plan.incident) return { ...vide, alertId, alertCreated }
 
@@ -172,6 +181,12 @@ export class LucidEventStore implements EventStore {
           .returning('id')
         incidentId = idOf(ligne)
         incidentCreated = true
+        // Notification (dossier ouvert → client), après le COMMIT.
+        await writeOutbox(trx, NOTIFICATION_TOPICS.incidentOpened, incidentId, {
+          incidentId,
+          organizationId: p.organizationId,
+          source: 'alert_center',
+        })
       }
 
       if (alerteIncident !== incidentId) {

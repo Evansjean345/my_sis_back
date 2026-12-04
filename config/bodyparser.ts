@@ -33,6 +33,12 @@ const bodyParserConfig = defineConfig({
     convertEmptyStringsToNull: true,
 
     /**
+     * Rapports PDF / Excel envoyés par e-mail (POST /admin/emails/send) :
+     * jusqu'à 8 Mo de pièces jointes, soit ~11 Mo une fois en base64.
+     */
+    limit: '12mb',
+
+    /**
      * Content types handled by the JSON parser.
      */
     types: [

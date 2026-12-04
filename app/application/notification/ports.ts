@@ -1,4 +1,9 @@
 import type { TransactionScope } from '#application/ports'
+import type {
+  EmailHistoryPage,
+  EmailHistoryQuery,
+  EmailSenderIdentity,
+} from '#domain/notification/code_legacy/email/email_rules'
 
 /**
  * =========================================================================
@@ -65,6 +70,10 @@ export interface OutgoingEmail {
   tags?: string[]
   /** Référence SISBM du message, transmise en en-tête pour le suivi. */
   reference?: string
+  /** Expéditeur choisi (expéditeur Brevo actif) ; absent : `MAIL_FROM_EMAIL`. */
+  sender?: { email: string; name: string }
+  /** Pièces jointes (rapports PDF / Excel), contenu en base64. */
+  attachments?: ReadonlyArray<{ name: string; contentBase64: string }>
 }
 
 export type EmailGatewayResult =
@@ -144,6 +153,9 @@ export interface NewSmsNotification {
   /** Clé d'idempotence : un même événement ne produit jamais deux SMS. */
   dedupKey: string | null
   payload?: Record<string, unknown>
+  /** Dossier ou alerte à l'origine du message (colonnes `incident_id`, `alert_id`). */
+  incidentId?: string | null
+  alertId?: string | null
 }
 
 /*
@@ -200,4 +212,57 @@ export interface NotificationJournal {
     at: Date,
     error?: { errorCode: string; errorMessage: string }
   ): Promise<boolean>
+}
+
+// ---------------------------------------------------------------------------
+// Module e-mail du tableau de bord et notifications automatiques
+// ---------------------------------------------------------------------------
+
+/** Expéditeurs du compte e-mail (Brevo : GET /v3/senders). */
+export interface EmailSenderDirectory {
+  readonly provider: string
+  listSenders(): Promise<EmailSenderIdentity[]>
+}
+
+/** Historique des e-mails (`notifications`, canal `email`). */
+export interface EmailHistoryReader {
+  list(query: EmailHistoryQuery): Promise<EmailHistoryPage>
+}
+
+/** Ce qu'il faut pour annoncer un dossier au client, relu au moment de l'envoi. */
+export interface IncidentNotificationContact {
+  id: string
+  reference: string
+  title: string
+  status: string
+  resolution: string | null
+  occurredAt: Date
+  vehicleRegistration: string | null
+  organizationId: string
+  organizationName: string
+  organizationContactEmail: string | null
+  isPlatformOrganization: boolean
+  reporterName: string | null
+  reporterContact: string | null
+}
+
+/** Ce qu'il faut pour annoncer une alerte à l'équipe SISBM. */
+export interface AlertNotificationContact {
+  id: string
+  label: string
+  message: string | null
+  severity: string
+  triggeredAt: Date
+  location: { lat: number; lng: number } | null
+  vehicleRegistration: string | null
+  organizationId: string
+  organizationName: string
+  incidentReference: string | null
+}
+
+export interface NotificationContactReader {
+  incident(incidentId: string): Promise<IncidentNotificationContact | null>
+  alert(alertId: string): Promise<AlertNotificationContact | null>
+  /** Organisation plateforme (SISBM) : identifiant et adresse de contact. */
+  platform(): Promise<{ id: string; contactEmail: string | null } | null>
 }

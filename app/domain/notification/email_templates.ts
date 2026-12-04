@@ -111,4 +111,141 @@ export const EmailTemplates = {
       journalBody: text,
     }
   },
+
+  /** E-mail rédigé dans le module e-mail (ou envoi d'un rapport) du tableau de bord. */
+  adminMessage(p: {
+    brand: string
+    subject: string
+    /** Corps déjà converti en HTML échappé (`textToHtml`). */
+    messageHtml: string
+    messageText: string
+    attachmentNames: readonly string[]
+    report: boolean
+  }): RenderedEmail {
+    const pieces =
+      p.attachmentNames.length > 0
+        ? `<p style="margin:16px 0 0;color:#6b7280">Pièce${p.attachmentNames.length > 1 ? 's' : ''} jointe${p.attachmentNames.length > 1 ? 's' : ''} : ${p.attachmentNames.map(escapeHtml).join(', ')}</p>`
+        : ''
+    const texte = `${p.messageText.trim()}${p.attachmentNames.length ? `\n\nPièces jointes : ${p.attachmentNames.join(', ')}` : ''}\n\n${p.brand}`
+    return {
+      templateCode: p.report ? 'admin.report' : 'admin.message',
+      subject: p.subject.trim(),
+      html: gabarit(
+        p.brand,
+        p.subject,
+        `${p.messageHtml}${pieces}`,
+        `Message envoyé depuis la plateforme ${escapeHtml(p.brand)}.`
+      ),
+      text: texte,
+      journalBody: texte,
+    }
+  },
+
+  /** Dossier d'incident ouvert (automatiquement, à la main ou sur déclaration). */
+  incidentOpened(p: {
+    brand: string
+    reference: string
+    title: string
+    organizationName: string
+    vehicleRegistration: string | null
+    occurredAt: string
+    declared: boolean
+  }): RenderedEmail {
+    const subject = `${p.brand} - Incident ${p.reference} ouvert`
+    const vehicule = p.vehicleRegistration ? ` (véhicule ${p.vehicleRegistration})` : ''
+    const origine = p.declared
+      ? 'Votre déclaration a bien été enregistrée.'
+      : 'Un incident a été ouvert sur votre flotte.'
+    const text = `Bonjour,\n\n${origine}\n\nRéférence : ${p.reference}\nObjet : ${p.title}${vehicule}\nConstaté le : ${p.occurredAt}\n\nL'équipe ${p.brand} le prend en charge et vous informera de sa résolution.\n\n${p.brand}`
+    const contenu = `<p style="margin:0 0 16px">Bonjour,</p>
+<p style="margin:0 0 16px">${escapeHtml(origine)}</p>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 16px;font-size:14px">
+<tr><td style="padding:4px 16px 4px 0;color:#6b7280">Référence</td><td style="padding:4px 0;font-weight:bold">${escapeHtml(p.reference)}</td></tr>
+<tr><td style="padding:4px 16px 4px 0;color:#6b7280">Objet</td><td style="padding:4px 0">${escapeHtml(p.title)}${escapeHtml(vehicule)}</td></tr>
+<tr><td style="padding:4px 16px 4px 0;color:#6b7280">Client</td><td style="padding:4px 0">${escapeHtml(p.organizationName)}</td></tr>
+<tr><td style="padding:4px 16px 4px 0;color:#6b7280">Constaté le</td><td style="padding:4px 0">${escapeHtml(p.occurredAt)}</td></tr>
+</table>
+<p style="margin:0">L'équipe ${escapeHtml(p.brand)} le prend en charge et vous informera de sa résolution.</p>`
+    return {
+      templateCode: 'incident.opened',
+      subject,
+      html: gabarit(
+        p.brand,
+        subject,
+        contenu,
+        'Notification automatique — merci de ne pas répondre à cet e-mail.'
+      ),
+      text,
+      journalBody: text,
+    }
+  },
+
+  /** Dossier résolu ou clôturé : la résolution est communiquée au client. */
+  incidentStatusChanged(p: {
+    brand: string
+    reference: string
+    title: string
+    status: 'resolved' | 'closed'
+    resolution: string | null
+  }): RenderedEmail {
+    const etat = p.status === 'resolved' ? 'résolu' : 'clôturé'
+    const subject = `${p.brand} - Incident ${p.reference} ${etat}`
+    const text = `Bonjour,\n\nL'incident ${p.reference} (${p.title}) est ${etat}.${p.resolution ? `\n\nCompte rendu : ${p.resolution}` : ''}\n\n${p.brand}`
+    const contenu = `<p style="margin:0 0 16px">Bonjour,</p>
+<p style="margin:0 0 16px">L'incident <strong>${escapeHtml(p.reference)}</strong> (${escapeHtml(p.title)}) est <strong>${etat}</strong>.</p>
+${p.resolution ? `<div style="margin:0;padding:12px 16px;background:#f0fdf4;border-left:4px solid #16a34a;font-size:14px"><strong>Compte rendu</strong><br>${escapeHtml(p.resolution).replaceAll('\n', '<br>')}</div>` : ''}`
+    return {
+      templateCode: p.status === 'resolved' ? 'incident.resolved' : 'incident.closed',
+      subject,
+      html: gabarit(
+        p.brand,
+        subject,
+        contenu,
+        'Notification automatique — merci de ne pas répondre à cet e-mail.'
+      ),
+      text,
+      journalBody: text,
+    }
+  },
+
+  /** Alerte critique, pour l'équipe SISBM. */
+  criticalAlert(p: {
+    brand: string
+    label: string
+    message: string | null
+    organizationName: string
+    vehicleRegistration: string | null
+    triggeredAt: string
+    location: { lat: number; lng: number } | null
+    incidentReference: string | null
+  }): RenderedEmail {
+    const subject = `${p.brand} - Alerte critique : ${p.label}${p.vehicleRegistration ? ` (${p.vehicleRegistration})` : ''}`
+    const carte = p.location
+      ? `https://www.openstreetmap.org/?mlat=${p.location.lat}&mlon=${p.location.lng}#map=16/${p.location.lat}/${p.location.lng}`
+      : null
+    const text = `Alerte critique : ${p.label}\nClient : ${p.organizationName}${p.vehicleRegistration ? `\nVéhicule : ${p.vehicleRegistration}` : ''}\nDéclenchée le : ${p.triggeredAt}${p.message ? `\n\n${p.message}` : ''}${carte ? `\n\nPosition : ${carte}` : ''}${p.incidentReference ? `\nIncident : ${p.incidentReference}` : ''}\n\n${p.brand}`
+    const ligne = (l: string, v: string) =>
+      `<tr><td style="padding:4px 16px 4px 0;color:#6b7280">${l}</td><td style="padding:4px 0">${v}</td></tr>`
+    const contenu = `<p style="margin:0 0 16px;font-weight:bold;color:#b42318">Alerte critique : ${escapeHtml(p.label)}</p>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 16px;font-size:14px">
+${ligne('Client', escapeHtml(p.organizationName))}
+${p.vehicleRegistration ? ligne('Véhicule', escapeHtml(p.vehicleRegistration)) : ''}
+${ligne('Déclenchée le', escapeHtml(p.triggeredAt))}
+${p.incidentReference ? ligne('Incident', escapeHtml(p.incidentReference)) : ''}
+${carte ? ligne('Position', `<a href="${carte}" style="color:#0b3d63">Voir sur la carte</a>`) : ''}
+</table>
+${p.message ? `<p style="margin:0">${escapeHtml(p.message)}</p>` : ''}`
+    return {
+      templateCode: 'alert.critical',
+      subject,
+      html: gabarit(
+        p.brand,
+        subject,
+        contenu,
+        'Alerte traitée automatiquement — aucune validation requise.'
+      ),
+      text,
+      journalBody: text,
+    }
+  },
 } as const

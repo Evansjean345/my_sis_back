@@ -1134,3 +1134,185 @@ Content-Type: application/json
 ### Super Admin : règles d'un client
 GET {{api}}/admin/rules?organizationId={{orgId}}
 Authorization: Bearer {{superToken}}
+
+
+### ═════════════════════════════ RAPPORTS DE TRAJETS (espace client)
+
+### trajets d'un client sur une période (alimente l'onglet Rapports et les exports PDF / Excel)
+GET {{api}}/admin/reports/trips?organizationId={{orgId}}&from=2026-12-01&to=2026-12-03
+Authorization: Bearer {{superToken}}
+
+
+### ═════════════════════════════ INCIDENTS (super administrateur)
+### Ouverts automatiquement par la chaîne événement → alerte → incident (sans validation),
+### à la main par le super administrateur, ou déclarés pour le compte d'un client.
+### Chaque ouverture, résolution et clôture envoie un e-mail au client (outbox → Brevo).
+
+### liste — origine (client_report | sisbm_report | alert_center), vue de suivi
+### (to_process | processing | completed), statut, priorité, catégorie, véhicule, période
+GET {{api}}/admin/incidents?source=client_report&panel=to_process&page=1&perPage=25
+Authorization: Bearer {{superToken}}
+
+### liste d'un client, ouvertes entre deux dates (meta.counts par statut, meta.sources par origine)
+GET {{api}}/admin/incidents?organizationId={{orgId}}&from=2026-12-01&to=2026-12-03&severity=critical
+Authorization: Bearer {{superToken}}
+
+### ouvrir un dossier à la main
+# @name createIncident
+POST {{api}}/admin/incidents
+Authorization: Bearer {{superToken}}
+Content-Type: application/json
+
+{
+  "organizationId": "{{orgId}}",
+  "vehicleId": "{{vehicleId}}",
+  "title": "Rétroviseur arraché au dépôt",
+  "category": "accident",
+  "severity": "warning",
+  "description": "Constaté au retour de tournée par le chef de parc.",
+  "occurredAt": "2026-12-03T08:30:00Z"
+}
+
+###
+@incidentId = {{createIncident.response.body.data.id}}
+
+### déclarer pour le compte d'un client — nature : vehicle_not_visible | data_not_updated |
+### incorrect_position | remote_command_failed | starting_difficulty | possible_damage | other
+# @name declareIncident
+POST {{api}}/admin/incidents/declarations
+Authorization: Bearer {{superToken}}
+Content-Type: application/json
+
+{
+  "organizationId": "{{orgId}}",
+  "vehicleId": "{{vehicleId}}",
+  "occurredAt": "2026-12-03T07:45:00Z",
+  "nature": "starting_difficulty",
+  "description": "Le moteur ne redémarre plus après le déblocage à distance.",
+  "reporterName": "Moussa Traoré",
+  "reporterContact": "moussa.traore@kone.ci"
+}
+
+### déclarations d'un client seulement
+GET {{api}}/admin/incidents?organizationId={{orgId}}&declared=true
+Authorization: Bearer {{superToken}}
+
+### consulter (champ source : origine déduite)
+GET {{api}}/admin/incidents/{{incidentId}}
+Authorization: Bearer {{superToken}}
+
+### prendre en charge
+PATCH {{api}}/admin/incidents/{{incidentId}}/status
+Authorization: Bearer {{superToken}}
+Content-Type: application/json
+
+{ "status": "in_progress" }
+
+### note de suivi (refusée sur un dossier clos)
+POST {{api}}/admin/incidents/{{incidentId}}/notes
+Authorization: Bearer {{superToken}}
+Content-Type: application/json
+
+{ "content": "Pièce commandée chez le concessionnaire." }
+
+### résoudre — résolution obligatoire (5 caractères minimum) ; e-mail « résolu » au client
+PATCH {{api}}/admin/incidents/{{incidentId}}/status
+Authorization: Bearer {{superToken}}
+Content-Type: application/json
+
+{ "status": "resolved", "resolution": "Rétroviseur remplacé, contrôle visuel effectué." }
+
+### clôturer — définitif ; e-mail « clôturé » au client
+PATCH {{api}}/admin/incidents/{{incidentId}}/status
+Authorization: Bearer {{superToken}}
+Content-Type: application/json
+
+{ "status": "closed", "resolution": "Dossier clos après intervention." }
+
+### suivi du dossier (ouverture, statuts, notes, lignes système)
+GET {{api}}/admin/incidents/{{incidentId}}/timeline
+Authorization: Bearer {{superToken}}
+
+
+### ═════════════════════════════ ALERTES ET ÉVÉNEMENTS
+### Alertes créées automatiquement (événements cochés « Alerte » du fichier Excel).
+### Alerte CRITIQUE → e-mail à l'équipe SISBM (ALERT_EMAIL_RECIPIENTS).
+
+### catalogue des événements (36), par famille
+GET {{api}}/admin/events/catalogue
+Authorization: Bearer {{superToken}}
+
+### journal des événements — famille, type, gravité, véhicule, période
+GET {{api}}/admin/events?organizationId={{orgId}}&family=security&page=1&perPage=25
+Authorization: Bearer {{superToken}}
+
+### événements absorbés par les alertes d'un dossier (onglet « Événements associés »)
+GET {{api}}/admin/events?incidentId={{incidentId}}&perPage=20
+Authorization: Bearer {{superToken}}
+
+### alertes — statut (new | acknowledged | resolved | closed | false_positive), famille, gravité
+# @name listAlerts
+GET {{api}}/admin/alerts?status=new&severity=critical
+Authorization: Bearer {{superToken}}
+
+###
+@alertId = {{listAlerts.response.body.data.0.id}}
+
+### alertes rattachées à un dossier
+GET {{api}}/admin/alerts?incidentId={{incidentId}}
+Authorization: Bearer {{superToken}}
+
+### consulter une alerte
+GET {{api}}/admin/alerts/{{alertId}}
+Authorization: Bearer {{superToken}}
+
+### prendre en compte (suivi facultatif : aucune validation n'est requise)
+PATCH {{api}}/admin/alerts/{{alertId}}/status
+Authorization: Bearer {{superToken}}
+Content-Type: application/json
+
+{ "status": "acknowledged", "note": "Client prévenu par téléphone." }
+
+
+### ═════════════════════════════ E-MAILS (Brevo)
+### .env : MAIL_PROVIDER=brevo, BREVO_API_KEY=xkeysib-…, MAIL_FROM_EMAIL=securitesisbm@gmail.com,
+### MAIL_FROM_NAME=SISBM. La clé n'est JAMAIS dans le code ni dans ce fichier.
+### Brevo : GET https://api.brevo.com/v3/senders, POST https://api.brevo.com/v3/smtp/email
+### (en-tête api-key) — appelés par le backend, jamais par le tableau de bord.
+
+### expéditeurs du compte Brevo (seuls les actifs peuvent envoyer)
+GET {{api}}/admin/emails/senders
+Authorization: Bearer {{superToken}}
+
+### envoyer un message — un e-mail par destinataire, mis en page SISBM
+POST {{api}}/admin/emails/send
+Authorization: Bearer {{superToken}}
+Content-Type: application/json
+
+{
+  "senderEmail": "securitesisbm@gmail.com",
+  "recipients": [{ "email": "evansjean345@gmail.com", "name": "Utilisateur Test" }],
+  "subject": "Test API Brevo depuis SISBM",
+  "message": "Bonjour,\n\nL'intégration API fonctionne !"
+}
+
+### envoyer un rapport — pièces jointes en base64 (pdf, xlsx, xls, csv, png, jpg ;
+### 5 au plus, 8 Mo au total) ; organizationId : client concerné (historique)
+POST {{api}}/admin/emails/send
+Authorization: Bearer {{superToken}}
+Content-Type: application/json
+
+{
+  "organizationId": "{{orgId}}",
+  "senderEmail": "securitesisbm@gmail.com",
+  "recipients": [{ "email": "contact@kone.ci", "name": "Transports Koné" }],
+  "subject": "Rapport des véhicules — décembre 2026",
+  "message": "Bonjour,\n\nVeuillez trouver ci-joint le rapport demandé.",
+  "attachments": [{ "name": "vehicules.pdf", "contentBase64": "JVBERi0xLjQK" }],
+  "report": true
+}
+
+### historique — statut, modèle (admin.message | admin.report | incident.opened |
+### incident.resolved | incident.closed | alert.critical | identity.*), recherche, période
+GET {{api}}/admin/emails?status=sent&templateCode=incident.opened&from=2026-12-01&to=2026-12-03
+Authorization: Bearer {{superToken}}

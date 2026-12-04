@@ -48,13 +48,22 @@ export class BrevoEmailGateway implements EmailGateway {
 
     try {
       const r = await this.client.request<BrevoSendResponse>('POST', '/v3/smtp/email', {
-        sender: { email: this.config.fromEmail, name: this.config.fromName },
+        sender: email.sender ?? { email: this.config.fromEmail, name: this.config.fromName },
         to: [{ email: email.to, ...(email.toName ? { name: email.toName } : {}) }],
         subject: email.subject,
         htmlContent: email.html,
         textContent: email.text,
         ...(this.config.replyTo ? { replyTo: { email: this.config.replyTo } } : {}),
         ...(email.tags?.length ? { tags: email.tags } : {}),
+        // Rapports PDF / Excel : `attachment: [{ content (base64), name }]`.
+        ...(email.attachments?.length
+          ? {
+              attachment: email.attachments.map((a) => ({
+                content: a.contentBase64,
+                name: a.name,
+              })),
+            }
+          : {}),
         // En-tête personnalisé : retrouve la ligne `notifications` depuis Brevo.
         ...(email.reference ? { headers: { 'X-Sisbm-Ref': email.reference } } : {}),
       })

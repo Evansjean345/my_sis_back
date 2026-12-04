@@ -1,4 +1,6 @@
 import db from '@adonisjs/lucid/services/db'
+import { writeOutbox } from '#infrastructure/persistence/outbox_writer'
+import { NOTIFICATION_TOPICS } from '#domain/notification/code_legacy/email/email_rules'
 import type { IncidentRepository } from '#application/incident/ports'
 import type { IncidentCategory } from '#domain/incident/code_legacy/incident/incident_categories'
 import type { IncidentDeclarationNature } from '#domain/incident/code_legacy/incident/incident_declarations'
@@ -251,7 +253,14 @@ export class LucidIncidentRepository implements IncidentRepository {
           reporter_contact: draft.declaration?.reporterContact ?? null,
         })
         .returning('id')
-      return String(typeof ligne === 'object' ? ligne.id : ligne)
+      const nouveau = String(typeof ligne === 'object' ? ligne.id : ligne)
+      // Notification (dossier ouvert → client), après le COMMIT.
+      await writeOutbox(trx, NOTIFICATION_TOPICS.incidentOpened, nouveau, {
+        incidentId: nouveau,
+        organizationId: draft.organizationId,
+        source: draft.declaration ? 'client_report' : 'sisbm_report',
+      })
+      return nouveau
     })
     return (await this.find(id))!
   }
@@ -273,7 +282,14 @@ export class LucidIncidentRepository implements IncidentRepository {
     if (c.status === 'closed') {
       Object.assign(champs, { closed_at: at, resolution: c.resolution })
     }
-    await db.from('incidents').where('id', incidentId).update(champs)
+    await db.transaction(async (trx) => {
+      await trx.from('incidents').where('id', incidentId).update(champs)
+      // Notification (résolu / clos → client), après le COMMIT ; le handler trie.
+      await writeOutbox(trx, NOTIFICATION_TOPICS.incidentStatusChanged, incidentId, {
+        incidentId,
+        status: c.status,
+      })
+    })
     return (await this.find(incidentId))!
   }
 
