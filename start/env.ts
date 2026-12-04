@@ -138,6 +138,19 @@ export default await Env.create(new URL('../', import.meta.url), {
   MAIL_FROM_NAME: Env.schema.string.optional(),
   MAIL_REPLY_TO: Env.schema.string.optional(),
   BREVO_API_KEY: Env.schema.string.optional(),
+
+  /*
+  |----------------------------------------------------------
+  | Notifications e-mail automatiques (outbox → Brevo)
+  |----------------------------------------------------------
+  | Dossier ouvert / résolu / clôturé → contact du client ; alerte critique →
+  | ALERT_EMAIL_RECIPIENTS (liste séparée par des virgules), à défaut le contact
+  | de l'organisation plateforme (PLATFORM_ORGANIZATION_CODE, « sisbm »).
+  */
+  NOTIFY_INCIDENT_EMAILS: Env.schema.boolean.optional(),
+  NOTIFY_CRITICAL_ALERT_EMAILS: Env.schema.boolean.optional(),
+  ALERT_EMAIL_RECIPIENTS: Env.schema.string.optional(),
+  PLATFORM_ORGANIZATION_CODE: Env.schema.string.optional(),
   BREVO_BASE_URL: Env.schema.string.optional(),
   BREVO_TIMEOUT_MS: Env.schema.number.optional(),
 
