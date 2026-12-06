@@ -1,6 +1,7 @@
 import type { TransactionScope } from '#application/ports'
 import type { AssignableRole } from '#domain/identity/role_policy'
 import type { OtpChannel, OtpIssuanceStats, OtpPurpose } from '#domain/identity/otp_policy'
+import type { OrganizationKind } from '#domain/identity/code_legacy/roles'
 
 /**
  * =========================================================================
@@ -27,6 +28,10 @@ import type { OtpChannel, OtpIssuanceStats, OtpPurpose } from '#domain/identity/
 export interface OrganizationData {
   code: string
   name: string
+  /** platform | distributor | end_client (migration 040). */
+  kind: OrganizationKind
+  /** Distributeur d'un client final ; `null` = client direct de SISBM. */
+  distributorId: string | null
   contactEmail: string | null
   contactPhone: string | null
   countryCode: string
@@ -90,7 +95,7 @@ export interface UserAccountRepository {
 
 export interface RoleCatalog {
   findById(roleId: string, tx?: TransactionScope): Promise<AssignableRole | null>
-  /** Rôle système (global) par son code : `super_admin`, `admin`, `operator`. */
+  /** Rôle système (global) par son code : `super_admin`, `end_client`, `distributor`. */
   findSystemRole(code: string, tx?: TransactionScope): Promise<AssignableRole | null>
 }
 

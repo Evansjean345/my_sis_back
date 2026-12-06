@@ -221,6 +221,19 @@ const sisbmConfig = {
     platformOrganizationCode: env.get('PLATFORM_ORGANIZATION_CODE', 'sisbm'),
   },
 
+  /**
+   * Échéances des souscriptions — commande `node ace sisbm:subscriptions:deadlines`
+   * (migration 040) : rappels J-30, J-7, J-1 puis fin automatique et avis de fin.
+   */
+  subscriptions: {
+    /** `false` : plus de rappel ni d'avis de fin ; la fin automatique continue. */
+    reminderEmails: env.get('SUBSCRIPTION_REMINDERS_ENABLED', true),
+    /** Mode `--watch` : un passage toutes les N secondes (1 h par défaut). */
+    watchIntervalSeconds: env.get('SUBSCRIPTION_DEADLINES_INTERVAL_SECONDS', 3600),
+    /** Fuseau du « jour » de référence des échéances. */
+    timezone: env.get('SUBSCRIPTION_TIMEZONE', 'Africa/Abidjan'),
+  },
+
   /** API Brevo v3 — clé « API v3 » (`xkeysib-…`), jamais commitée. */
   brevo: {
     apiKey: env.get('BREVO_API_KEY', ''),

@@ -15,9 +15,12 @@ import type {
 } from '#application/identity/ports'
 import type { RoleAssignment } from '#application/identity/services/role_assignment'
 import type { CreatedUserAccount } from '#application/identity/use_cases/create_organization_user'
-import { ORGANIZATION_OWNER_ROLE } from '#domain/identity/role_policy'
+import { canHaveDistributor, ownerRoleOf } from '#domain/identity/role_policy'
+import type { CreatableOrganizationKind } from '#domain/identity/code_legacy/roles'
 import {
+  DistributorNotAllowedError,
   EmailTakenError,
+  InvalidDistributorError,
   InvalidRoleError,
   OrganizationCodeTakenError,
 } from '#domain/identity/errors'
@@ -31,9 +34,16 @@ export interface NewOrganizationInput {
   countryCode?: string
   timezone?: string
   settings?: Record<string, unknown>
+  /** Absent : `end_client`. */
+  kind?: CreatableOrganizationKind
+  /** Distributeur d'un client final ; absent = client direct de SISBM. */
+  distributorId?: string | null
 }
 
-/** Premier compte de l'organisation : il reçoit le rôle système `admin`. */
+/**
+ * Premier compte de l'organisation : il reçoit le rôle propriétaire de son
+ * type — `end_client` (client final) ou `distributor` (distributeur).
+ */
 export interface OwnerAccountInput {
   email: string
   password: string
@@ -47,6 +57,13 @@ export interface CreateOrganizationInput {
   actorPermissions: readonly string[]
   organization: NewOrganizationInput
   admin?: OwnerAccountInput
+  /**
+   * Création faite PAR un distributeur pour un de ses clients : l'organisation
+   * est forcément un client final rattaché à `distributorOrganizationId`.
+   * Renseigné par la présentation à partir du contexte de l'acteur, jamais
+   * du corps de la requête.
+   */
+  byDistributor?: { distributorOrganizationId: string }
 }
 
 export interface CreateOrganizationOutput {
@@ -56,7 +73,7 @@ export interface CreateOrganizationOutput {
 
 /**
  * =========================================================================
- *  CAS D'USAGE — Créer une organisation (client) et son administrateur
+ *  CAS D'USAGE — Créer une organisation (client final ou distributeur) et son premier compte
  * =========================================================================
  *
  * TOUT OU RIEN. Une organisation sans administrateur est inexploitable :
@@ -94,6 +111,18 @@ export class CreateOrganization implements UseCase<
     // Identifiant connu AVANT l'écriture : il sert de périmètre au contrôle du rôle.
     const organizationId = this.ids.generate()
 
+    // ---- 0. type et distributeur (migration 040)
+    const kind = input.byDistributor ? 'end_client' : (input.organization.kind ?? 'end_client')
+    const distributorId =
+      input.byDistributor?.distributorOrganizationId ?? input.organization.distributorId ?? null
+    if (distributorId) {
+      if (!canHaveDistributor(kind)) return Err(new DistributorNotAllowedError(kind))
+      const distributeur = await this.organizations.findById(distributorId)
+      if (!distributeur || distributeur.kind !== 'distributor' || !distributeur.isActive) {
+        return Err(new InvalidDistributorError(distributorId))
+      }
+    }
+
     // ---- 1. unicité du code (parmi les organisations non supprimées)
     if (await this.organizations.codeExists(code)) {
       return Err(new OrganizationCodeTakenError(code))
@@ -113,13 +142,16 @@ export class CreateOrganization implements UseCase<
       const email = input.admin.email.trim().toLowerCase()
       if (await this.users.emailExists(email)) return Err(new EmailTakenError(email))
 
-      const ownerRole = await this.roles.findSystemRole(ORGANIZATION_OWNER_ROLE)
-      if (!ownerRole) return Err(new InvalidRoleError(ORGANIZATION_OWNER_ROLE))
+      const ownerRoleCode = ownerRoleOf(kind)
+      const ownerRole = await this.roles.findSystemRole(ownerRoleCode)
+      if (!ownerRole) return Err(new InvalidRoleError(ownerRoleCode))
 
       const checked = await this.roleAssignment.check({
         roleId: ownerRole.id,
         targetOrganizationId: organizationId,
         actorPermissions: input.actorPermissions,
+        targetOrganizationKind: kind,
+        byDistributor: input.byDistributor !== undefined,
       })
       if (!checked.ok) return checked
 
@@ -142,6 +174,8 @@ export class CreateOrganization implements UseCase<
         {
           code,
           name: input.organization.name.trim(),
+          kind,
+          distributorId,
           contactEmail: input.organization.contactEmail?.trim().toLowerCase() ?? null,
           contactPhone: input.organization.contactPhone ?? null,
           countryCode: (input.organization.countryCode ?? 'CI').toUpperCase(),
@@ -151,7 +185,9 @@ export class CreateOrganization implements UseCase<
         },
         tx
       )
-      tx.collect([new OrganizationCreated(organization.id, { code, name: organization.name })])
+      tx.collect([
+        new OrganizationCreated(organization.id, { code, name: organization.name, kind }),
+      ])
 
       // L'acte est rangé dans le journal du NOUVEAU client.
       const auditContext = { ...input.context, organizationId: organization.id }
@@ -161,7 +197,10 @@ export class CreateOrganization implements UseCase<
         resourceType: 'organization',
         resourceId: organization.id,
         after: organization as unknown as Record<string, unknown>,
-        metadata: { actorOrganizationId: input.context.organizationId },
+        metadata: {
+          actorOrganizationId: input.context.organizationId,
+          ...(input.byDistributor ? { byDistributor: true } : {}),
+        },
       })
 
       let admin: CreatedUserAccount | null = null

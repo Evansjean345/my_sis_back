@@ -17,7 +17,12 @@ import { adminActivityValidator } from '#presentation/http/validators/admin/admi
 import { LucidActivityReader } from '#infrastructure/persistence/readers/activity_reader'
 import { CreateOrganization } from '#application/identity/use_cases/create_organization'
 import { CreateOrganizationUser } from '#application/identity/use_cases/create_organization_user'
-import { missingPermissions } from '#domain/identity/role_policy'
+import {
+  canHaveDistributor,
+  isRoleAllowedForKind,
+  missingPermissions,
+} from '#domain/identity/role_policy'
+import { DistributorNotAllowedError, InvalidDistributorError } from '#domain/identity/errors'
 import {
   createOrganizationValidator,
   listOrganizationsValidator,
@@ -61,11 +66,15 @@ export default class OrganizationController {
       perPage = 25,
       search,
       isActive,
+      kind,
+      distributorId,
     } = await ctx.request.validateUsing(listOrganizationsValidator)
 
     //fonction utile pour recherches les valeurs des colonnes d'une oragnisation
     const query = OrganizationModel.query().whereNull('deleted_at').orderBy('name')
     if (isActive !== undefined) query.where('is_active', isActive)
+    if (kind) query.where('kind', kind)
+    if (distributorId) query.where('distributor_id', distributorId)
     if (search) {
       query.where((q) => q.whereILike('name', `%${search}%`).orWhereILike('code', `%${search}%`))
     }
@@ -148,6 +157,25 @@ export default class OrganizationController {
       })
     }
 
+    // Rattachement à un distributeur (migration 040) : client final seulement,
+    // et vers une organisation distributrice active.
+    if (
+      payload.distributorId !== undefined &&
+      payload.distributorId !== organisation.distributorId
+    ) {
+      if (payload.distributorId !== null) {
+        if (!canHaveDistributor(organisation.kind)) {
+          const e = new DistributorNotAllowedError(organisation.kind)
+          return ctx.response.status(e.httpStatus).send({ error: e.toJSON() })
+        }
+        const distributeur = await this.trouver(payload.distributorId)
+        if (!distributeur || distributeur.kind !== 'distributor' || !distributeur.isActive) {
+          const e = new InvalidDistributorError(payload.distributorId)
+          return ctx.response.status(e.httpStatus).send({ error: e.toJSON() })
+        }
+      }
+    }
+
     organisation.merge(payload)
     await organisation.save()
     return ctx.response.ok({ data: organisation.serialize() })
@@ -219,13 +247,19 @@ export default class OrganizationController {
         description: role.description,
         permissions: role.permissions,
         isSystem: role.isSystem,
-        assignable:
-          missingPermissions(granted, {
+        assignable: (() => {
+          const assignable = {
             id: role.id,
             code: role.code,
             organizationId: role.organizationId,
             permissions: role.permissions ?? [],
-          }).length === 0,
+          }
+          // Même règle qu'à l'écriture : non-escalade ET type d'organisation (migration 040).
+          return (
+            missingPermissions(granted, assignable).length === 0 &&
+            isRoleAllowedForKind(assignable, organisation.kind)
+          )
+        })(),
       })),
     })
   }

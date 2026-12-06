@@ -152,3 +152,22 @@ export function criticalAlertRecipients(
   if (liste.length === 0 && platformContactEmail) liste.push({ email: platformContactEmail })
   return uniqueRecipients(liste).filter((r) => isEmailAddress(r.email))
 }
+
+/**
+ * Destinataires d'un rappel ou d'un avis de fin de souscription (migration 040) :
+ * le contact de l'organisation et ses comptes propriétaires (end_client ou
+ * distributor), dédoublonnés, adresses invalides écartées. Le distributeur
+ * d'un client final est prévenu À PART (`forDistributor`), avec son propre libellé.
+ */
+export function subscriptionNoticeRecipients(p: {
+  organizationContactEmail: string | null
+  organizationName: string
+  owners: readonly EmailRecipient[]
+}): EmailRecipient[] {
+  const liste: EmailRecipient[] = []
+  if (p.organizationContactEmail) {
+    liste.push({ email: p.organizationContactEmail, name: p.organizationName })
+  }
+  liste.push(...p.owners)
+  return uniqueRecipients(liste.filter((r) => isEmailAddress(r.email)))
+}

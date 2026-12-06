@@ -150,6 +150,11 @@ export default await Env.create(new URL('../', import.meta.url), {
   NOTIFY_INCIDENT_EMAILS: Env.schema.boolean.optional(),
   NOTIFY_CRITICAL_ALERT_EMAILS: Env.schema.boolean.optional(),
   ALERT_EMAIL_RECIPIENTS: Env.schema.string.optional(),
+
+  // ------------------------------------------- échéances des souscriptions (migration 040)
+  SUBSCRIPTION_REMINDERS_ENABLED: Env.schema.boolean.optional(),
+  SUBSCRIPTION_DEADLINES_INTERVAL_SECONDS: Env.schema.number.optional(),
+  SUBSCRIPTION_TIMEZONE: Env.schema.string.optional(),
   PLATFORM_ORGANIZATION_CODE: Env.schema.string.optional(),
   BREVO_BASE_URL: Env.schema.string.optional(),
   BREVO_TIMEOUT_MS: Env.schema.number.optional(),

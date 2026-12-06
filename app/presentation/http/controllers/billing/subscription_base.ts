@@ -4,18 +4,31 @@ import SubscriptionModel from '#infrastructure/persistence/models/subscription_m
 import OfferModel from '#infrastructure/persistence/models/offer_model'
 import type { LucidAuditLogger } from '#infrastructure/persistence/audit_logger'
 import {
+  activeFeatureKeysOf,
+  featureKeysOfOffer,
   findVehicleGroup,
+  liveAccountSubscription,
   liveSubscriptionOfGroup,
+  organizationProfile,
+  type OrganizationProfile,
   type SubscriptionSummaries,
+  subscribableOffers,
   subscriptionReferenceTaken,
   subscriptionSummaries,
 } from '#infrastructure/persistence/subscription_reads'
+import { keysByOffer } from '#infrastructure/persistence/feature_catalogue'
+import { replaceSubscription } from '#infrastructure/persistence/subscription_writes'
 import {
+  canChangeOffer,
   canTransition,
   discountProblem,
+  keysOutsideOffer,
+  periodEndDate,
   type SubscriptionStatus,
+  subscriptionTargetOf,
   SUBSCRIPTION_TRANSITIONS,
 } from '#domain/billing/subscription_policy'
+import { PERIODICITY_MONTHS, type OfferPeriodicity } from '#domain/billing/offer_policy'
 import { toExecutionContext } from '#presentation/http/support/execution_context'
 
 const AUDITED = [
@@ -29,13 +42,16 @@ const AUDITED = [
   'startDate',
   'endDate',
   'notes',
+  'replacesSubscriptionId',
+  'endedReason',
 ] as const
 
 /** Données d'une création, quelle que soit l'origine (Super Admin ou client). */
 export interface CreationInput {
   organizationId: string
   offerId: string
-  vehicleGroupId: string
+  /** Obligatoire pour un client final ; absent pour le compte d'un distributeur. */
+  vehicleGroupId?: string
   reference?: string
   offerPrice?: number
   discount?: number
@@ -56,6 +72,19 @@ export interface UpdateInput {
   notes?: string | null
 }
 
+/** Changement d'offre : la souscription en cours se termine, une nouvelle la remplace. */
+export interface ChangeOfferInput {
+  offerId: string
+  /** Absent : prix actuel de la nouvelle offre. */
+  offerPrice?: number
+  /** Absente : 0. */
+  discount?: number
+  /** Absente : une période de la nouvelle offre à partir d'aujourd'hui. */
+  endDate?: string
+  notes?: string
+  reason?: string
+}
+
 /**
  * Règle d'offre (Super Admin comme client : `offreCommercialisee`).
  * Renvoie `true` si la réponse de refus a été envoyée.
@@ -68,7 +97,14 @@ export type OfferRule = (ctx: HttpContext, offre: OfferModel) => Promise<boolean
  * =========================================================================
  *
  * Une souscription = une organisation × une offre × UNE flotte
- * (`vehicleGroupId`) de l'organisation.
+ * (`vehicleGroupId`) de l'organisation — ou, pour un DISTRIBUTEUR, son
+ * compte (sans flotte, une seule vivante à la fois, migration 040).
+ *
+ * Un client final rattaché à un distributeur ne souscrit qu'une offre
+ * contenue dans l'offre ACTIVE de son distributeur (`offreHorsDistributeur`).
+ * Changer d'offre (Standard → Gold) termine la souscription en cours et en
+ * crée une nouvelle (`changerOffre`) ; le PATCH ne change l'offre que d'un
+ * brouillon.
  *
  * Tarif forfaitaire : `offerPrice` (prix de l'offre figé) − `discount` =
  * `totalPrice` (colonne générée). Statuts draft → active ⇄ suspended →
@@ -87,7 +123,11 @@ export abstract class SubscriptionBase {
     if (!offre) return this.introuvable(ctx, 'Offre')
     if (await regleOffre(ctx, offre)) return
 
-    if (await this.groupeRefuse(ctx, data.vehicleGroupId, data.organizationId)) return
+    const profil = await organizationProfile(data.organizationId)
+    if (!profil) return this.introuvable(ctx, 'Organisation')
+    if (await this.cibleRefusee(ctx, profil, data.vehicleGroupId)) return
+    if (await this.offreHorsDistributeur(ctx, profil, offre)) return
+
     if (data.reference && (await subscriptionReferenceTaken(data.reference))) {
       return this.referenceDejaPrise(ctx, data.reference)
     }
@@ -103,7 +143,7 @@ export abstract class SubscriptionBase {
       ...(data.reference ? { reference: data.reference } : {}),
       organizationId: data.organizationId,
       offerId: offre.id,
-      vehicleGroupId: data.vehicleGroupId,
+      vehicleGroupId: data.vehicleGroupId ?? null,
       offerPrice: prix,
       discount: remise,
       currency: offre.currency,
@@ -135,10 +175,32 @@ export abstract class SubscriptionBase {
 
     let prixOffre: string | null = null
     if (data.offerId && data.offerId !== souscription.offerId) {
+      // Offre d'une souscription en cours : elle se termine et une nouvelle la
+      // remplace (POST …/change-offer). Seul un brouillon change d'offre en place.
+      if (souscription.status !== 'draft') {
+        return ctx.response.conflict({
+          error: {
+            code: 'E_OFFER_CHANGE_REQUIRED',
+            message:
+              "Changer l'offre d'une souscription en cours la termine et en crée une nouvelle : utilisez « changer d'offre »",
+            details: { subscriptionId: souscription.id, endpoint: 'change-offer' },
+          },
+        })
+      }
       const offre = await this.offre(data.offerId)
       if (!offre) return this.introuvable(ctx, 'Offre')
       if (await regleOffre(ctx, offre)) return
+      const profil = await organizationProfile(souscription.organizationId)
+      if (profil && (await this.offreHorsDistributeur(ctx, profil, offre))) return
       prixOffre = offre.price
+    }
+
+    if (data.vehicleGroupId && souscription.vehicleGroupId === null) {
+      return this.regle(
+        ctx,
+        'E_VEHICLE_GROUP_NOT_ALLOWED',
+        "La souscription d'un distributeur couvre son compte, pas une flotte"
+      )
     }
 
     if (
@@ -215,11 +277,15 @@ export abstract class SubscriptionBase {
         },
       })
     }
-    if (status === 'active' && !(await this.offre(souscription.offerId))) {
-      return this.introuvable(ctx, 'Offre')
+    if (status === 'active') {
+      const offre = await this.offre(souscription.offerId)
+      if (!offre) return this.introuvable(ctx, 'Offre')
+      const profil = await organizationProfile(souscription.organizationId)
+      if (profil && (await this.offreHorsDistributeur(ctx, profil, offre))) return
     }
 
     souscription.status = status
+    if (status === 'terminated') souscription.endedReason = 'cancelled'
     if (status === 'terminated' && !souscription.endDate) {
       const aujourdhui = DateTime.now().startOf('day')
       souscription.endDate =
@@ -234,6 +300,95 @@ export abstract class SubscriptionBase {
       metadata: reason ? { reason } : undefined,
     })
     return ctx.response.ok({ data: await this.detailler(souscription) })
+  }
+
+  /**
+   * Changement d'offre (Standard → Gold, ou l'inverse) : la souscription en
+   * cours prend fin AUJOURD'HUI (`ended_reason = replaced`) et une nouvelle,
+   * active, la remplace sur la même cible — dans UNE transaction. Les rappels
+   * d'échéance repartent de la date de fin de la nouvelle.
+   */
+  protected async changerOffre(
+    ctx: HttpContext,
+    souscription: SubscriptionModel,
+    data: ChangeOfferInput,
+    regleOffre: OfferRule
+  ) {
+    if (!canChangeOffer(souscription.status)) {
+      return ctx.response.conflict({
+        error: {
+          code: 'E_OFFER_NOT_CHANGEABLE',
+          message:
+            souscription.status === 'draft'
+              ? "Un brouillon change d'offre par simple modification"
+              : "Une souscription résiliée ne change plus d'offre : créez-en une nouvelle",
+          details: { status: souscription.status },
+        },
+      })
+    }
+    if (data.offerId === souscription.offerId) {
+      return this.regle(ctx, 'E_SAME_OFFER', 'La souscription est déjà sur cette offre')
+    }
+    const offre = await this.offre(data.offerId)
+    if (!offre) return this.introuvable(ctx, 'Offre')
+    if (await regleOffre(ctx, offre)) return
+    const profil = await organizationProfile(souscription.organizationId)
+    if (profil && (await this.offreHorsDistributeur(ctx, profil, offre))) return
+
+    const aujourdhui = DateTime.now().toISODate()!
+    const debutAncienne = souscription.startDate.toISODate()!
+    // Une souscription qui n'a pas encore commencé est remplacée à sa date de début.
+    const debut = debutAncienne > aujourdhui ? debutAncienne : aujourdhui
+    const mois = PERIODICITY_MONTHS[offre.periodicity as OfferPeriodicity] ?? 1
+    const fin = data.endDate ?? periodEndDate(debut, mois)
+    if (fin < debut) {
+      return this.regle(ctx, 'E_SUBSCRIPTION_DATES', 'La date de fin précède la date de début')
+    }
+    const prix = data.offerPrice !== undefined ? String(data.offerPrice) : offre.price
+    const remise = String(data.discount ?? 0)
+    const problemeRemise = discountProblem(prix, remise)
+    if (problemeRemise) return this.regle(ctx, 'E_DISCOUNT_EXCEEDS_PRICE', problemeRemise)
+
+    const avant = this.resume(souscription)
+    const issue = await replaceSubscription(souscription.id, {
+      offerId: offre.id,
+      offerPrice: prix,
+      discount: remise,
+      currency: offre.currency,
+      startDate: debut,
+      endDate: fin,
+      notes: data.notes ?? null,
+      createdBy: toExecutionContext(ctx).actorId,
+    })
+    if (!issue) {
+      return ctx.response.conflict({
+        error: {
+          code: 'E_OFFER_NOT_CHANGEABLE',
+          message: 'La souscription a changé entre-temps : rechargez-la',
+          details: {},
+        },
+      })
+    }
+
+    const metadata = {
+      fromOfferId: issue.ancienne.offerId,
+      toOfferId: offre.id,
+      ...(data.reason ? { reason: data.reason } : {}),
+    }
+    await this.tracer(ctx, issue.ancienne, 'replaced', {
+      before: avant,
+      after: this.resume(issue.ancienne),
+      metadata: { ...metadata, replacedBy: issue.nouvelle.id },
+    })
+    await this.tracer(ctx, issue.nouvelle, 'offer_changed', {
+      after: this.resume(issue.nouvelle),
+      metadata: { ...metadata, replaces: issue.ancienne.id },
+    })
+
+    const j = await this.joindre([issue.nouvelle, issue.ancienne])
+    return ctx.response.created({
+      data: { ...this.exposer(issue.nouvelle, j), replaced: this.exposer(issue.ancienne, j) },
+    })
   }
 
   protected async supprimer(ctx: HttpContext, souscription: SubscriptionModel) {
@@ -290,6 +445,96 @@ export abstract class SubscriptionBase {
     return true
   }
 
+  // ---------------------------------------------------- cible et distributeur
+
+  /**
+   * Cible selon le type de l'organisation : une flotte pour un client final,
+   * le compte (sans flotte, une seule souscription vivante) pour un distributeur.
+   */
+  protected async cibleRefusee(
+    ctx: HttpContext,
+    profil: OrganizationProfile,
+    vehicleGroupId: string | undefined
+  ): Promise<boolean> {
+    if (subscriptionTargetOf(profil.kind) === 'account') {
+      if (vehicleGroupId) {
+        this.regle(
+          ctx,
+          'E_VEHICLE_GROUP_NOT_ALLOWED',
+          "La souscription d'un distributeur couvre son compte, pas une flotte"
+        )
+        return true
+      }
+      const existante = await liveAccountSubscription(profil.id)
+      if (!existante) return false
+      ctx.response.conflict({
+        error: {
+          code: 'E_ACCOUNT_SUBSCRIBED',
+          message: `Ce distributeur a déjà une souscription en cours (${existante.reference}) : changez son offre ou résiliez-la`,
+          details: { subscription: existante },
+        },
+      })
+      return true
+    }
+    if (!vehicleGroupId) {
+      this.regle(
+        ctx,
+        'E_VEHICLE_GROUP_REQUIRED',
+        'Choisissez la flotte couverte par la souscription'
+      )
+      return true
+    }
+    return this.groupeRefuse(ctx, vehicleGroupId, profil.id)
+  }
+
+  /**
+   * Le client final dépend de l'offre de son distributeur : l'offre choisie
+   * doit tenir dans l'offre ACTIVE du distributeur. Sans distributeur : rien.
+   */
+  protected async offreHorsDistributeur(
+    ctx: HttpContext,
+    profil: OrganizationProfile,
+    offre: OfferModel
+  ): Promise<boolean> {
+    if (!profil.distributorId) return false
+    const permises = await activeFeatureKeysOf(profil.distributorId)
+    if (permises.length === 0) {
+      ctx.response.unprocessableEntity({
+        error: {
+          code: 'E_DISTRIBUTOR_NO_ACTIVE_OFFER',
+          message:
+            "Le distributeur de ce client n'a pas de souscription active : aucune offre ne peut être souscrite",
+          details: { distributorId: profil.distributorId },
+        },
+      })
+      return true
+    }
+    const enTrop = keysOutsideOffer(await featureKeysOfOffer(offre.id), permises)
+    if (enTrop.length === 0) return false
+    ctx.response.unprocessableEntity({
+      error: {
+        code: 'E_OFFER_EXCEEDS_DISTRIBUTOR',
+        message: `L'offre ${offre.code} dépasse l'offre du distributeur : choisissez une offre incluse dans la sienne`,
+        details: { offerId: offre.id, outside: enTrop },
+      },
+    })
+    return true
+  }
+
+  /**
+   * Offres commercialisées qu'une organisation peut souscrire : toutes pour un
+   * client direct, celles contenues dans l'offre active de son distributeur sinon.
+   */
+  protected async offresPour(organizationId: string) {
+    const offres = await subscribableOffers()
+    const profil = await organizationProfile(organizationId)
+    if (!profil?.distributorId) return offres
+    const permises = await activeFeatureKeysOf(profil.distributorId)
+    if (permises.length === 0) return []
+    const parOffre = await keysByOffer(offres.map((o) => o.id))
+    return offres.filter((o) => keysOutsideOffer(parOffre.get(o.id) ?? [], permises).length === 0)
+  }
+
   // --------------------------------------------------------------- lecture
 
   protected offre(id: string) {
@@ -306,11 +551,13 @@ export abstract class SubscriptionBase {
       ...s.serialize(),
       organization: j.organizations.get(s.organizationId) ?? null,
       offer: offre,
-      vehicleGroup: j.groups.get(s.vehicleGroupId) ?? null,
+      /** `fleet` (flotte d'un client final) ou `account` (compte d'un distributeur). */
+      target: s.vehicleGroupId ? 'fleet' : 'account',
+      vehicleGroup: s.vehicleGroupId ? (j.groups.get(s.vehicleGroupId) ?? null) : null,
       /** Périodicité de facturation : celle de l'offre. */
       periodicity: offre?.periodicity ?? null,
       /** Information seulement : le tarif ne dépend pas des véhicules. */
-      vehiclesCount: j.vehicles.get(s.vehicleGroupId) ?? 0,
+      vehiclesCount: s.vehicleGroupId ? (j.vehicles.get(s.vehicleGroupId) ?? 0) : 0,
     }
   }
 

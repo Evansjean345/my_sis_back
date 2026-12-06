@@ -31,17 +31,24 @@ import { covers, missingPermissions, type AssignableRole } from '#domain/identit
 const ORG_SISBM = '11111111-1111-4111-8111-111111111111'
 const ORG_CLIENT = '22222222-2222-4222-8222-222222222222'
 const ORG_AUTRE = '33333333-3333-4333-8333-333333333333'
+const ORG_DISTRIBUTEUR = '44444444-4444-4444-8444-444444444444'
 
 const ROLES: AssignableRole[] = [
   { id: 'r-super', code: 'super_admin', organizationId: null, permissions: ['*'] },
   {
     id: 'r-admin',
-    code: 'admin',
+    code: 'end_client',
     organizationId: null,
     permissions: ['vehicle:*', 'device:*', 'user:*', 'command:*'],
   },
-  { id: 'r-operator', code: 'operator', organizationId: null, permissions: ['vehicle:read'] },
+  {
+    id: 'r-distributor',
+    code: 'distributor',
+    organizationId: null,
+    permissions: ['distributor:*', 'subscription:*'],
+  },
   { id: 'r-autre', code: 'chef', organizationId: ORG_AUTRE, permissions: ['vehicle:read'] },
+  { id: 'r-agent', code: 'agent', organizationId: ORG_CLIENT, permissions: ['vehicle:read'] },
 ]
 
 const SUPER_ADMIN = ['*']
@@ -58,6 +65,8 @@ function organisation(id: string, overrides: Partial<OrganizationRecord> = {}): 
     id,
     code: `org-${id.slice(0, 4)}`,
     name: 'Client',
+    kind: 'end_client',
+    distributorId: null,
     contactEmail: null,
     contactPhone: null,
     countryCode: 'CI',
@@ -176,7 +185,7 @@ const NOUVEAU_COMPTE = {
   email: 'Agent@Client.ci',
   password: 'MotDePasse2026!',
   fullName: 'Agent Client',
-  roleId: 'r-operator',
+  roleId: 'r-agent',
 }
 
 // ---------------------------------------------------------------- règles pures
@@ -334,7 +343,7 @@ test.group('Identité — créer une organisation et son administrateur', () => 
     assert.equal(r.value.organization.code, 'transports-kone')
     assert.notProperty(r.value.organization, 'currency')
     assert.equal(r.value.admin?.organizationId, r.value.organization.id)
-    assert.equal(r.value.admin?.role.code, 'admin')
+    assert.equal(r.value.admin?.role.code, 'end_client')
     assert.equal(r.value.admin?.email, 'direction@kone.ci')
     assert.deepEqual(
       m.evenements.map((e) => e.eventName),
@@ -381,5 +390,109 @@ test.group('Identité — créer une organisation et son administrateur', () => 
     assert.isFalse(r.ok)
     if (!r.ok) assert.equal(r.error.code, 'E_EMAIL_TAKEN')
     assert.equal(m.organisations.size, 0)
+  })
+})
+
+// ---------------------------------------------------------------- distributeurs (migration 040)
+
+test.group('Identité — distributeurs et clients finaux', () => {
+  const DISTRIBUTEUR = () =>
+    organisation(ORG_DISTRIBUTEUR, { code: 'distrib', kind: 'distributor', name: 'Distrib' })
+  const PROPRIETAIRE = { email: 'chef@client.ci', password: 'MotDePasse2026!', fullName: 'Chef' }
+  const DROITS_DISTRIBUTEUR = ['distributor:*', 'subscription:*']
+
+  test('un rôle système hors de son type est refusé (distributor chez un client final)', async ({
+    assert,
+  }) => {
+    const m = monde({ organisations: [organisation(ORG_CLIENT)] })
+    const r = await m.createUser.execute({
+      context: CONTEXTE,
+      actorPermissions: SUPER_ADMIN,
+      organizationId: ORG_CLIENT,
+      user: { ...NOUVEAU_COMPTE, roleId: 'r-distributor' },
+    })
+    assert.isFalse(r.ok)
+    if (!r.ok) assert.equal(r.error.code, 'E_ROLE_NOT_ALLOWED_FOR_KIND')
+  })
+
+  test('une organisation distributrice reçoit un premier compte `distributor`', async ({
+    assert,
+  }) => {
+    const m = monde()
+    const r = await m.createOrganization.execute({
+      context: CONTEXTE,
+      actorPermissions: SUPER_ADMIN,
+      organization: { code: 'distrib-ci', name: 'Distrib CI', kind: 'distributor' },
+      admin: PROPRIETAIRE,
+    })
+    assert.isTrue(r.ok)
+    if (!r.ok) return
+    assert.equal(r.value.organization.kind, 'distributor')
+    assert.equal(r.value.admin?.role.code, 'distributor')
+  })
+
+  test('un distributeur crée un client final rattaché, malgré la non-escalade', async ({
+    assert,
+  }) => {
+    const m = monde({ organisations: [DISTRIBUTEUR()] })
+    const r = await m.createOrganization.execute({
+      context: { ...CONTEXTE, organizationId: ORG_DISTRIBUTEUR },
+      actorPermissions: DROITS_DISTRIBUTEUR,
+      // `kind` et `distributorId` du corps sont ignorés : le contexte décide.
+      organization: {
+        code: 'client-a',
+        name: 'Client A',
+        kind: 'distributor',
+        distributorId: null,
+      },
+      admin: PROPRIETAIRE,
+      byDistributor: { distributorOrganizationId: ORG_DISTRIBUTEUR },
+    })
+    assert.isTrue(r.ok)
+    if (!r.ok) return
+    assert.equal(r.value.organization.kind, 'end_client')
+    assert.equal(r.value.organization.distributorId, ORG_DISTRIBUTEUR)
+    assert.equal(r.value.admin?.role.code, 'end_client')
+  })
+
+  test('sans le chemin distributeur, la non-escalade tient toujours', async ({ assert }) => {
+    const m = monde({ organisations: [DISTRIBUTEUR()] })
+    const r = await m.createOrganization.execute({
+      context: { ...CONTEXTE, organizationId: ORG_DISTRIBUTEUR },
+      actorPermissions: DROITS_DISTRIBUTEUR,
+      organization: { code: 'client-b', name: 'Client B' },
+      admin: PROPRIETAIRE,
+    })
+    assert.isFalse(r.ok)
+    if (!r.ok) assert.equal(r.error.code, 'E_ROLE_ESCALATION')
+  })
+
+  test("refuse un distributeur qui n'est pas une organisation distributrice", async ({
+    assert,
+  }) => {
+    const m = monde({ organisations: [organisation(ORG_CLIENT)] })
+    const r = await m.createOrganization.execute({
+      context: CONTEXTE,
+      actorPermissions: SUPER_ADMIN,
+      organization: { code: 'client-c', name: 'Client C', distributorId: ORG_CLIENT },
+    })
+    assert.isFalse(r.ok)
+    if (!r.ok) assert.equal(r.error.code, 'E_INVALID_DISTRIBUTOR')
+  })
+
+  test('un distributeur ne dépend pas lui-même d’un distributeur', async ({ assert }) => {
+    const m = monde({ organisations: [DISTRIBUTEUR()] })
+    const r = await m.createOrganization.execute({
+      context: CONTEXTE,
+      actorPermissions: SUPER_ADMIN,
+      organization: {
+        code: 'sous-distrib',
+        name: 'Sous-distributeur',
+        kind: 'distributor',
+        distributorId: ORG_DISTRIBUTEUR,
+      },
+    })
+    assert.isFalse(r.ok)
+    if (!r.ok) assert.equal(r.error.code, 'E_DISTRIBUTOR_NOT_ALLOWED')
   })
 })

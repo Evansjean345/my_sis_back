@@ -15,7 +15,7 @@ import type { EventSeverity } from '#domain/event/code_legacy/event/event_severi
  *   incident    « Gestion incident (création) »     → incident ouvert AUTOMATIQUEMENT
  *                (seuls ces événements peuvent créer un incident)
  *
- * Aucune validation d'un opérateur (la double validation est annulée).
+ * Aucune validation humaine : tout est automatique.
  *
  * Compléments techniques :
  *   severity          gravité de l'événement, de l'alerte et de l'incident

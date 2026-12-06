@@ -27,7 +27,24 @@ export default class extends BaseSeeder {
         name: 'SISBM',
         country_code: 'CI',
         timezone: 'Africa/Abidjan',
-        currency: 'XOF',
+        // Organisation de l'exploitant (comptes super_admin, seeder 02) : migration 040.
+        kind: 'platform',
+      })
+      .onConflict('id')
+      .ignore()
+
+    // Distributeur de démonstration (migration 040) : il souscrit une offre et
+    // crée les souscriptions de ses clients finaux.
+    const DISTRIBUTEUR = '55555555-5555-4555-8555-555555555555'
+    await db
+      .table('organizations')
+      .insert({
+        id: DISTRIBUTEUR,
+        code: 'distrib-demo',
+        name: 'Distributeur Démo',
+        country_code: 'CI',
+        timezone: 'Africa/Abidjan',
+        kind: 'distributor',
       })
       .onConflict('id')
       .ignore()
@@ -35,27 +52,22 @@ export default class extends BaseSeeder {
     const roles = await db.from('roles').whereNull('organization_id').select('id', 'code')
     const roleId = (code: string) => roles.find((r) => r.code === code)!.id
 
-    // Deux comptes DISTINCTS : le principe des quatre yeux impose que le
-    // valideur ne soit pas le demandeur. Un seul compte rendrait le
-    // scénario nominal intestable.
+    // Rôles de la migration 040 : `end_client` (ancien admin) et `distributor`
+    // (ancien operator). Plus de superviseur : la double validation n'existe plus.
     const users = [
       {
         id: '22222222-2222-4222-8222-222222222222',
+        organization: ORG,
         email: 'admin@sisbm.ci',
-        full_name: 'Administrateur SISBM',
-        role: 'admin',
-      },
-      {
-        id: '33333333-3333-4333-8333-333333333333',
-        email: 'superviseur@sisbm.ci',
-        full_name: 'Superviseur SISBM',
-        role: 'supervisor',
+        full_name: 'Client final de démonstration',
+        role: 'end_client',
       },
       {
         id: '44444444-4444-4444-8444-444444444444',
-        email: 'operateur@sisbm.ci',
-        full_name: 'Opérateur SISBM',
-        role: 'operator',
+        organization: DISTRIBUTEUR,
+        email: 'distributeur@sisbm.ci',
+        full_name: 'Distributeur de démonstration',
+        role: 'distributor',
       },
     ]
     for (const u of users) {
@@ -63,7 +75,7 @@ export default class extends BaseSeeder {
         .table('users')
         .insert({
           id: u.id,
-          organization_id: ORG,
+          organization_id: u.organization,
           role_id: roleId(u.role),
           email: u.email,
           password_hash: password,
@@ -75,13 +87,6 @@ export default class extends BaseSeeder {
         .onConflict('id')
         .ignore()
     }
-
-    // Le rôle admin doit pouvoir valider : on ajoute la permission explicite.
-    await db
-      .from('roles')
-      .where('code', 'supervisor')
-      .whereNull('organization_id')
-      .update({ permissions: db.raw("array_append(permissions, 'command:validate')") })
 
     const vehicles = [
       {
@@ -118,8 +123,7 @@ export default class extends BaseSeeder {
       { id: 'bbbbbbbb-0000-4000-8000-000000000003', imei: '868120200000003', model: 'FMB920' },
     ]
 
-    for (let i = 0; i < vehicles.length; i++) {
-      const v = vehicles[i]
+    for (const [i, v] of vehicles.entries()) {
       const d = devices[i]
 
       await db
@@ -221,7 +225,7 @@ export default class extends BaseSeeder {
       .onConflict()
       .ignore()
 
-    console.log('  → 1 organisation · 3 utilisateurs · 3 véhicules · 3 trackers · 1 geofence')
+    console.log('  → 2 organisations · 2 utilisateurs · 3 véhicules · 3 trackers · 1 geofence')
     console.log('  → mot de passe commun : Sisbm2026!')
   }
 }

@@ -157,7 +157,7 @@ export interface SubscriptionSummaries {
 
 /** Résumés joints à une page de souscriptions — une requête par table. */
 export async function subscriptionSummaries(
-  rows: { organizationId: string; offerId: string; vehicleGroupId: string }[]
+  rows: { organizationId: string; offerId: string; vehicleGroupId: string | null }[]
 ): Promise<SubscriptionSummaries> {
   const ids = (k: 'organizationId' | 'offerId' | 'vehicleGroupId') => [
     ...new Set(rows.map((r) => r[k]).filter((v): v is string => Boolean(v))),
@@ -195,7 +195,11 @@ export interface OrganizationSubscriptionRow {
   startDate: string
   endDate: string | null
   offer: { id: string; code: string; name: string }
-  vehicleGroup: { id: string; name: string }
+  /** `null` : souscription du compte d'un distributeur (migration 040). */
+  vehicleGroup: { id: string; name: string } | null
+  /** Souscription remplacée lors d'un changement d'offre. */
+  replacesSubscriptionId: string | null
+  endedReason: string | null
 }
 
 /** Souscriptions (non supprimées) d'une organisation, les plus récentes d'abord. */
@@ -211,12 +215,14 @@ export async function subscriptionsOfOrganization(
     offer_id: string
     offer_code: string
     offer_name: string
-    group_id: string
-    group_name: string
+    group_id: string | null
+    group_name: string | null
+    replaces_subscription_id: string | null
+    ended_reason: string | null
   }[] = await db
     .from('subscriptions as s')
     .join('offers as o', 'o.id', 's.offer_id')
-    .join('vehicle_groups as g', 'g.id', 's.vehicle_group_id')
+    .leftJoin('vehicle_groups as g', 'g.id', 's.vehicle_group_id')
     .where('s.organization_id', organizationId)
     .whereNull('s.deleted_at')
     .orderBy('s.created_at', 'desc')
@@ -230,7 +236,9 @@ export async function subscriptionsOfOrganization(
       'o.code as offer_code',
       'o.name as offer_name',
       'g.id as group_id',
-      'g.name as group_name'
+      'g.name as group_name',
+      's.replaces_subscription_id',
+      's.ended_reason'
     )
   return lignes.map((l) => ({
     id: l.id,
@@ -239,7 +247,9 @@ export async function subscriptionsOfOrganization(
     startDate: l.start_date,
     endDate: l.end_date,
     offer: { id: l.offer_id, code: l.offer_code, name: l.offer_name },
-    vehicleGroup: { id: l.group_id, name: l.group_name },
+    vehicleGroup: l.group_id ? { id: l.group_id, name: l.group_name ?? '' } : null,
+    replacesSubscriptionId: l.replaces_subscription_id,
+    endedReason: l.ended_reason,
   }))
 }
 
@@ -261,4 +271,124 @@ export async function subscribableOffers(): Promise<SubscribableOffer[]> {
     .where('status', 'active')
     .orderBy('name')
     .select('id', 'code', 'name', 'price', 'currency', 'periodicity', 'status')
+}
+
+// ---------------------------------------------------------------------------
+//  Distributeurs et clients finaux — migration 040
+// ---------------------------------------------------------------------------
+
+export interface OrganizationProfile {
+  id: string
+  code: string
+  name: string
+  kind: 'platform' | 'distributor' | 'end_client'
+  distributorId: string | null
+  isActive: boolean
+}
+
+/** Type et distributeur d'une organisation (non supprimée). */
+export async function organizationProfile(id: string): Promise<OrganizationProfile | null> {
+  const l = await db
+    .from('organizations')
+    .where('id', id)
+    .whereNull('deleted_at')
+    .select('id', 'code', 'name', 'kind', 'distributor_id', 'is_active')
+    .first()
+  return l
+    ? {
+        id: l.id,
+        code: l.code,
+        name: l.name,
+        kind: l.kind,
+        distributorId: l.distributor_id,
+        isActive: l.is_active,
+      }
+    : null
+}
+
+/** Souscription vivante (non résiliée) du COMPTE d'un distributeur, s'il y en a une. */
+export async function liveAccountSubscription(
+  organizationId: string,
+  exceptId?: string
+): Promise<{ id: string; reference: string; status: string } | null> {
+  const q = db
+    .from('subscriptions')
+    .where('organization_id', organizationId)
+    .whereNull('vehicle_group_id')
+    .whereNull('deleted_at')
+    .whereNot('status', 'terminated')
+    .select('id', 'reference', 'status')
+  if (exceptId) q.whereNot('id', exceptId)
+  return (await q.first()) ?? null
+}
+
+/** Offres des souscriptions ACTIVES d'une organisation (distributeur : celle de son compte). */
+export async function activeOfferIdsOf(organizationId: string): Promise<string[]> {
+  const lignes: { offer_id: string }[] = await db
+    .from('subscriptions')
+    .where('organization_id', organizationId)
+    .where('status', 'active')
+    .whereNull('deleted_at')
+    .distinct('offer_id')
+  return lignes.map((l) => l.offer_id)
+}
+
+/** Clés des sous-fonctionnalités couvertes par les souscriptions ACTIVES d'une organisation. */
+export async function activeFeatureKeysOf(organizationId: string): Promise<string[]> {
+  const lignes: { key: string }[] = await db
+    .from('subscriptions as s')
+    .join('offer_sub_features as l', 'l.offer_id', 's.offer_id')
+    .join('sub_features as f', 'f.id', 'l.sub_feature_id')
+    .where('s.organization_id', organizationId)
+    .where('s.status', 'active')
+    .whereNull('s.deleted_at')
+    .distinct('f.key')
+  return lignes.map((l) => l.key)
+}
+
+/** Clés des sous-fonctionnalités d'UNE offre. */
+export async function featureKeysOfOffer(offerId: string): Promise<string[]> {
+  const lignes: { key: string }[] = await db
+    .from('offer_sub_features as l')
+    .join('sub_features as f', 'f.id', 'l.sub_feature_id')
+    .where('l.offer_id', offerId)
+    .select('f.key')
+  return lignes.map((l) => l.key)
+}
+
+/** Identifiants des clients finaux (non supprimés) d'un distributeur. */
+export async function clientIdsOfDistributor(distributorId: string): Promise<string[]> {
+  const lignes: { id: string }[] = await db
+    .from('organizations')
+    .where('distributor_id', distributorId)
+    .whereNull('deleted_at')
+    .select('id')
+  return lignes.map((l) => l.id)
+}
+
+/** Nombre de souscriptions des clients d'un distributeur, par statut. */
+export async function subscriptionCountsByStatus(
+  organizationIds: string[]
+): Promise<Record<string, number>> {
+  if (organizationIds.length === 0) return {}
+  const lignes: { status: string; total: string | number }[] = await db
+    .from('subscriptions')
+    .whereIn('organization_id', organizationIds)
+    .whereNull('deleted_at')
+    .groupBy('status')
+    .select('status')
+    .count('* as total')
+  return Object.fromEntries(lignes.map((l) => [l.status, Number(l.total)]))
+}
+
+/** Flottes (non supprimées) d'une organisation. */
+export async function vehicleGroupsOf(
+  organizationId: string
+): Promise<{ id: string; name: string; color: string | null }[]> {
+  return db
+    .from('vehicle_groups')
+    .where('organization_id', organizationId)
+    .whereNull('deleted_at')
+    .orderBy('name')
+    .select('id', 'name', 'color')
 }

@@ -137,7 +137,7 @@ export default class AuthController {
         .first(),
       OrganizationModel.query()
         .where('id', user.organizationId)
-        .select('id', 'code', 'name', 'is_active')
+        .select('id', 'code', 'name', 'is_active', 'kind', 'distributor_id')
         .first(),
     ])
     const permissions = role?.permissions ?? []
@@ -157,6 +157,9 @@ export default class AuthController {
               code: organisation.code,
               name: organisation.name,
               isActive: organisation.isActive,
+              /** platform | distributor | end_client (migration 040). */
+              kind: organisation.kind,
+              distributorId: organisation.distributorId ?? null,
             }
           : null,
         role: role ? { id: role.id, code: role.code, name: role.name } : null,

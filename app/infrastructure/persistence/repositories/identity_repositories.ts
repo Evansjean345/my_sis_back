@@ -70,6 +70,8 @@ function toOrganizationRecord(row: OrganizationModel): OrganizationRecord {
     countryCode: row.countryCode,
     timezone: row.timezone,
     isActive: row.isActive,
+    kind: row.kind,
+    distributorId: row.distributorId ?? null,
     // À la création, Lucid garde la valeur JS fournie ; à la relecture, le
     // pilote pg rend déjà un objet. Le cas chaîne ne survient qu'en cas
     // de lecture brute — on le tolère sans planter.

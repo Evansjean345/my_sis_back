@@ -1,5 +1,6 @@
 import { DateTime } from 'luxon'
 import { BaseModel, column } from '@adonisjs/lucid/orm'
+import type { OrganizationKind } from '#domain/identity/code_legacy/roles'
 
 /**
  * Organisation cliente (locataire).
@@ -18,6 +19,10 @@ export default class OrganizationModel extends BaseModel {
   @column({ columnName: 'country_code' }) declare countryCode: string
   @column() declare timezone: string
   @column({ columnName: 'is_active' }) declare isActive: boolean
+  /** platform | distributor | end_client (migration 040). */
+  @column() declare kind: OrganizationKind
+  /** Distributeur d'un client final ; `null` = client direct de SISBM. */
+  @column({ columnName: 'distributor_id' }) declare distributorId: string | null
 
   //paramètres optionel à definir
   /** jsonb : le pilote pg le relit en objet ; on le sérialise à l'écriture. */

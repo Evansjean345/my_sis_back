@@ -2,8 +2,8 @@ import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import SubscriptionModel from '#infrastructure/persistence/models/subscription_model'
 import { LucidAuditLogger } from '#infrastructure/persistence/audit_logger'
-import { subscribableOffers } from '#infrastructure/persistence/subscription_reads'
 import {
+  changeOfferValidator,
   createClientSubscriptionValidator,
   listClientSubscriptionsValidator,
   subscriptionStatusValidator,
@@ -18,10 +18,13 @@ import { SubscriptionBase } from '#presentation/http/controllers/billing/subscri
  *  MES SOUSCRIPTIONS — routes `/api/v1/subscriptions/*` (client final)
  * =========================================================================
  *
- * L'administrateur d'une organisation (rôle `admin`, habilitation
- * `subscription:*`) est le client final : il souscrit lui-même une offre
- * commercialisée pour une de SES flottes, comme le fait SISBM depuis le
- * Super Admin. L'opérateur reste en retrait (aucune souscription propre).
+ * Le client final (rôle `end_client`, habilitation `subscription:*`) souscrit
+ * lui-même une offre commercialisée pour une de SES flottes, comme le fait
+ * SISBM depuis le Super Admin. S'il dépend d'un distributeur, seules les
+ * offres contenues dans celle du distributeur lui sont ouvertes.
+ *
+ * Le distributeur (rôle `distributor`) gère ici la souscription de SON compte
+ * (changement d'offre) ; celles de ses clients passent par `/distributor/*`.
  *
  * Toutes les lectures et écritures sont cloisonnées à l'organisation du
  * compte connecté. Règles communes : `subscription_base.ts`.
@@ -32,10 +35,13 @@ export default class ClientSubscriptionController extends SubscriptionBase {
     super(audit)
   }
 
-  /** GET /subscriptions/offers — offres que je peux souscrire (commercialisées). */
+  /**
+   * GET /subscriptions/offers — offres que je peux souscrire : commercialisées,
+   * et contenues dans l'offre de mon distributeur si j'en ai un.
+   */
   async offers(ctx: HttpContext) {
     await authorize(ctx, 'viewSubscriptions')
-    return ctx.response.ok({ data: await subscribableOffers() })
+    return ctx.response.ok({ data: await this.offresPour(this.organisation(ctx)) })
   }
 
   /** GET /subscriptions ?search=&vehicleGroupId=&offerId=&status=&page=&perPage= */
@@ -105,6 +111,15 @@ export default class ClientSubscriptionController extends SubscriptionBase {
     const souscription = await this.trouver(ctx)
     if (!souscription) return this.introuvable(ctx, 'Souscription')
     return this.changerStatut(ctx, souscription, status, reason)
+  }
+
+  /** POST /subscriptions/:id/change-offer — l'en-cours se termine, une nouvelle la remplace. */
+  async changeOffer(ctx: HttpContext) {
+    await authorize(ctx, 'manageSubscriptions')
+    const champs = await ctx.request.validateUsing(changeOfferValidator)
+    const souscription = await this.trouver(ctx)
+    if (!souscription) return this.introuvable(ctx, 'Souscription')
+    return this.changerOffre(ctx, souscription, champs, this.offreCommercialisee)
   }
 
   /** DELETE /subscriptions/:id */

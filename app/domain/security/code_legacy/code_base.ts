@@ -10,12 +10,11 @@
  *   import { COMMAND_TYPES, type CommandType } from '#domain/security/code_legacy/code_base'
  *
  * Alignées sur les contraintes CHECK `ck_device_commands_type`, `_status`
- * (migration 16 : fin de la double validation) et `_origin` (migration 17 :
- * origine `schedule`). `security/value_objects` les réexporte.
+ * (migration 16) et `_origin` (migration 17 : origine `schedule`).
+ * `security/value_objects` les réexporte.
  *
- * La double validation n'existe plus : une commande naît `approved` (demande
- * acceptée par le garde-fou de vitesse et le motif), puis elle est émise.
- * Plus de `pending_validation` ni de `rejected`.
+ * Une commande naît `approved` (demande acceptée par le garde-fou de vitesse
+ * et le motif), puis elle est émise : aucune étape de validation humaine.
  *
  * Fichier du DOMAINE : aucun import de framework, aucune notion de flespi.
  */

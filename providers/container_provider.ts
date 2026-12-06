@@ -89,6 +89,8 @@ import {
   SendAdminEmail,
 } from '#application/notification/use_cases/email_admin_use_cases'
 import { IncidentNotifications } from '#application/notification/handlers/incident_notifications'
+import { ProcessSubscriptionDeadlines } from '#application/billing/use_cases/process_subscription_deadlines'
+import { LucidSubscriptionDeadlineRepository } from '#infrastructure/persistence/repositories/subscription_deadline_repository'
 import { LucidEmailHistoryReader } from '#infrastructure/persistence/readers/email_history_reader'
 import { LucidNotificationContactReader } from '#infrastructure/persistence/readers/notification_contact_reader'
 import type { SmsGateway } from '#application/notification/ports'
@@ -504,6 +506,18 @@ export default class ContainerProvider {
       ListEmailHistory,
       () => new ListEmailHistory(new LucidEmailHistoryReader())
     )
+
+    // ---- échéances des souscriptions (migration 040) : rappels e-mail et fin automatique
+    this.app.container.singleton(ProcessSubscriptionDeadlines, async (resolver) => {
+      const c = sisbmConfig.subscriptions
+      return new ProcessSubscriptionDeadlines(
+        new LucidSubscriptionDeadlineRepository(),
+        await resolver.make(EmailSender),
+        new LucidAuditLogger(),
+        new SystemClock(),
+        { brand: mail.fromName, emails: Boolean(c.reminderEmails), timezone: c.timezone }
+      )
+    })
 
     // ---- répartiteur : le canal du message choisit l'expéditeur
     this.app.container.singleton(NotificationDispatcher, async (resolver) => {

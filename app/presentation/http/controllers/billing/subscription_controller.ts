@@ -4,6 +4,7 @@ import SubscriptionModel from '#infrastructure/persistence/models/subscription_m
 import { LucidAuditLogger } from '#infrastructure/persistence/audit_logger'
 import { organizationExists } from '#infrastructure/persistence/subscription_reads'
 import {
+  changeOfferValidator,
   createSubscriptionValidator,
   listSubscriptionsValidator,
   subscriptionStatusValidator,
@@ -17,8 +18,9 @@ import { SubscriptionBase } from '#presentation/http/controllers/billing/subscri
  *  SOUSCRIPTIONS — routes `/api/v1/admin/subscriptions/*` (plateforme)
  * =========================================================================
  *
- * L'exploitant (SISBM) souscrit pour une organisation et UNE de ses flottes
- * (`vehicleGroupId`) ; les comptes de l'organisation en reçoivent l'offre.
+ * L'exploitant (SISBM) souscrit pour un client final et UNE de ses flottes
+ * (`vehicleGroupId`), ou pour le compte d'un distributeur (sans flotte) ;
+ * les comptes de l'organisation en reçoivent l'offre.
  *
  * Seules les offres commercialisées se souscrivent (422 `E_OFFER_INACTIVE`).
  * Règles communes : `subscription_base.ts`.
@@ -98,6 +100,15 @@ export default class SubscriptionController extends SubscriptionBase {
     const souscription = await this.trouver(ctx.params.id)
     if (!souscription) return this.introuvable(ctx, 'Souscription')
     return this.changerStatut(ctx, souscription, status, reason)
+  }
+
+  /** POST /admin/subscriptions/:id/change-offer — l'en-cours se termine, une nouvelle la remplace. */
+  async changeOffer(ctx: HttpContext) {
+    await authorizePlatform(ctx)
+    const champs = await ctx.request.validateUsing(changeOfferValidator)
+    const souscription = await this.trouver(ctx.params.id)
+    if (!souscription) return this.introuvable(ctx, 'Souscription')
+    return this.changerOffre(ctx, souscription, champs, this.offreCommercialisee)
   }
 
   /** DELETE /admin/subscriptions/:id — suppression logique, refusée si active. */

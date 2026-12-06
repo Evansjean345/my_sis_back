@@ -1,0 +1,80 @@
+/**
+ * =========================================================================
+ *  RÔLES ET TYPES D'ORGANISATION — constantes du contexte Identité
+ * =========================================================================
+ *
+ * Trois rôles système (migration 040) :
+ *
+ *   super_admin  SISBM — contrôle total (joker `*`) ;
+ *   end_client   client final (remplace `admin`) ;
+ *   distributor  distributeur (remplace `operator`) : souscrit une offre et
+ *                crée les souscriptions de SES clients finaux.
+ *
+ * Trois types d'organisation, un rôle propriétaire par type.
+ */
+
+/*
+Joker du superAdmin : réservé à l'exploitant de la plateforme
+*/
+export const PLATFORM_WILDCARD = '*'
+
+/*
+codes des rôles système (roles.code, organization_id IS NULL)
+*/
+export const SYSTEM_ROLE_CODES = {
+  superAdmin: 'super_admin',
+  endClient: 'end_client',
+  distributor: 'distributor',
+} as const
+export type SystemRoleCode = (typeof SYSTEM_ROLE_CODES)[keyof typeof SYSTEM_ROLE_CODES]
+
+/*
+anciens codes supprimés par la migration 040 → code qui les remplace
+*/
+export const RETIRED_ROLE_CODES = {
+  admin: SYSTEM_ROLE_CODES.endClient,
+  operator: SYSTEM_ROLE_CODES.distributor,
+} as const
+
+/*
+types d'organisation (organizations.kind, CHECK de la migration 040)
+*/
+export const ORGANIZATION_KINDS = ['platform', 'distributor', 'end_client'] as const
+export type OrganizationKind = (typeof ORGANIZATION_KINDS)[number]
+
+/*
+types qu'une API peut créer : l'organisation plateforme existe déjà
+*/
+export const CREATABLE_ORGANIZATION_KINDS = ['distributor', 'end_client'] as const
+export type CreatableOrganizationKind = (typeof CREATABLE_ORGANIZATION_KINDS)[number]
+
+/*
+rôle attribué au premier compte d'une organisation, selon son type
+*/
+export const ORGANIZATION_OWNER_ROLES: Record<OrganizationKind, SystemRoleCode> = {
+  platform: SYSTEM_ROLE_CODES.superAdmin,
+  distributor: SYSTEM_ROLE_CODES.distributor,
+  end_client: SYSTEM_ROLE_CODES.endClient,
+}
+
+/*
+Joker de l'admin → rôle propriétaire d'un client final (type par défaut)
+*/
+export const ORGANIZATION_OWNER_ROLE = SYSTEM_ROLE_CODES.endClient
+
+/*
+rôles système utilisables dans chaque type d'organisation
+(les rôles PROPRES à une organisation restent toujours utilisables chez elle)
+*/
+export const SYSTEM_ROLES_BY_KIND: Record<OrganizationKind, readonly SystemRoleCode[]> = {
+  platform: [SYSTEM_ROLE_CODES.superAdmin],
+  distributor: [SYSTEM_ROLE_CODES.distributor],
+  end_client: [SYSTEM_ROLE_CODES.endClient],
+}
+
+/*
+rôles qu'un distributeur peut attribuer dans les organisations de ses clients
+*/
+export const DISTRIBUTOR_PROVISIONABLE_ROLES: readonly SystemRoleCode[] = [
+  SYSTEM_ROLE_CODES.endClient,
+]

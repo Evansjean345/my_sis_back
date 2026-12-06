@@ -152,3 +152,47 @@ export class UserAccountNotFoundError extends DomainError {
     super('Utilisateur introuvable', { userId })
   }
 }
+
+/*
+<-------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+Distributeurs et clients finaux (migration 040) --- GESTION des erreurs
+<-------------------------------------------------------------------------------------------------------------------------------------------------------------------------->
+*/
+
+/** Rôle système hors de son type d'organisation (ex. `distributor` chez un client final). */
+export class RoleNotAllowedForKindError extends DomainError {
+  readonly code = 'E_ROLE_NOT_ALLOWED_FOR_KIND'
+  readonly httpStatus = 422
+
+  constructor(roleCode: string, kind: string) {
+    super(
+      `Le rôle « ${roleCode} » n'est pas utilisable dans une organisation de type « ${kind} »`,
+      {
+        roleCode,
+        kind,
+      }
+    )
+  }
+}
+
+/** Distributeur inconnu, supprimé, ou organisation qui n'est pas distributrice. */
+export class InvalidDistributorError extends DomainError {
+  readonly code = 'E_INVALID_DISTRIBUTOR'
+  readonly httpStatus = 422
+
+  constructor(distributorId: string) {
+    super("Ce distributeur n'existe pas ou n'est pas une organisation distributrice", {
+      distributorId,
+    })
+  }
+}
+
+/** Seul un client final peut être rattaché à un distributeur. */
+export class DistributorNotAllowedError extends DomainError {
+  readonly code = 'E_DISTRIBUTOR_NOT_ALLOWED'
+  readonly httpStatus = 422
+
+  constructor(kind: string) {
+    super(`Une organisation de type « ${kind} » ne peut pas dépendre d'un distributeur`, { kind })
+  }
+}

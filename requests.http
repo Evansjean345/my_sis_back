@@ -522,7 +522,7 @@ Content-Type: application/json
 ###
 @commandId = {{immobilization.response.body.data.commandId}}
 
-### La demande ci-dessus émet déjà la coupure (S20 1,1) : plus de double validation.
+### La demande ci-dessus émet déjà la coupure (S20 1,1) : aucune validation à attendre.
 ### RELANCE uniquement si l'émission n'a pas pu démarrer (commande restée `approved`).
 ### 2e contrôle de vitesse avant émission. Exige IMMOBILIZATION_ENABLED=true.
 POST {{api}}/security/immobilizations/{{commandId}}/dispatch
@@ -568,7 +568,9 @@ Content-Type: application/json
 ###
 @superToken = {{loginSuper.response.body.data.token}}
 
-### créer une organisation ET son premier administrateur (une transaction)
+### créer une organisation ET son premier compte (une transaction)
+### kind : end_client (défaut, premier compte `end_client`) | distributor (premier compte
+### `distributor`) ; distributorId : distributeur d'un client final (facultatif)
 # @name createOrg
 POST {{api}}/organizations
 Authorization: Bearer {{superToken}}
@@ -963,7 +965,9 @@ DELETE {{api}}/admin/offers/{{createOffer.response.body.data.id}}
 Authorization: Bearer {{superToken}}
 
 ### ═════════════════════════════ SOUSCRIPTIONS (super administrateur)
-### Organisation × offre × UN groupe de véhicules de l'organisation.
+### Client final × offre × UN groupe de véhicules — ou compte d'un DISTRIBUTEUR
+### (sans vehicleGroupId, une seule souscription vivante, migration 040).
+### Client rattaché à un distributeur : offre contenue dans celle du distributeur.
 ### Tarif forfaitaire (migration 028) : offerPrice (prix de l'offre figé),
 ### discount (remise en montant), totalPrice = offerPrice − discount (calculé
 ### par la base). Statuts : draft → active ⇄ suspended → terminated.
@@ -971,6 +975,10 @@ Authorization: Bearer {{superToken}}
 ###           409 E_SUBSCRIPTION_ACTIVE (suppression) · 422 E_VEHICLE_GROUP_MISMATCH
 ###           422 E_OFFER_INACTIVE · 422 E_DISCOUNT_EXCEEDS_PRICE · 422 E_INVALID_STATUS_TRANSITION
 ###           422 E_SUBSCRIPTION_TERMINATED
+### Migration 040 : 409 E_ACCOUNT_SUBSCRIBED · 409 E_OFFER_CHANGE_REQUIRED (PATCH offerId
+###           hors brouillon) · 409 E_OFFER_NOT_CHANGEABLE · 422 E_SAME_OFFER
+###           422 E_VEHICLE_GROUP_REQUIRED · 422 E_VEHICLE_GROUP_NOT_ALLOWED
+###           422 E_OFFER_EXCEEDS_DISTRIBUTOR · 422 E_DISTRIBUTOR_NO_ACTIVE_OFFER
 
 ### liste : search (référence, client), organizationId, offerId, vehicleGroupId, status
 GET {{api}}/admin/subscriptions?status=active&page=1&perPage=25
@@ -998,7 +1006,7 @@ Content-Type: application/json
 GET {{api}}/admin/subscriptions/{{subscriptionId}}
 Authorization: Bearer {{superToken}}
 
-### modifier — changer d'offre sans offerPrice reprend le prix de la nouvelle offre
+### modifier — l'offre ne change ainsi que sur un BROUILLON (sinon : change-offer)
 PATCH {{api}}/admin/subscriptions/{{subscriptionId}}
 Authorization: Bearer {{superToken}}
 Content-Type: application/json
@@ -1012,6 +1020,22 @@ Content-Type: application/json
 
 { "status": "suspended", "reason": "Impayé" }
 
+### changer d'offre (Standard → Gold) : l'en-cours se termine aujourd'hui
+### (ended_reason = replaced), une nouvelle souscription active la remplace.
+### endDate absente : une période de la nouvelle offre. Réponse : la nouvelle + `replaced`.
+POST {{api}}/admin/subscriptions/{{subscriptionId}}/change-offer
+Authorization: Bearer {{superToken}}
+Content-Type: application/json
+
+{ "offerId": "{{offerId}}", "reason": "Montée en gamme" }
+
+### souscription du COMPTE d'un distributeur (sans vehicleGroupId)
+POST {{api}}/admin/subscriptions
+Authorization: Bearer {{superToken}}
+Content-Type: application/json
+
+{ "organizationId": "{{distributorOrgId}}", "offerId": "{{offerId}}", "status": "active", "endDate": "2027-01-31" }
+
 ### supprimer (logique) — 409 si active
 DELETE {{api}}/admin/subscriptions/{{subscriptionId}}
 Authorization: Bearer {{superToken}}
@@ -1022,9 +1046,10 @@ Authorization: Bearer {{superToken}}
 GET {{api}}/subscriptions/access
 Authorization: Bearer {{token}}
 
-### ═════════════════════════════ MES SOUSCRIPTIONS (admin de l'organisation = client final)
-### Habilitations subscription:read / subscription:write (rôle admin).
+### ═════════════════════════════ MES SOUSCRIPTIONS (client final, ou compte du distributeur)
+### Habilitations subscription:read / subscription:write (rôles end_client et distributor).
 ### Une de MES flottes × une offre commercialisée. Mêmes règles de prix, remise et statuts.
+### Client d'un distributeur : seules les offres contenues dans la sienne.
 
 ### offres que je peux souscrire
 GET {{api}}/subscriptions/offers
@@ -1058,6 +1083,13 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "status": "suspended" }
+
+### changer d'offre : l'en-cours se termine, une nouvelle la remplace
+POST {{api}}/subscriptions/{{clientSubscriptionId}}/change-offer
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "offerId": "{{offerId}}" }
 
 ### supprimer (logique) — 409 si active
 DELETE {{api}}/subscriptions/{{clientSubscriptionId}}
@@ -1316,3 +1348,123 @@ Content-Type: application/json
 ### incident.resolved | incident.closed | alert.critical | identity.*), recherche, période
 GET {{api}}/admin/emails?status=sent&templateCode=incident.opened&from=2026-12-01&to=2026-12-03
 Authorization: Bearer {{superToken}}
+
+### ═════════════════════════════ DISTRIBUTEUR (migration 040)
+### Rôle `distributor` dans une organisation `distributor` : il souscrit une offre
+### (souscription de son COMPTE, créée par SISBM ou par lui via /subscriptions) et
+### vend aux clients finaux qu'il rattache des offres CONTENUES dans la sienne.
+### Ses clients ne voient que leurs pages ∩ celles de son offre active.
+### Erreurs : 403 E_NOT_A_DISTRIBUTOR · 404 (client d'un autre distributeur)
+###           422 E_OFFER_EXCEEDS_DISTRIBUTOR · 422 E_DISTRIBUTOR_NO_ACTIVE_OFFER
+
+### créer un distributeur et son premier compte (super administrateur)
+# @name createDistributor
+POST {{api}}/organizations
+Authorization: Bearer {{superToken}}
+Content-Type: application/json
+
+{
+  "code": "distrib-ci",
+  "name": "Distrib CI",
+  "kind": "distributor",
+  "contactEmail": "contact@distrib.ci",
+  "admin": { "email": "chef@distrib.ci", "password": "MotDePasse2026!", "fullName": "Chef Distrib" }
+}
+
+###
+@distributorOrgId = {{createDistributor.response.body.data.organization.id}}
+
+### rattacher (uuid) ou détacher (null) un client final existant
+PATCH {{api}}/organizations/{{orgId}}
+Authorization: Bearer {{superToken}}
+Content-Type: application/json
+
+{ "distributorId": "{{distributorOrgId}}" }
+
+### connexion du distributeur
+# @name loginDistributor
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "chef@distrib.ci", "password": "MotDePasse2026!" }
+
+###
+@distributorToken = {{loginDistributor.response.body.data.token}}
+
+### tableau de bord : mon offre (souscription du compte), mes pages, mes clients
+GET {{api}}/distributor/overview
+Authorization: Bearer {{distributorToken}}
+
+### offres que je peux vendre (contenues dans la mienne)
+GET {{api}}/distributor/offers
+Authorization: Bearer {{distributorToken}}
+
+### créer un client final rattaché + son premier compte `end_client`
+# @name createDistributorClient
+POST {{api}}/distributor/clients
+Authorization: Bearer {{distributorToken}}
+Content-Type: application/json
+
+{
+  "code": "client-abj",
+  "name": "Client Abidjan",
+  "contactEmail": "contact@client-abj.ci",
+  "admin": { "email": "direction@client-abj.ci", "password": "MotDePasse2026!", "fullName": "Direction Client" }
+}
+
+###
+@distributorClientId = {{createDistributorClient.response.body.data.organization.id}}
+
+### mes clients : search, page, perPage
+GET {{api}}/distributor/clients?page=1&perPage=25
+Authorization: Bearer {{distributorToken}}
+
+### un client : ses flottes (vehicleGroups) et ses souscriptions
+GET {{api}}/distributor/clients/{{distributorClientId}}
+Authorization: Bearer {{distributorToken}}
+
+### souscrire pour une flotte d'un de mes clients
+# @name createDistributorSubscription
+POST {{api}}/distributor/subscriptions
+Authorization: Bearer {{distributorToken}}
+Content-Type: application/json
+
+{
+  "organizationId": "{{distributorClientId}}",
+  "vehicleGroupId": "<flotte du client>",
+  "offerId": "{{offerId}}",
+  "status": "active",
+  "endDate": "2027-01-31"
+}
+
+###
+@distributorSubscriptionId = {{createDistributorSubscription.response.body.data.id}}
+
+### souscriptions de mes clients : search, organizationId, offerId, status
+GET {{api}}/distributor/subscriptions?status=active
+Authorization: Bearer {{distributorToken}}
+
+### changer l'offre d'un client
+POST {{api}}/distributor/subscriptions/{{distributorSubscriptionId}}/change-offer
+Authorization: Bearer {{distributorToken}}
+Content-Type: application/json
+
+{ "offerId": "{{offerId}}" }
+
+### suspendre / réactiver / résilier — PATCH et DELETE comme ailleurs
+POST {{api}}/distributor/subscriptions/{{distributorSubscriptionId}}/status
+Authorization: Bearer {{distributorToken}}
+Content-Type: application/json
+
+{ "status": "suspended", "reason": "Impayé" }
+
+### ═════════════════════════════ ÉCHÉANCES DES SOUSCRIPTIONS (commande, pas de route)
+### node ace sisbm:subscriptions:deadlines            → un passage (cron quotidien)
+### node ace sisbm:subscriptions:deadlines --watch    → service, un passage par heure
+### node ace sisbm:subscriptions:deadlines --dry-run  → simulation
+### Rappels J-30 / J-7 / J-1, fin automatique (ended_reason = expired) + avis de fin,
+### au client final ET à son distributeur. Historique : modèles
+### billing.subscription_reminder et billing.subscription_ended :
+GET {{api}}/admin/emails?templateCode=billing.subscription_reminder
+Authorization: Bearer {{superToken}}
+

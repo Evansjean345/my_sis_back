@@ -194,7 +194,6 @@ par ses méthodes : aucun chemin ne contourne les invariants.
 | --------------------------------------------------------- | ---------------------------------------- |
 | CM-07 — aucune coupure au-dessus du seuil de vitesse      | agrégat **et** `CHECK` SQL               |
 | CM-08 — motif obligatoire et substantiel                  | objet-valeur `Reason` **et** `CHECK` SQL |
-| Séparation des rôles — le valideur n'est pas le demandeur | agrégat **et** `CHECK` SQL               |
 | CM-09 — une seule commande en vol par tracker             | cas d'usage **et** index unique partiel  |
 | Machine à états                                           | table `ALLOWED_TRANSITIONS`, déclarative |
 | Expiration (TTL 15 min)                                   | agrégat                                  |

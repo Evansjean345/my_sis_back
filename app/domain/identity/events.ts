@@ -12,7 +12,7 @@ import { BaseDomainEvent } from '#domain/kernel'
  */
 //1 - organisation  crée (entreprise crée)
 export class OrganizationCreated extends BaseDomainEvent {
-  constructor(organizationId: string, payload: { code: string; name: string }) {
+  constructor(organizationId: string, payload: { code: string; name: string; kind?: string }) {
     super('identity.organization.created', organizationId, payload)
   }
 }

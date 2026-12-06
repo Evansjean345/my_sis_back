@@ -149,6 +149,7 @@ export type ScannedRoutes = {
     'client_subscription.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'client_subscription.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'client_subscription.change_status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'client_subscription.change_offer': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'client_subscription.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'geofence.index': { paramsTuple?: []; params?: {} }
     'geofence.store': { paramsTuple?: []; params?: {} }
@@ -166,6 +167,18 @@ export type ScannedRoutes = {
     'rule.store': { paramsTuple?: []; params?: {} }
     'rule.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'rule.toggle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'distributor.overview': { paramsTuple?: []; params?: {} }
+    'distributor.offers': { paramsTuple?: []; params?: {} }
+    'distributor.clients': { paramsTuple?: []; params?: {} }
+    'distributor.store_client': { paramsTuple?: []; params?: {} }
+    'distributor.client': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'distributor.subscriptions': { paramsTuple?: []; params?: {} }
+    'distributor.store_subscription': { paramsTuple?: []; params?: {} }
+    'distributor.subscription': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'distributor.update_subscription': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'distributor.change_subscription_status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'distributor.change_subscription_offer': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'distributor.destroy_subscription': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.device_group.index_all': { paramsTuple?: []; params?: {} }
     'admin.device_group.store_all': { paramsTuple?: []; params?: {} }
     'admin.device_group.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -284,6 +297,7 @@ export type ScannedRoutes = {
     'admin.subscription.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.subscription.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.subscription.change_status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.subscription.change_offer': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.subscription.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.geofence.index_all': { paramsTuple?: []; params?: {} }
     'admin.geofence.store_all': { paramsTuple?: []; params?: {} }
@@ -314,6 +328,9 @@ export type ScannedRoutes = {
     'admin.event.alerts': { paramsTuple?: []; params?: {} }
     'admin.event.show_alert': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.event.alert_status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.email.index': { paramsTuple?: []; params?: {} }
+    'admin.email.senders': { paramsTuple?: []; params?: {} }
+    'admin.email.send': { paramsTuple?: []; params?: {} }
     'flespi_channel.health': { paramsTuple?: []; params?: {} }
     'flespi_channel.protocols': { paramsTuple?: []; params?: {} }
     'flespi_channel.device_types': { paramsTuple: [ParamValue]; params: {'protocol': ParamValue} }
@@ -397,6 +414,12 @@ export type ScannedRoutes = {
     'site.index': { paramsTuple?: []; params?: {} }
     'speed_policy.index': { paramsTuple?: []; params?: {} }
     'rule.index': { paramsTuple?: []; params?: {} }
+    'distributor.overview': { paramsTuple?: []; params?: {} }
+    'distributor.offers': { paramsTuple?: []; params?: {} }
+    'distributor.clients': { paramsTuple?: []; params?: {} }
+    'distributor.client': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'distributor.subscriptions': { paramsTuple?: []; params?: {} }
+    'distributor.subscription': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.device_group.index_all': { paramsTuple?: []; params?: {} }
     'admin.device_group.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.device_group.members': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -466,6 +489,8 @@ export type ScannedRoutes = {
     'admin.event.index': { paramsTuple?: []; params?: {} }
     'admin.event.alerts': { paramsTuple?: []; params?: {} }
     'admin.event.show_alert': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.email.index': { paramsTuple?: []; params?: {} }
+    'admin.email.senders': { paramsTuple?: []; params?: {} }
     'flespi_channel.health': { paramsTuple?: []; params?: {} }
     'flespi_channel.protocols': { paramsTuple?: []; params?: {} }
     'flespi_channel.device_types': { paramsTuple: [ParamValue]; params: {'protocol': ParamValue} }
@@ -545,6 +570,12 @@ export type ScannedRoutes = {
     'site.index': { paramsTuple?: []; params?: {} }
     'speed_policy.index': { paramsTuple?: []; params?: {} }
     'rule.index': { paramsTuple?: []; params?: {} }
+    'distributor.overview': { paramsTuple?: []; params?: {} }
+    'distributor.offers': { paramsTuple?: []; params?: {} }
+    'distributor.clients': { paramsTuple?: []; params?: {} }
+    'distributor.client': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'distributor.subscriptions': { paramsTuple?: []; params?: {} }
+    'distributor.subscription': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.device_group.index_all': { paramsTuple?: []; params?: {} }
     'admin.device_group.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.device_group.members': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -614,6 +645,8 @@ export type ScannedRoutes = {
     'admin.event.index': { paramsTuple?: []; params?: {} }
     'admin.event.alerts': { paramsTuple?: []; params?: {} }
     'admin.event.show_alert': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.email.index': { paramsTuple?: []; params?: {} }
+    'admin.email.senders': { paramsTuple?: []; params?: {} }
     'flespi_channel.health': { paramsTuple?: []; params?: {} }
     'flespi_channel.protocols': { paramsTuple?: []; params?: {} }
     'flespi_channel.device_types': { paramsTuple: [ParamValue]; params: {'protocol': ParamValue} }
@@ -680,6 +713,7 @@ export type ScannedRoutes = {
     'driver_group.assign': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'client_subscription.store': { paramsTuple?: []; params?: {} }
     'client_subscription.change_status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'client_subscription.change_offer': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'geofence.store': { paramsTuple?: []; params?: {} }
     'geofence.toggle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'site.store': { paramsTuple?: []; params?: {} }
@@ -688,6 +722,10 @@ export type ScannedRoutes = {
     'speed_policy.toggle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'rule.store': { paramsTuple?: []; params?: {} }
     'rule.toggle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'distributor.store_client': { paramsTuple?: []; params?: {} }
+    'distributor.store_subscription': { paramsTuple?: []; params?: {} }
+    'distributor.change_subscription_status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'distributor.change_subscription_offer': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.device_group.store_all': { paramsTuple?: []; params?: {} }
     'admin.device_group.assign': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.command.sync_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -717,6 +755,7 @@ export type ScannedRoutes = {
     'admin.offer.store': { paramsTuple?: []; params?: {} }
     'admin.subscription.store': { paramsTuple?: []; params?: {} }
     'admin.subscription.change_status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.subscription.change_offer': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.geofence.store_all': { paramsTuple?: []; params?: {} }
     'admin.geofence.toggle_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.site.store_all': { paramsTuple?: []; params?: {} }
@@ -728,6 +767,7 @@ export type ScannedRoutes = {
     'admin.incident.store_all': { paramsTuple?: []; params?: {} }
     'admin.incident.declare_all': { paramsTuple?: []; params?: {} }
     'admin.incident.note_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.email.send': { paramsTuple?: []; params?: {} }
     'flespi_channel.store': { paramsTuple?: []; params?: {} }
     'twilio_webhook.sms_status': { paramsTuple?: []; params?: {} }
   }
@@ -749,6 +789,7 @@ export type ScannedRoutes = {
     'driver_group.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'driver_group.unassign': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'memberId': ParamValue} }
     'client_subscription.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'distributor.destroy_subscription': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.device_group.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.device_group.unassign': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'memberId': ParamValue} }
     'admin.command.cancel_all': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'commandId': ParamValue} }
@@ -785,6 +826,7 @@ export type ScannedRoutes = {
     'site.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'speed_policy.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'rule.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'distributor.update_subscription': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.device_group.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.vehicle_group.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.vehicle.update_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

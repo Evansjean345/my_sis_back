@@ -17,6 +17,15 @@
  *
  * Aucune dépendance : ces règles se testent en quelques microsecondes.
  */
+import {
+  DISTRIBUTOR_PROVISIONABLE_ROLES,
+  ORGANIZATION_OWNER_ROLES,
+  PLATFORM_WILDCARD,
+  SYSTEM_ROLES_BY_KIND,
+  type OrganizationKind,
+  type SystemRoleCode,
+} from '#domain/identity/code_legacy/roles'
+
 //1 - interface ou contrat
 
 /*
@@ -39,13 +48,13 @@ export interface AssignableRole {
 /*
 Joker du superAdmin
 */
-export const PLATFORM_WILDCARD = '*'
-
 /** Code du rôle attribué au premier compte d'une organisation nouvellement créée. */
 /*
 Joker de l'admin
 */
-export const ORGANIZATION_OWNER_ROLE = 'admin'
+// Constantes déplacées dans code_legacy/roles.ts (rôle propriétaire : `end_client`
+// depuis la migration 040) ; ré-exportées ici pour les imports existants.
+export { ORGANIZATION_OWNER_ROLE, PLATFORM_WILDCARD } from '#domain/identity/code_legacy/roles'
 
 /**
  * Vrai si `granted` couvre l'habilitation `required`.
@@ -95,4 +104,42 @@ Fonction de gestion au niveau de toute la platforme
 */
 export function isPlatformOperator(actorPermissions: readonly string[]): boolean {
   return actorPermissions.includes(PLATFORM_WILDCARD)
+}
+
+//7 - Rôle propriétaire selon le type d'organisation
+/** Rôle système du premier compte d'une organisation de ce type. */
+export function ownerRoleOf(kind: OrganizationKind): SystemRoleCode {
+  return ORGANIZATION_OWNER_ROLES[kind]
+}
+
+//8 - Rôle compatible avec le type d'organisation
+/**
+ * Un rôle SYSTÈME n'a de sens que dans son type d'organisation : pas de
+ * distributeur chez un client final, pas de super_admin hors plateforme.
+ * Un rôle propre à l'organisation reste toujours utilisable chez elle
+ * (le cloisonnement ① s'en charge).
+ */
+export function isRoleAllowedForKind(role: AssignableRole, kind: OrganizationKind): boolean {
+  if (role.organizationId !== null) return true
+  return (SYSTEM_ROLES_BY_KIND[kind] as readonly string[]).includes(role.code)
+}
+
+//9 - Ce qu'un distributeur peut attribuer chez ses clients
+/**
+ * Un distributeur ne détient pas les habilitations d'un client final : la
+ * non-escalade lui interdirait d'en créer le premier compte. Exception
+ * BORNÉE : chez un client qu'il distribue, il peut attribuer les rôles de
+ * `DISTRIBUTOR_PROVISIONABLE_ROLES`, et rien d'autre.
+ */
+export function canDistributorProvision(role: AssignableRole): boolean {
+  return (
+    role.organizationId === null &&
+    (DISTRIBUTOR_PROVISIONABLE_ROLES as readonly string[]).includes(role.code)
+  )
+}
+
+//10 - Rattachement à un distributeur
+/** Seul un client final peut dépendre d'un distributeur, et pas de lui-même. */
+export function canHaveDistributor(kind: OrganizationKind): boolean {
+  return kind === 'end_client'
 }

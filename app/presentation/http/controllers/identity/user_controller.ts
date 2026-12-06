@@ -1,10 +1,11 @@
+import OrganizationModel from '#infrastructure/persistence/models/organization_model'
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import { DateTime } from 'luxon'
 import hash from '@adonisjs/core/services/hash'
 import UserModel from '#infrastructure/persistence/models/user_model'
 import RoleModel from '#infrastructure/persistence/models/role_model'
-import { missingPermissions } from '#domain/identity/role_policy'
+import { isRoleAllowedForKind, missingPermissions } from '#domain/identity/role_policy'
 import { CreateOrganizationUser } from '#application/identity/use_cases/create_organization_user'
 import { RoleAssignment } from '#application/identity/services/role_assignment'
 import { SuspendUserAccount } from '#application/identity/use_cases/suspend_user_account'
@@ -400,10 +401,13 @@ export default class UserController {
     // Sans ce contrôle, `PATCH { roleId }` était une porte d'escalade.
     // En admin aussi : le rôle doit exister dans l'organisation DE L'UTILISATEUR.
     if (payload.roleId && payload.roleId !== utilisateur.roleId) {
+      // Le type de l'organisation borne les rôles système (migration 040).
+      const organisation = await OrganizationModel.find(utilisateur.organizationId)
       const controle = await this.roleAssignment.check({
         roleId: payload.roleId,
         targetOrganizationId: utilisateur.organizationId,
         actorPermissions: await permissionsOf(ctx),
+        targetOrganizationKind: organisation?.kind,
       })
       if (!controle.ok) {
         return ctx.response
@@ -527,26 +531,34 @@ export default class UserController {
     await authorize(ctx, 'manageUsers')
     const org = toExecutionContext(ctx).organizationId
     const granted = await permissionsOf(ctx)
-    const lignes = await RoleModel.query()
-      .where((q) => q.where('organization_id', org).orWhereNull('organization_id'))
-      .orderBy('code')
+    const [lignes, organisation] = await Promise.all([
+      RoleModel.query()
+        .where((q) => q.where('organization_id', org).orWhereNull('organization_id'))
+        .orderBy('code'),
+      OrganizationModel.find(org),
+    ])
 
     return ctx.response.ok({
-      data: lignes.map((r) => ({
-        id: r.id,
-        code: r.code,
-        name: r.name,
-        description: r.description,
-        permissions: r.permissions,
-        is_system: r.isSystem,
-        assignable:
-          missingPermissions(granted, {
-            id: r.id,
-            code: r.code,
-            organizationId: r.organizationId,
-            permissions: r.permissions ?? [],
-          }).length === 0,
-      })),
+      data: lignes.map((r) => {
+        const role = {
+          id: r.id,
+          code: r.code,
+          organizationId: r.organizationId,
+          permissions: r.permissions ?? [],
+        }
+        return {
+          id: r.id,
+          code: r.code,
+          name: r.name,
+          description: r.description,
+          permissions: r.permissions,
+          is_system: r.isSystem,
+          // Non-escalade ET type d'organisation (migration 040), comme à l'écriture.
+          assignable:
+            missingPermissions(granted, role).length === 0 &&
+            (!organisation || isRoleAllowedForKind(role, organisation.kind)),
+        }
+      }),
     })
   }
 

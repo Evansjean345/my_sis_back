@@ -93,6 +93,7 @@ export class CreateOrganizationUser implements UseCase<
       roleId: input.user.roleId,
       targetOrganizationId: organization.id,
       actorPermissions: input.actorPermissions,
+      targetOrganizationKind: organization.kind,
     })
     if (!role.ok) return role
 

@@ -1857,7 +1857,7 @@ export class OfferSchema extends BaseModel {
 }
 
 export class OrganizationSchema extends BaseModel {
-  static $columns = ['code', 'contactEmail', 'contactPhone', 'countryCode', 'createdAt', 'deletedAt', 'id', 'isActive', 'name', 'settings', 'timezone', 'updatedAt'] as const
+  static $columns = ['code', 'contactEmail', 'contactPhone', 'countryCode', 'createdAt', 'deletedAt', 'distributorId', 'id', 'isActive', 'kind', 'name', 'settings', 'timezone', 'updatedAt'] as const
   $columns = OrganizationSchema.$columns
   @column()
   declare code: string
@@ -1871,10 +1871,14 @@ export class OrganizationSchema extends BaseModel {
   declare createdAt: DateTime
   @column.dateTime()
   declare deletedAt: DateTime | null
+  @column()
+  declare distributorId: string | null
   @column({ isPrimary: true })
   declare id: string
   @column()
   declare isActive: boolean
+  @column()
+  declare kind: string
   @column()
   declare name: string
   @column()
@@ -3218,7 +3222,7 @@ export class SubFeatureSchema extends BaseModel {
 }
 
 export class SubscriptionSchema extends BaseModel {
-  static $columns = ['createdAt', 'createdBy', 'currency', 'deletedAt', 'discount', 'endDate', 'id', 'notes', 'offerId', 'offerPrice', 'organizationId', 'reference', 'startDate', 'status', 'totalPrice', 'updatedAt', 'vehicleGroupId'] as const
+  static $columns = ['createdAt', 'createdBy', 'currency', 'deletedAt', 'discount', 'endDate', 'endedReason', 'id', 'notes', 'offerId', 'offerPrice', 'organizationId', 'reference', 'replacesSubscriptionId', 'startDate', 'status', 'totalPrice', 'updatedAt', 'vehicleGroupId'] as const
   $columns = SubscriptionSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -3232,6 +3236,8 @@ export class SubscriptionSchema extends BaseModel {
   declare discount: string
   @column.date()
   declare endDate: DateTime | null
+  @column()
+  declare endedReason: string | null
   @column({ isPrimary: true })
   declare id: string
   @column()
@@ -3244,6 +3250,8 @@ export class SubscriptionSchema extends BaseModel {
   declare organizationId: string
   @column()
   declare reference: string
+  @column()
+  declare replacesSubscriptionId: string | null
   @column.date()
   declare startDate: DateTime
   @column()
@@ -3253,7 +3261,7 @@ export class SubscriptionSchema extends BaseModel {
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
   @column()
-  declare vehicleGroupId: string
+  declare vehicleGroupId: string | null
 }
 
 export class TripSchema extends BaseModel {

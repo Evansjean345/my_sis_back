@@ -42,6 +42,8 @@ export const EMAIL_TEMPLATE_CODES = {
   incidentResolved: 'incident.resolved',
   incidentClosed: 'incident.closed',
   criticalAlert: 'alert.critical',
+  subscriptionReminder: 'billing.subscription_reminder',
+  subscriptionEnded: 'billing.subscription_ended',
 } as const
 export type EmailTemplateCode = (typeof EMAIL_TEMPLATE_CODES)[keyof typeof EMAIL_TEMPLATE_CODES]
 

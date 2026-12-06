@@ -38,8 +38,8 @@ function dateFr(d: Date): string {
  *   incident.status_changed  → client : dossier résolu ou clôturé (le reste est ignoré)
  *   alert.raised             → équipe SISBM, alertes CRITIQUES seulement
  *
- * Aucune validation : la chaîne est automatique (double validation supprimée,
- * l'opérateur n'intervient pas). Dossier et alerte sont RELUS au moment de
+ * Aucune validation : la chaîne est entièrement automatique, personne
+ * n'intervient. Dossier et alerte sont RELUS au moment de
  * l'envoi. Idempotence : `dedupKey = <topic>:<id outbox>:<adresse>`.
  */
 export class IncidentNotifications implements OutboxHandler {

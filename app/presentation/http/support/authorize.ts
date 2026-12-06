@@ -36,18 +36,21 @@ export type Permission =
   | 'manageGeofences'
   | 'viewRules'
   | 'manageRules'
+  | 'viewDistributorClients'
+  | 'manageDistributorClients'
 
 /**
- * Matrice des rôles système : migration 016 (super_admin `*`, admin
- * `command:*`, operator `command:immobilize`).
+ * Matrice des rôles système : migration 040 (super_admin `*`, end_client —
+ * ancien `admin` — `command:*`, distributor — ancien `operator` —
+ * `distributor:*` et `subscription:*`).
  */
 const PERMISSION_MAP: Record<Permission, string> = {
-  /** Couper / rétablir un moteur (`/security/*`) : les trois rôles. */
+  /** Couper / rétablir un moteur (`/security/*`) : super_admin et client final. */
   immobilizeVehicles: 'command:immobilize',
   /**
    * Commandes boîtier sensibles (mot de passe, APN, numéro admin, sortie)
    * et commande flespi brute : une erreur peut rendre le boîtier injoignable.
-   * Réservées à l'administrateur et au super administrateur.
+   * Réservées au client final et au super administrateur.
    */
   sendSensitiveCommands: 'command:sensitive',
   viewVehicles: 'vehicle:read',
@@ -58,12 +61,12 @@ const PERMISSION_MAP: Record<Permission, string> = {
   /**
    * Journal d'audit : lecture seule, et cloisonnée à l'organisation de
    * l'acteur (seul le joker `*` voit le journal des autres clients).
-   * Ajoutée au rôle système `admin` par la migration 013.
+   * Ajoutée au rôle système `admin` (aujourd'hui `end_client`) par la migration 013.
    */
   viewAuditLogs: 'audit:read',
   // Niveau PLATEFORME : aucun rôle d'organisation ne les porte, seul le
-  // joker `*` (super_admin) les couvre. Un administrateur client ne voit ni
-  // ne crée d'autres organisations.
+  // joker `*` (super_admin) les couvre. Un client final ne voit ni ne crée
+  // d'autres organisations ; un distributeur passe par `/distributor/*`.
   viewOrganizations: 'organization:read',
   manageOrganizations: 'organization:write',
   /** Consulter les calendriers d'utilisation et l'état du moteur : quiconque voit la flotte. */
@@ -71,13 +74,13 @@ const PERMISSION_MAP: Record<Permission, string> = {
   /**
    * Créer, modifier et rattacher un calendrier, c'est programmer des coupures
    * moteur AUTOMATIQUES : plus engageant qu'une coupure ponctuelle. Couvert par
-   * `policy:*` (admin) et `*` (super_admin) ; l'opérateur, qui peut couper un
-   * moteur à la main, ne programme pas de coupures. Aucune migration de rôle.
+   * `policy:*` (end_client) et `*` (super_admin). Aucune migration de rôle.
    */
   manageSchedules: 'policy:write',
   /**
-   * Souscriptions des flottes de l'organisation : son administrateur, client
-   * final (rôle système `admin`, `subscription:*`), les souscrit et les gère.
+   * Souscriptions de l'organisation : le client final (`end_client`,
+   * `subscription:*`) souscrit pour ses flottes ; le distributeur
+   * (`subscription:*`) gère la SIENNE (changement d'offre).
    * Tout compte lit son accès par `/subscriptions/access`.
    */
   viewSubscriptions: 'subscription:read',
@@ -85,9 +88,15 @@ const PERMISSION_MAP: Record<Permission, string> = {
   /** Zones géographiques (moteur de règles, migration 032). */
   viewGeofences: 'geofence:read',
   manageGeofences: 'geofence:write',
-  /** Politiques de vitesse et règles : `policy:*` (admin, super_admin). */
+  /** Politiques de vitesse et règles : `policy:*` (end_client, super_admin). */
   viewRules: 'policy:read',
   manageRules: 'policy:write',
+  /**
+   * Espace distributeur (`/distributor/*`, migration 040) : ses clients finaux
+   * et leurs souscriptions. Rôle système `distributor` (`distributor:*`).
+   */
+  viewDistributorClients: 'distributor:read',
+  manageDistributorClients: 'distributor:write',
 }
 
 /** Cache par instance d'utilisateur, donc par requête. */

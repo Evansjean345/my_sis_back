@@ -1,5 +1,12 @@
 # Guide de validation — Jalon 1
 
+> **Historique.** Ce guide décrit le Jalon 1. Depuis, la double validation
+> des immobilisations a été supprimée (migrations 016 et 035 : une commande
+> naît `approved`) et les rôles ont été révisés (migration 040 : `super_admin`,
+> `end_client`, `distributor` ; plus de superviseur, d'`admin` ni
+> d'`operator`). Les étapes « superviseur / valideur » ci-dessous ne
+> s'appliquent plus.
+
 Mode opératoire de recette. Toutes les commandes ont été **exécutées et
 vérifiées** sur PostgreSQL 16.14 + PostGIS 3.4 + Redis 7.
 

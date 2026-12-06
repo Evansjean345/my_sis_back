@@ -248,4 +248,82 @@ ${p.message ? `<p style="margin:0">${escapeHtml(p.message)}</p>` : ''}`
       journalBody: text,
     }
   },
+
+  /**
+   * Rappel d'échéance d'une souscription (J-30, J-7, J-1 — migration 040).
+   * `daysLeft` : jours restants ; 0 = dernier jour.
+   */
+  subscriptionReminder(p: {
+    brand: string
+    reference: string
+    organizationName: string
+    offerName: string
+    vehicleGroupName: string | null
+    endDate: string
+    daysLeft: number
+    /** Envoyé au distributeur pour un de ses clients. */
+    forDistributor?: boolean
+  }): RenderedEmail {
+    const delai =
+      p.daysLeft <= 0 ? "aujourd'hui" : p.daysLeft === 1 ? 'demain' : `dans ${p.daysLeft} jours`
+    const cible = p.vehicleGroupName ? ` (flotte « ${p.vehicleGroupName} »)` : ''
+    const sujetClient = p.forDistributor ? ` de ${p.organizationName}` : ''
+    const subject = `${p.brand} - L'offre ${p.offerName}${sujetClient} se termine ${delai}`
+    const text = `Bonjour,\n\nLa souscription ${p.reference} à l'offre ${p.offerName}${cible} de ${p.organizationName} se termine ${delai}, le ${p.endDate}.\n\nPour conserver l'accès à vos pages sans interruption, renouvelez-la ou changez d'offre avant cette date. Passé ce jour, la souscription prend fin automatiquement.\n\n${p.brand}`
+    const ligne = (l: string, v: string) =>
+      `<tr><td style="padding:4px 16px 4px 0;color:#6b7280">${l}</td><td style="padding:4px 0">${v}</td></tr>`
+    const contenu = `<p style="margin:0 0 16px">Bonjour,</p>
+<p style="margin:0 0 16px">La souscription <strong>${escapeHtml(p.reference)}</strong> se termine <strong>${escapeHtml(delai)}</strong>.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 16px;font-size:14px">
+${ligne('Client', escapeHtml(p.organizationName))}
+${ligne('Offre', escapeHtml(p.offerName))}
+${p.vehicleGroupName ? ligne('Flotte', escapeHtml(p.vehicleGroupName)) : ''}
+${ligne('Date de fin', escapeHtml(p.endDate))}
+</table>
+<p style="margin:0">Pour conserver l'accès sans interruption, renouvelez la souscription ou changez d'offre avant cette date. Passé ce jour, elle prend fin automatiquement.</p>`
+    return {
+      templateCode: 'billing.subscription_reminder',
+      subject,
+      html: gabarit(
+        p.brand,
+        subject,
+        contenu,
+        'Rappel automatique — merci de ne pas répondre à cet e-mail.'
+      ),
+      text,
+      journalBody: text,
+    }
+  },
+
+  /** Souscription arrivée à échéance, terminée automatiquement (migration 040). */
+  subscriptionEnded(p: {
+    brand: string
+    reference: string
+    organizationName: string
+    offerName: string
+    vehicleGroupName: string | null
+    endDate: string
+    forDistributor?: boolean
+  }): RenderedEmail {
+    const cible = p.vehicleGroupName ? ` (flotte « ${p.vehicleGroupName} »)` : ''
+    const sujetClient = p.forDistributor ? ` de ${p.organizationName}` : ''
+    const subject = `${p.brand} - L'offre ${p.offerName}${sujetClient} est terminée`
+    const text = `Bonjour,\n\nLa souscription ${p.reference} à l'offre ${p.offerName}${cible} de ${p.organizationName} est arrivée à échéance le ${p.endDate} : elle est terminée et les pages qu'elle ouvrait ne sont plus accessibles.\n\nPour retrouver l'accès, souscrivez de nouveau une offre.\n\n${p.brand}`
+    const contenu = `<p style="margin:0 0 16px">Bonjour,</p>
+<p style="margin:0 0 16px">La souscription <strong>${escapeHtml(p.reference)}</strong> à l'offre <strong>${escapeHtml(p.offerName)}</strong>${escapeHtml(cible)} de ${escapeHtml(p.organizationName)} est arrivée à échéance le <strong>${escapeHtml(p.endDate)}</strong>.</p>
+<p style="margin:0 0 16px;font-weight:bold;color:#b42318">Elle est terminée : les pages qu'elle ouvrait ne sont plus accessibles.</p>
+<p style="margin:0">Pour retrouver l'accès, souscrivez de nouveau une offre.</p>`
+    return {
+      templateCode: 'billing.subscription_ended',
+      subject,
+      html: gabarit(
+        p.brand,
+        subject,
+        contenu,
+        'Notification automatique — merci de ne pas répondre à cet e-mail.'
+      ),
+      text,
+      journalBody: text,
+    }
+  },
 } as const
