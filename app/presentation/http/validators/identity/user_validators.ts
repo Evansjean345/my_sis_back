@@ -16,7 +16,7 @@ export const listUsersValidator = vine.compile(
 export const createUserValidator = vine.compile(
   vine.object({
     email: vine.string().trim().email().normalizeEmail(),
-    // 12 caractères minimum : le compte peut demander l'immobilisation d'un
+    // 8 caractères minimum : le compte peut demander l'immobilisation d'un
     // véhicule. Le seuil n'est pas aligné sur le confort de saisie.
     password: vine.string().minLength(8).maxLength(128),
     fullName: vine.string().trim().minLength(3).maxLength(120),
