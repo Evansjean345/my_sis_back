@@ -89,6 +89,17 @@ import {
   SendAdminEmail,
 } from '#application/notification/use_cases/email_admin_use_cases'
 import { IncidentNotifications } from '#application/notification/handlers/incident_notifications'
+import { PushSender } from '#application/notification/services/push_sender'
+import {
+  TestAlertChannel,
+  UpdateAlertChannel,
+} from '#application/notification/use_cases/alert_channel_use_cases'
+import {
+  LucidAlertChannelSettings,
+  LucidPushTokenRepository,
+} from '#infrastructure/persistence/repositories/alert_channel_repositories'
+import { ExpoPushGateway } from '#infrastructure/gateways/expo/expo_push_gateway'
+import { LogPushGateway } from '#infrastructure/gateways/expo/log_push_gateway'
 import { ProcessSubscriptionDeadlines } from '#application/billing/use_cases/process_subscription_deadlines'
 import { LucidSubscriptionDeadlineRepository } from '#infrastructure/persistence/repositories/subscription_deadline_repository'
 import { LucidEmailHistoryReader } from '#infrastructure/persistence/readers/email_history_reader'
@@ -482,6 +493,48 @@ export default class ContainerProvider {
       )
     })
 
+    // ---- notifications push (Expo) et canaux des alertes (migration 041)
+    const push = sisbmConfig.push
+    this.app.container.singleton(LucidAlertChannelSettings, () => new LucidAlertChannelSettings())
+    this.app.container.singleton(LucidPushTokenRepository, () => new LucidPushTokenRepository())
+    this.app.container.singleton(PushSender, async (resolver) => {
+      const gateway =
+        push.provider === 'expo'
+          ? new ExpoPushGateway({
+              baseUrl: push.baseUrl,
+              accessToken: push.accessToken,
+              timeoutMs: push.timeoutMs,
+            })
+          : new LogPushGateway(this.app.inProduction)
+      if (push.provider !== 'expo' && this.app.inProduction) {
+        logger.error('[push] PUSH_PROVIDER=log en production : aucune notification push ne partira')
+      }
+      logger.info(`[push] passerelle : ${gateway.provider}`)
+      return new PushSender(
+        gateway,
+        await resolver.make(LucidNotificationJournal),
+        await resolver.make(LucidPushTokenRepository),
+        new SystemClock(),
+        (message, meta) => logger.warn(meta, message)
+      )
+    })
+    this.app.container.singleton(UpdateAlertChannel, async (resolver) => {
+      return new UpdateAlertChannel(
+        await resolver.make(LucidAlertChannelSettings),
+        new LucidAuditLogger()
+      )
+    })
+    this.app.container.singleton(TestAlertChannel, async (resolver) => {
+      return new TestAlertChannel(
+        await resolver.make(LucidAlertChannelSettings),
+        await resolver.make(LucidPushTokenRepository),
+        await resolver.make(EmailSender),
+        await resolver.make(SmsSender),
+        await resolver.make(PushSender),
+        { brand: mail.fromName }
+      )
+    })
+
     // ---- module e-mail du tableau de bord (expéditeurs, envoi, historique)
     const expediteurDefaut = { email: mail.fromEmail, name: mail.fromName }
     const annuaire = async (resolver: { make: <T>(c: new (...a: any[]) => T) => Promise<T> }) =>
@@ -549,6 +602,12 @@ export default class ContainerProvider {
           incidentEmails: Boolean(n.incidentEmails),
           criticalAlertEmails: Boolean(n.criticalAlertEmails),
           alertRecipients: n.alertRecipients,
+        },
+        {
+          settings: await resolver.make(LucidAlertChannelSettings),
+          sms: await resolver.make(SmsSender),
+          push: await resolver.make(PushSender),
+          tokens: await resolver.make(LucidPushTokenRepository),
         }
       )
     })

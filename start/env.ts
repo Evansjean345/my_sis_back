@@ -119,6 +119,12 @@ export default await Env.create(new URL('../', import.meta.url), {
 
   // ---------------------------------------------------------- sms (twilio)
   SMS_PROVIDER: Env.schema.enum.optional(['twilio', 'log'] as const),
+
+  // ------------------------------------------- notifications push Expo (migration 041)
+  PUSH_PROVIDER: Env.schema.enum.optional(['expo', 'log'] as const),
+  EXPO_PUSH_BASE_URL: Env.schema.string.optional(),
+  EXPO_ACCESS_TOKEN: Env.schema.string.optional(),
+  EXPO_PUSH_TIMEOUT_MS: Env.schema.number.optional(),
   SMS_BRAND: Env.schema.string.optional(),
   SMS_ENFORCE_BALANCE: Env.schema.boolean.optional(),
   SMS_DEFAULT_DIAL_CODE: Env.schema.string.optional(),

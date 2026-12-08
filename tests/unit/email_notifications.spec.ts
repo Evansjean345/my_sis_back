@@ -8,7 +8,13 @@ import type {
 import type { EmailRequest, EmailOutcome } from '#application/notification/services/email_sender'
 import type { EmailSender } from '#application/notification/services/email_sender'
 import { SendAdminEmail } from '#application/notification/use_cases/email_admin_use_cases'
-import { IncidentNotifications } from '#application/notification/handlers/incident_notifications'
+import {
+  IncidentNotifications,
+  type AlertChannelDeps,
+} from '#application/notification/handlers/incident_notifications'
+import type { AlertChannelSetting } from '#domain/notification/code_legacy/alert/alert_channels'
+import type { SmsSender, SmsRequest } from '#application/notification/services/sms_sender'
+import type { PushSender, PushRequest } from '#application/notification/services/push_sender'
 import {
   adminEmailProblem,
   attachmentsProblem,
@@ -219,12 +225,73 @@ test.group('e-mails · notifications automatiques', () => {
       incidentReference: null,
     }),
     platform: async () => ({ id: 'org-sisbm', contactEmail: 'ops@sisbm.ci' }),
+    audience: async () => ({
+      contactEmail: 'contact@kone.ci',
+      contactPhone: '+2250700000001',
+      owners: [
+        {
+          userId: 'u-dir',
+          fullName: 'Direction',
+          email: 'direction@kone.ci',
+          phone: '+2250700000002',
+        },
+      ],
+    }),
   })
   const config = {
     brand: 'SISBM',
     incidentEmails: true,
     criticalAlertEmails: true,
     alertRecipients: [],
+  }
+  const canaux = (
+    reglages: Partial<AlertChannelSetting>[] = [{ channel: 'email', enabled: true }]
+  ) => {
+    const sms: SmsRequest[] = []
+    const push: PushRequest[] = []
+    const deps: AlertChannelDeps = {
+      settings: {
+        list: async () =>
+          reglages.map((r) => ({
+            channel: r.channel ?? 'email',
+            enabled: r.enabled ?? false,
+            minSeverity: r.minSeverity ?? 'critical',
+            recipients: r.recipients ?? [],
+            notifyOrganization: r.notifyOrganization ?? false,
+            updatedAt: new Date(),
+            updatedBy: null,
+          })),
+        update: async () => {
+          throw new Error('inutilisé')
+        },
+      },
+      sms: {
+        send: async (r: SmsRequest) => {
+          sms.push(r)
+          return { status: 'sent', notificationId: 'n', providerMessageId: 'p', segments: 1 }
+        },
+      } as unknown as SmsSender,
+      push: {
+        send: async (r: PushRequest) => {
+          push.push(r)
+          return { status: 'sent', notificationId: 'n', providerMessageId: 'p' }
+        },
+      } as unknown as PushSender,
+      tokens: {
+        register: async () => {},
+        remove: async () => true,
+        forget: async () => {},
+        ofOrganizations: async (ids) =>
+          ids.flatMap((id) =>
+            id === 'org-sisbm'
+              ? [{ token: 'ExponentPushToken[sisbm1]', userId: 'u-sa' }]
+              : [{ token: 'ExponentPushToken[kone1]', userId: 'u-dir' }]
+          ),
+        ofUser: async () => [],
+        count: async () => 2,
+      },
+    }
+    return { deps, sms, push }
   }
   const msg = (topic: string, payload: Record<string, unknown>): OutboxMessage => ({
     id: '42',
@@ -236,7 +303,12 @@ test.group('e-mails · notifications automatiques', () => {
 
   test('dossier ouvert → client et déclarant, rattaché au dossier', async ({ assert }) => {
     const email = new FakeEmail()
-    const h = new IncidentNotifications(lecteur(dossier()), email as unknown as EmailSender, config)
+    const h = new IncidentNotifications(
+      lecteur(dossier()),
+      email as unknown as EmailSender,
+      config,
+      canaux().deps
+    )
     assert.deepEqual(await h.handle(msg('incident.opened', { incidentId: 'i1' })), {
       status: 'done',
     })
@@ -254,7 +326,12 @@ test.group('e-mails · notifications automatiques', () => {
   }) => {
     const email = new FakeEmail()
     const resolu = dossier({ status: 'resolved', resolution: 'Faisceau remplacé.' })
-    const h = new IncidentNotifications(lecteur(resolu), email as unknown as EmailSender, config)
+    const h = new IncidentNotifications(
+      lecteur(resolu),
+      email as unknown as EmailSender,
+      config,
+      canaux().deps
+    )
     await h.handle(msg('incident.status_changed', { incidentId: 'i1', status: 'in_progress' }))
     assert.lengthOf(email.envois, 0)
     await h.handle(msg('incident.status_changed', { incidentId: 'i1', status: 'closed' }))
@@ -266,7 +343,12 @@ test.group('e-mails · notifications automatiques', () => {
 
   test('alerte : seules les critiques partent, vers l’équipe SISBM', async ({ assert }) => {
     const email = new FakeEmail()
-    const h = new IncidentNotifications(lecteur(null), email as unknown as EmailSender, config)
+    const h = new IncidentNotifications(
+      lecteur(null),
+      email as unknown as EmailSender,
+      config,
+      canaux().deps
+    )
     await h.handle(msg('alert.raised', { alertId: 'a1', severity: 'warning' }))
     assert.lengthOf(email.envois, 0)
     await h.handle(msg('alert.raised', { alertId: 'a1', severity: 'critical' }))
@@ -286,15 +368,89 @@ test.group('e-mails · notifications automatiques', () => {
       errorMessage: 'Too many requests',
       retryable: true,
     }))
-    const h = new IncidentNotifications(lecteur(dossier()), email as unknown as EmailSender, config)
+    const h = new IncidentNotifications(
+      lecteur(dossier()),
+      email as unknown as EmailSender,
+      config,
+      canaux().deps
+    )
     const r = await h.handle(msg('incident.opened', { incidentId: 'i1' }))
     assert.equal(r.status, 'retry')
-    const off = new IncidentNotifications(lecteur(dossier()), email as unknown as EmailSender, {
-      ...config,
-      incidentEmails: false,
-    })
+    const off = new IncidentNotifications(
+      lecteur(dossier()),
+      email as unknown as EmailSender,
+      { ...config, incidentEmails: false },
+      canaux().deps
+    )
     email.envois.length = 0
     await off.handle(msg('incident.opened', { incidentId: 'i1' }))
+    assert.lengthOf(email.envois, 0)
+  })
+
+  test('canaux : SMS et push selon le seuil, organisation prévenue si demandé', async ({
+    assert,
+  }) => {
+    const email = new FakeEmail()
+    const c = canaux([
+      { channel: 'email', enabled: true, minSeverity: 'critical' },
+      { channel: 'sms', enabled: true, minSeverity: 'warning', recipients: ['+2250500000000'] },
+      { channel: 'push', enabled: true, minSeverity: 'warning', notifyOrganization: true },
+    ])
+    const h = new IncidentNotifications(
+      lecteur(null, 'warning'),
+      email as unknown as EmailSender,
+      config,
+      c.deps
+    )
+    assert.deepEqual(await h.handle(msg('alert.raised', { alertId: 'a1', severity: 'warning' })), {
+      status: 'done',
+    })
+    // e-mail : seuil critique non atteint
+    assert.lengthOf(email.envois, 0)
+    assert.deepEqual(
+      c.sms.map((r) => r.to),
+      ['+2250500000000']
+    )
+    assert.equal(c.sms[0].alertId, 'a1')
+    assert.equal(c.sms[0].dedupKey, 'alert.raised:42:sms:+2250500000000')
+    assert.deepEqual(
+      c.push.map((r) => r.to),
+      ['ExponentPushToken[sisbm1]', 'ExponentPushToken[kone1]']
+    )
+    assert.equal(c.push[0].message.data.alertId, 'a1')
+  })
+
+  test('canal e-mail avec « prévenir l’organisation » : équipe + contact + propriétaires', async ({
+    assert,
+  }) => {
+    const email = new FakeEmail()
+    const c = canaux([
+      { channel: 'email', enabled: true, recipients: ['noc@sisbm.ci'], notifyOrganization: true },
+    ])
+    const h = new IncidentNotifications(
+      lecteur(null),
+      email as unknown as EmailSender,
+      config,
+      c.deps
+    )
+    await h.handle(msg('alert.raised', { alertId: 'a1', severity: 'critical' }))
+    assert.deepEqual(
+      email.envois.map((e) => e.to),
+      ['noc@sisbm.ci', 'contact@kone.ci', 'direction@kone.ci']
+    )
+  })
+
+  test('NOTIFY_CRITICAL_ALERT_EMAILS=false coupe le canal e-mail des alertes', async ({
+    assert,
+  }) => {
+    const email = new FakeEmail()
+    const h = new IncidentNotifications(
+      lecteur(null),
+      email as unknown as EmailSender,
+      { ...config, criticalAlertEmails: false },
+      canaux().deps
+    )
+    await h.handle(msg('alert.raised', { alertId: 'a1', severity: 'critical' }))
     assert.lengthOf(email.envois, 0)
   })
 })

@@ -20,6 +20,8 @@ export interface SmsRequest {
   templateCode: string
   dedupKey: string | null
   payload?: Record<string, unknown>
+  /** Alerte à l'origine du SMS (colonne `notifications.alert_id`). */
+  alertId?: string | null
 }
 
 /*
@@ -114,6 +116,7 @@ export class SmsSender {
           provider: this.gateway.provider,
           dedupKey: req.dedupKey,
           payload: req.payload,
+          alertId: req.alertId ?? null,
         },
         tx
       )

@@ -64,6 +64,8 @@ export interface OrganizationSummary {
   code: string
   name: string
   isActive: boolean
+  /** platform | distributor | end_client (migration 040). */
+  kind: string
 }
 
 /**
@@ -79,9 +81,12 @@ export async function organizationsOf(
 
   const lignes = await OrganizationModel.query()
     .whereIn('id', ids)
-    .select('id', 'code', 'name', 'is_active')
+    .select('id', 'code', 'name', 'is_active', 'kind')
   return Object.fromEntries(
-    lignes.map((o) => [o.id, { id: o.id, code: o.code, name: o.name, isActive: o.isActive }])
+    lignes.map((o) => [
+      o.id,
+      { id: o.id, code: o.code, name: o.name, isActive: o.isActive, kind: o.kind },
+    ])
   )
 }
 

@@ -1,3 +1,8 @@
+import {
+  POPULATION_ORGANIZATION_KIND,
+  USER_POPULATIONS,
+  USER_SORT_COLUMNS,
+} from '#domain/identity/code_legacy/roles'
 import OrganizationModel from '#infrastructure/persistence/models/organization_model'
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
@@ -202,18 +207,54 @@ export default class UserController {
       organizationId,
       roleId,
       search,
+      population,
+      distributorId,
+      sortBy = 'fullName',
+      sortOrder,
     } = await ctx.request.validateUsing(adminListUsersValidator)
 
-    const query = UserModel.query().whereNull('deleted_at').orderBy('full_name')
-    if (organizationId) query.where('organization_id', organizationId)
-    if (roleId) query.where('role_id', roleId)
-    if (status) query.where('status', status)
-    if (search) {
-      query.where((q) =>
-        q.whereILike('full_name', `%${search}%`).orWhereILike('email', `%${search}%`)
-      )
+    // Filtres communs à la liste et aux compteurs par population.
+    const filtrer = <Q extends ReturnType<typeof UserModel.query>>(q: Q): Q => {
+      q.whereNull('users.deleted_at')
+      if (organizationId) q.where('users.organization_id', organizationId)
+      if (roleId) q.where('users.role_id', roleId)
+      if (status) q.where('users.status', status)
+      if (distributorId) {
+        q.whereRaw(
+          'users.organization_id IN (SELECT id FROM organizations WHERE distributor_id = ? AND deleted_at IS NULL)',
+          [distributorId]
+        )
+      }
+      if (search) {
+        q.where((w) =>
+          w
+            .whereILike('users.full_name', `%${search}%`)
+            .orWhereILike('users.email', `%${search}%`)
+            .orWhereILike('users.phone', `%${search}%`)
+        )
+      }
+      return q
     }
 
+    const query = filtrer(UserModel.query())
+    if (population) {
+      query.whereRaw(
+        'organization_id IN (SELECT id FROM organizations WHERE kind = ? AND deleted_at IS NULL)',
+        [POPULATION_ORGANIZATION_KIND[population]]
+      )
+    }
+    // Tri serveur : la pagination reste cohérente d'une page à l'autre.
+    const colonne = USER_SORT_COLUMNS[sortBy]
+    const sens = sortOrder ?? (sortBy === 'createdAt' || sortBy === 'lastLoginAt' ? 'desc' : 'asc')
+    query.orderByRaw(`${colonne} ${sens} NULLS LAST`).orderBy('id')
+
+    // Comptes par population, avec les MÊMES filtres (hors population) : onglets du tableau de bord.
+    const parType: { kind: string; total: string | number }[] = await filtrer(UserModel.query())
+      .joinRaw('JOIN organizations AS o ON o.id = users.organization_id')
+      .groupBy('o.kind')
+      .select('o.kind')
+      .count('* as total')
+      .pojo()
     const resultat = await query.paginate(page, Math.min(perPage, 100))
     const corps = await serializeWithOrganizations(resultat)
 
@@ -225,8 +266,14 @@ export default class UserController {
       roles.map((r) => [r.id, { id: r.id, code: r.code, name: r.name }])
     )
 
+    const populations = Object.fromEntries(
+      USER_POPULATIONS.map((p) => [
+        p,
+        Number(parType.find((l) => l.kind === POPULATION_ORGANIZATION_KIND[p])?.total ?? 0),
+      ])
+    )
     return ctx.response.ok({
-      meta: corps.meta,
+      meta: { ...(corps.meta as Record<string, unknown>), populations, sortBy, sortOrder: sens },
       data: corps.data.map((u, i) => ({ ...u, role: parId[resultat.all()[i].roleId] ?? null })),
     })
   }

@@ -85,6 +85,8 @@ export type ScannedRoutes = {
     'organizations.deviceGroups.store': { paramsTuple: [ParamValue]; params: {'organizationId': ParamValue} }
     'user.roles': { paramsTuple?: []; params?: {} }
     'user.change_password': { paramsTuple?: []; params?: {} }
+    'push_token.store': { paramsTuple?: []; params?: {} }
+    'push_token.destroy': { paramsTuple?: []; params?: {} }
     'user.stats': { paramsTuple?: []; params?: {} }
     'user.index': { paramsTuple?: []; params?: {} }
     'user.store': { paramsTuple?: []; params?: {} }
@@ -331,6 +333,9 @@ export type ScannedRoutes = {
     'admin.email.index': { paramsTuple?: []; params?: {} }
     'admin.email.senders': { paramsTuple?: []; params?: {} }
     'admin.email.send': { paramsTuple?: []; params?: {} }
+    'admin.notification_channel.index': { paramsTuple?: []; params?: {} }
+    'admin.notification_channel.update': { paramsTuple: [ParamValue]; params: {'channel': ParamValue} }
+    'admin.notification_channel.test': { paramsTuple: [ParamValue]; params: {'channel': ParamValue} }
     'flespi_channel.health': { paramsTuple?: []; params?: {} }
     'flespi_channel.protocols': { paramsTuple?: []; params?: {} }
     'flespi_channel.device_types': { paramsTuple: [ParamValue]; params: {'protocol': ParamValue} }
@@ -491,6 +496,7 @@ export type ScannedRoutes = {
     'admin.event.show_alert': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.email.index': { paramsTuple?: []; params?: {} }
     'admin.email.senders': { paramsTuple?: []; params?: {} }
+    'admin.notification_channel.index': { paramsTuple?: []; params?: {} }
     'flespi_channel.health': { paramsTuple?: []; params?: {} }
     'flespi_channel.protocols': { paramsTuple?: []; params?: {} }
     'flespi_channel.device_types': { paramsTuple: [ParamValue]; params: {'protocol': ParamValue} }
@@ -647,6 +653,7 @@ export type ScannedRoutes = {
     'admin.event.show_alert': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.email.index': { paramsTuple?: []; params?: {} }
     'admin.email.senders': { paramsTuple?: []; params?: {} }
+    'admin.notification_channel.index': { paramsTuple?: []; params?: {} }
     'flespi_channel.health': { paramsTuple?: []; params?: {} }
     'flespi_channel.protocols': { paramsTuple?: []; params?: {} }
     'flespi_channel.device_types': { paramsTuple: [ParamValue]; params: {'protocol': ParamValue} }
@@ -695,6 +702,7 @@ export type ScannedRoutes = {
     'organizations.vehicleGroups.store': { paramsTuple: [ParamValue]; params: {'organizationId': ParamValue} }
     'organizations.deviceGroups.store': { paramsTuple: [ParamValue]; params: {'organizationId': ParamValue} }
     'user.change_password': { paramsTuple?: []; params?: {} }
+    'push_token.store': { paramsTuple?: []; params?: {} }
     'user.store': { paramsTuple?: []; params?: {} }
     'user.suspend': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'user.activate': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -768,6 +776,7 @@ export type ScannedRoutes = {
     'admin.incident.declare_all': { paramsTuple?: []; params?: {} }
     'admin.incident.note_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.email.send': { paramsTuple?: []; params?: {} }
+    'admin.notification_channel.test': { paramsTuple: [ParamValue]; params: {'channel': ParamValue} }
     'flespi_channel.store': { paramsTuple?: []; params?: {} }
     'twilio_webhook.sms_status': { paramsTuple?: []; params?: {} }
   }
@@ -779,6 +788,7 @@ export type ScannedRoutes = {
     'vehicle_group.unassign': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'memberId': ParamValue} }
     'devices.destroyForbidden': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'device.unassign': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'push_token.destroy': { paramsTuple?: []; params?: {} }
     'user.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'vehicle.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'usage_schedule.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -852,6 +862,7 @@ export type ScannedRoutes = {
     'admin.usage_schedule.replace_windows': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.driver.assign_vehicle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.driver.assign_organization': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.notification_channel.update': { paramsTuple: [ParamValue]; params: {'channel': ParamValue} }
   }
 }
 declare module '@adonisjs/core/types/http' {

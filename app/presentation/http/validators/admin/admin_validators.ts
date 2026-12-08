@@ -1,6 +1,7 @@
 import vine from '@vinejs/vine'
 import type { FieldContext } from '@vinejs/vine/types'
 import { COMMAND_STATUSES } from '#domain/security/value_objects'
+import { USER_POPULATIONS, USER_SORT_FIELDS } from '#domain/identity/code_legacy/roles'
 
 /**
  * =========================================================================
@@ -56,8 +57,15 @@ export const adminListUsersValidator = vine.compile(
     organizationId: vine.string().uuid().optional(),
     roleId: vine.string().uuid().optional(),
     status: vine.enum(USER_STATUS).optional(),
-    /** Nom complet ou e-mail. */
+    /** Nom complet, e-mail ou téléphone. */
     search: vine.string().trim().minLength(1).maxLength(80).optional(),
+    /** Comptes SISBM, des clients finaux ou des distributeurs (type de l'organisation). */
+    population: vine.enum(USER_POPULATIONS).optional(),
+    /** Comptes des clients finaux d'UN distributeur. */
+    distributorId: vine.string().uuid().optional(),
+    /** Tri côté serveur (défaut : nom) ; l'identifiant départage les ex aequo. */
+    sortBy: vine.enum(USER_SORT_FIELDS).optional(),
+    sortOrder: vine.enum(['asc', 'desc'] as const).optional(),
   })
 )
 

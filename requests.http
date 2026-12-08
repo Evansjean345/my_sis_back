@@ -1468,3 +1468,55 @@ Content-Type: application/json
 GET {{api}}/admin/emails?templateCode=billing.subscription_reminder
 Authorization: Bearer {{superToken}}
 
+
+### ═════════════════════════════ CANAUX DE NOTIFICATION DES ALERTES (migration 041)
+### Push (Expo), e-mail (Brevo), SMS (Twilio). Une alerte part sur chaque canal ACTIF
+### dont le seuil de gravité est atteint (info < warning < critical).
+### Erreurs : 404 E_UNKNOWN_CHANNEL · 422 E_INVALID_CHANNEL_RECIPIENTS · 422 E_PUSH_NO_DEVICE
+
+### réglages des trois canaux + état des prestataires
+GET {{api}}/admin/notifications/channels
+Authorization: Bearer {{superToken}}
+
+### régler un canal (champs absents : inchangés) — recipients : e-mails (email) ou E.164 (sms)
+PUT {{api}}/admin/notifications/channels/sms
+Authorization: Bearer {{superToken}}
+Content-Type: application/json
+
+{ "enabled": true, "minSeverity": "warning", "recipients": ["+2250700000009"], "notifyOrganization": false }
+
+###
+PUT {{api}}/admin/notifications/channels/email
+Authorization: Bearer {{superToken}}
+Content-Type: application/json
+
+{ "enabled": true, "minSeverity": "critical", "recipients": ["ops@sisbm.ci"], "notifyOrganization": true }
+
+### tester un canal — to : adresse ou numéro ; absent : destinataires du canal (push : mes appareils)
+POST {{api}}/admin/notifications/channels/email/test
+Authorization: Bearer {{superToken}}
+Content-Type: application/json
+
+{ "to": "ops@sisbm.ci" }
+
+### ═════════════════════════════ JETONS PUSH (application mobile Expo)
+### enregistrer l'appareil du compte connecté (à la connexion dans l'application)
+POST {{api}}/users/me/push-tokens
+Authorization: Bearer {{superToken}}
+Content-Type: application/json
+
+{ "token": "ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]", "platform": "android", "deviceName": "Pixel 8" }
+
+### retirer l'appareil (déconnexion de l'application)
+DELETE {{api}}/users/me/push-tokens
+Authorization: Bearer {{superToken}}
+Content-Type: application/json
+
+{ "token": "ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]" }
+
+### ═════════════════════════════ UTILISATEURS PAR POPULATION ET TRI (super administrateur)
+### population : platform | end_clients | distributors · distributorId : clients d'un distributeur
+### sortBy : fullName | email | createdAt | lastLoginAt | status · sortOrder : asc | desc
+### meta.populations : comptes par population avec les mêmes filtres (onglets du tableau de bord)
+GET {{api}}/admin/users?population=distributors&sortBy=lastLoginAt&sortOrder=desc&page=1&perPage=25
+Authorization: Bearer {{superToken}}

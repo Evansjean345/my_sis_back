@@ -218,15 +218,24 @@ ${p.resolution ? `<div style="margin:0;padding:12px 16px;background:#f0fdf4;bord
     triggeredAt: string
     location: { lat: number; lng: number } | null
     incidentReference: string | null
+    /** Gravité (migration 041 : le canal e-mail peut descendre sous « critique »). Défaut : critical. */
+    severity?: string
   }): RenderedEmail {
-    const subject = `${p.brand} - Alerte critique : ${p.label}${p.vehicleRegistration ? ` (${p.vehicleRegistration})` : ''}`
+    const gravite = p.severity ?? 'critical'
+    const intitule =
+      gravite === 'critical'
+        ? 'Alerte critique'
+        : gravite === 'warning'
+          ? 'Alerte (avertissement)'
+          : 'Alerte (information)'
+    const subject = `${p.brand} - ${intitule} : ${p.label}${p.vehicleRegistration ? ` (${p.vehicleRegistration})` : ''}`
     const carte = p.location
       ? `https://www.openstreetmap.org/?mlat=${p.location.lat}&mlon=${p.location.lng}#map=16/${p.location.lat}/${p.location.lng}`
       : null
-    const text = `Alerte critique : ${p.label}\nClient : ${p.organizationName}${p.vehicleRegistration ? `\nVéhicule : ${p.vehicleRegistration}` : ''}\nDéclenchée le : ${p.triggeredAt}${p.message ? `\n\n${p.message}` : ''}${carte ? `\n\nPosition : ${carte}` : ''}${p.incidentReference ? `\nIncident : ${p.incidentReference}` : ''}\n\n${p.brand}`
+    const text = `${intitule} : ${p.label}\nClient : ${p.organizationName}${p.vehicleRegistration ? `\nVéhicule : ${p.vehicleRegistration}` : ''}\nDéclenchée le : ${p.triggeredAt}${p.message ? `\n\n${p.message}` : ''}${carte ? `\n\nPosition : ${carte}` : ''}${p.incidentReference ? `\nIncident : ${p.incidentReference}` : ''}\n\n${p.brand}`
     const ligne = (l: string, v: string) =>
       `<tr><td style="padding:4px 16px 4px 0;color:#6b7280">${l}</td><td style="padding:4px 0">${v}</td></tr>`
-    const contenu = `<p style="margin:0 0 16px;font-weight:bold;color:#b42318">Alerte critique : ${escapeHtml(p.label)}</p>
+    const contenu = `<p style="margin:0 0 16px;font-weight:bold;color:${gravite === 'critical' ? '#b42318' : '#b54708'}">${intitule} : ${escapeHtml(p.label)}</p>
 <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 16px;font-size:14px">
 ${ligne('Client', escapeHtml(p.organizationName))}
 ${p.vehicleRegistration ? ligne('Véhicule', escapeHtml(p.vehicleRegistration)) : ''}
@@ -236,7 +245,7 @@ ${carte ? ligne('Position', `<a href="${carte}" style="color:#0b3d63">Voir sur l
 </table>
 ${p.message ? `<p style="margin:0">${escapeHtml(p.message)}</p>` : ''}`
     return {
-      templateCode: 'alert.critical',
+      templateCode: gravite === 'critical' ? 'alert.critical' : `alert.${gravite}`,
       subject,
       html: gabarit(
         p.brand,

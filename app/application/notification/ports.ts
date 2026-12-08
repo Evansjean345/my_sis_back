@@ -1,5 +1,11 @@
 import type { TransactionScope } from '#application/ports'
 import type {
+  AlertChannel,
+  AlertChannelPatch,
+  AlertChannelSetting,
+  PushPlatform,
+} from '#domain/notification/code_legacy/alert/alert_channels'
+import type {
   EmailHistoryPage,
   EmailHistoryQuery,
   EmailSenderIdentity,
@@ -139,7 +145,7 @@ payload optionnel pour des données supplémentaires
 */
 export interface NewSmsNotification {
   /** Canal de la ligne `notifications` (défaut : `sms`). */
-  channel?: 'sms' | 'email'
+  channel?: 'sms' | 'email' | 'push'
   /** Objet — e-mail uniquement. */
   subject?: string | null
   organizationId: string
@@ -260,9 +266,81 @@ export interface AlertNotificationContact {
   incidentReference: string | null
 }
 
+/** Qui prévenir dans une organisation : son contact et ses comptes propriétaires actifs. */
+export interface OrganizationAudience {
+  contactEmail: string | null
+  contactPhone: string | null
+  owners: { userId: string; fullName: string; email: string; phone: string | null }[]
+}
+
 export interface NotificationContactReader {
   incident(incidentId: string): Promise<IncidentNotificationContact | null>
   alert(alertId: string): Promise<AlertNotificationContact | null>
   /** Organisation plateforme (SISBM) : identifiant et adresse de contact. */
   platform(): Promise<{ id: string; contactEmail: string | null } | null>
+  /** Contact et comptes propriétaires (`end_client`, `distributor`) d'une organisation. */
+  audience(organizationId: string): Promise<OrganizationAudience>
+}
+
+// ---------------------------------------------------------------------------
+// Canaux des alertes et notifications push (migration 041)
+// ---------------------------------------------------------------------------
+
+/** Réglages par canal (`notification_channel_settings`). */
+export interface AlertChannelSettingsRepository {
+  list(): Promise<AlertChannelSetting[]>
+  update(
+    channel: AlertChannel,
+    patch: AlertChannelPatch,
+    actorId: string | null
+  ): Promise<AlertChannelSetting>
+}
+
+export interface PushTokenRecord {
+  token: string
+  userId: string
+}
+
+/** Jetons Expo des comptes (`push_tokens`). */
+export interface PushTokenRepository {
+  register(entry: {
+    userId: string
+    token: string
+    platform: PushPlatform | null
+    deviceName: string | null
+  }): Promise<void>
+  /** Retire un jeton du compte ; `false` s'il n'existait pas pour ce compte. */
+  remove(userId: string, token: string): Promise<boolean>
+  /** Jeton refusé par Expo (`DeviceNotRegistered`) : supprimé quel que soit le compte. */
+  forget(token: string): Promise<void>
+  /** Jetons des comptes ACTIFS des organisations données. */
+  ofOrganizations(organizationIds: readonly string[]): Promise<PushTokenRecord[]>
+  ofUser(userId: string): Promise<PushTokenRecord[]>
+  /** Nombre d'appareils enregistrés (tous comptes). */
+  count(): Promise<number>
+}
+
+export interface OutgoingPush {
+  /** Jeton Expo. */
+  to: string
+  title: string
+  body: string
+  data?: Record<string, unknown>
+}
+
+export type PushGatewayResult =
+  | { ok: true; providerMessageId: string }
+  | {
+      ok: false
+      errorCode: string
+      errorMessage: string
+      retryable: boolean
+      /** Le jeton n'est plus valable (application désinstallée) : à oublier. */
+      deviceNotRegistered?: boolean
+    }
+
+export interface PushGateway {
+  /** Nom stocké dans `notifications.provider` (`expo`, `log`). */
+  readonly provider: string
+  send(push: OutgoingPush): Promise<PushGatewayResult>
 }

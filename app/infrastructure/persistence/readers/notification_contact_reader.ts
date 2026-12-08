@@ -3,7 +3,9 @@ import type {
   AlertNotificationContact,
   IncidentNotificationContact,
   NotificationContactReader,
+  OrganizationAudience,
 } from '#application/notification/ports'
+import { SYSTEM_ROLE_CODES } from '#domain/identity/code_legacy/roles'
 import { eventDefinition } from '#domain/event/event_policy'
 import type { EventCode } from '#domain/event/code_legacy/event/event_codes'
 
@@ -104,5 +106,38 @@ export class LucidNotificationContactReader implements NotificationContactReader
       .select('id', 'contact_email')
       .first()
     return r ? { id: String(r.id), contactEmail: r.contact_email ?? null } : null
+  }
+
+  async audience(organizationId: string): Promise<OrganizationAudience> {
+    const [org, comptes] = await Promise.all([
+      db
+        .from('organizations')
+        .where('id', organizationId)
+        .whereNull('deleted_at')
+        .select('contact_email', 'contact_phone')
+        .first(),
+      db
+        .from('users as u')
+        .join('roles as r', 'r.id', 'u.role_id')
+        .where('u.organization_id', organizationId)
+        .whereNull('u.deleted_at')
+        .where('u.status', 'active')
+        .whereNull('r.organization_id')
+        .whereIn('r.code', [SYSTEM_ROLE_CODES.endClient, SYSTEM_ROLE_CODES.distributor])
+        .orderBy('u.created_at')
+        .select('u.id', 'u.full_name', 'u.email', 'u.phone'),
+    ])
+    return {
+      contactEmail: org?.contact_email ?? null,
+      contactPhone: org?.contact_phone ?? null,
+      owners: comptes.map(
+        (c: { id: string; full_name: string; email: string; phone: string | null }) => ({
+          userId: c.id,
+          fullName: c.full_name,
+          email: c.email,
+          phone: c.phone ?? null,
+        })
+      ),
+    }
   }
 }

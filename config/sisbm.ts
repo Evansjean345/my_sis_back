@@ -170,6 +170,18 @@ const sisbmConfig = {
   },
 
   /**
+   * Notifications push (Expo, migration 041) : canal « push » des alertes.
+   * `PUSH_PROVIDER=log` (défaut) écrit les notifications dans la console.
+   */
+  push: {
+    provider: env.get('PUSH_PROVIDER', 'log') as 'expo' | 'log',
+    baseUrl: env.get('EXPO_PUSH_BASE_URL', 'https://exp.host'),
+    /** Facultatif : exigé si la sécurité push renforcée est active sur le projet Expo. */
+    accessToken: env.get('EXPO_ACCESS_TOKEN', ''),
+    timeoutMs: env.get('EXPO_PUSH_TIMEOUT_MS', 10_000),
+  },
+
+  /**
    * Twilio Programmable Messaging.
    *
    * Authentification par CLÉ D'API (`SK…` + secret) de préférence : révocable

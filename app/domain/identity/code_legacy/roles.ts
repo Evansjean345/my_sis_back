@@ -78,3 +78,34 @@ rôles qu'un distributeur peut attribuer dans les organisations de ses clients
 export const DISTRIBUTOR_PROVISIONABLE_ROLES: readonly SystemRoleCode[] = [
   SYSTEM_ROLE_CODES.endClient,
 ]
+
+/*
+populations de comptes du tableau de bord (GET /admin/users?population=)
+platform     : comptes SISBM (organisation plateforme)
+end_clients  : comptes des clients finaux
+distributors : comptes des distributeurs
+*/
+export const USER_POPULATIONS = ['platform', 'end_clients', 'distributors'] as const
+export type UserPopulation = (typeof USER_POPULATIONS)[number]
+
+/*
+type d'organisation de chaque population
+*/
+export const POPULATION_ORGANIZATION_KIND: Record<UserPopulation, OrganizationKind> = {
+  platform: 'platform',
+  end_clients: 'end_client',
+  distributors: 'distributor',
+}
+
+/*
+tris possibles de la liste des comptes → colonne SQL
+*/
+export const USER_SORT_COLUMNS = {
+  fullName: 'full_name',
+  email: 'email',
+  createdAt: 'created_at',
+  lastLoginAt: 'last_login_at',
+  status: 'status',
+} as const
+export type UserSortField = keyof typeof USER_SORT_COLUMNS
+export const USER_SORT_FIELDS = Object.keys(USER_SORT_COLUMNS) as UserSortField[]

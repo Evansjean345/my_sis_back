@@ -1734,6 +1734,25 @@ export class IngestMessages202712Schema extends BaseModel {
   declare status: string
 }
 
+export class NotificationChannelSettingSchema extends BaseModel {
+  static $columns = ['channel', 'enabled', 'minSeverity', 'notifyOrganization', 'recipients', 'updatedAt', 'updatedBy'] as const
+  $columns = NotificationChannelSettingSchema.$columns
+  @column({ isPrimary: true })
+  declare channel: string
+  @column()
+  declare enabled: boolean
+  @column()
+  declare minSeverity: string
+  @column()
+  declare notifyOrganization: boolean
+  @column()
+  declare recipients: any
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare updatedBy: string | null
+}
+
 export class NotificationTemplateSchema extends BaseModel {
   static $columns = ['body', 'channel', 'code', 'createdAt', 'id', 'isActive', 'locale', 'organizationId', 'subject', 'updatedAt'] as const
   $columns = NotificationTemplateSchema.$columns
@@ -3024,6 +3043,25 @@ export class Positions202712Schema extends BaseModel {
   declare tripId: string | null
   @column()
   declare vehicleId: string | null
+}
+
+export class PushTokenSchema extends BaseModel {
+  static $columns = ['createdAt', 'deviceName', 'id', 'lastSeenAt', 'platform', 'token', 'userId'] as const
+  $columns = PushTokenSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare deviceName: string | null
+  @column({ isPrimary: true })
+  declare id: string
+  @column.dateTime()
+  declare lastSeenAt: DateTime
+  @column()
+  declare platform: string | null
+  @column()
+  declare token: string
+  @column()
+  declare userId: string
 }
 
 export class ReportJobSchema extends BaseModel {
