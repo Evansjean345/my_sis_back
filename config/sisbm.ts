@@ -64,6 +64,20 @@ const sisbmConfig = {
   },
 
   /**
+   * Moteur de règles — exécution des règles (migration 042) : notifications
+   * SMS / e-mail / push aux utilisateurs du client et coupure moteur.
+   * `immobilization.enabled` reste l'interrupteur général des coupures.
+   */
+  rules: {
+    /** `false` : les règles ne s'appliquent plus (configuration conservée). */
+    enabled: env.get('RULE_ENGINE_ENABLED', true),
+    /** Un événement plus ancien (rattrapage, trames en différé) ne déclenche aucune règle. */
+    maxEventAgeMinutes: env.get('RULE_ENGINE_MAX_EVENT_AGE_MINUTES', 15),
+    /** Attente de l'arrêt du véhicule avant d'abandonner une coupure demandée par une règle. */
+    cutWaitMinutes: env.get('RULE_ENGINE_CUT_WAIT_MINUTES', 30),
+  },
+
+  /**
    * Immobilisation planifiée — moteur `node ace sisbm:schedules:enforce`.
    *
    * Le moteur passe par les cas d'usage d'immobilisation : `immobilization.enabled`

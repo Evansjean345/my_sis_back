@@ -1178,6 +1178,41 @@ Content-Type: application/json
 GET {{api}}/admin/rules?organizationId={{orgId}}
 Authorization: Bearer {{superToken}}
 
+### ── EXÉCUTION DES RÈGLES (migration 042) ─────────────────────
+### Une règle active s'applique à chaque événement enregistré : « Envoyer une notification »
+### → SMS / e-mail / push aux utilisateurs ACTIFS du client ; « Couper le moteur » → coupure
+### envoyée seulement à l'arrêt (attente jusqu'à RULE_ENGINE_CUT_WAIT_MINUTES, 30 min).
+
+### règle complète : entrée dans une zone interdite → notifier et couper le moteur
+POST {{api}}/rules
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Entrée au port : alerter et couper",
+  "trigger": "geofence_entry",
+  "conditions": [
+    { "field": "zone", "operator": "eq", "value": "{{geofenceId}}", "target": { "type": "all" } }
+  ],
+  "actions": [
+    { "type": "notify", "value": "", "channels": ["push", "sms", "email"] },
+    { "type": "command", "value": "engine_cut" }
+  ],
+  "severity": "critical"
+}
+
+### historique des déclenchements de MES règles (filtres : ruleId, vehicleId, status, from, to)
+GET {{api}}/rules/executions?status=running&perPage=25
+Authorization: Bearer {{token}}
+
+### Super Admin : déclenchements des règles d'un client
+GET {{api}}/admin/rules/executions?organizationId={{orgId}}&from=2026-12-01&to=2026-12-31
+Authorization: Bearer {{superToken}}
+
+### annuler une coupure encore en attente de l'arrêt (409 E_CUT_NOT_WAITING sinon)
+POST {{api}}/rules/cuts/{{ruleCutId}}/cancel
+Authorization: Bearer {{token}}
+
 
 ### ═════════════════════════════ RAPPORTS DE TRAJETS (espace client)
 

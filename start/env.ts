@@ -153,6 +153,17 @@ export default await Env.create(new URL('../', import.meta.url), {
   | ALERT_EMAIL_RECIPIENTS (liste séparée par des virgules), à défaut le contact
   | de l'organisation plateforme (PLATFORM_ORGANIZATION_CODE, « sisbm »).
   */
+  /*
+  |----------------------------------------------------------
+  | Moteur de règles — exécution (migration 042)
+  |----------------------------------------------------------
+  | Notifications des règles (SMS / e-mail / push) et coupure moteur : la
+  | coupure attend l'arrêt du véhicule au plus RULE_ENGINE_CUT_WAIT_MINUTES.
+  */
+  RULE_ENGINE_ENABLED: Env.schema.boolean.optional(),
+  RULE_ENGINE_MAX_EVENT_AGE_MINUTES: Env.schema.number.optional(),
+  RULE_ENGINE_CUT_WAIT_MINUTES: Env.schema.number.optional(),
+
   NOTIFY_INCIDENT_EMAILS: Env.schema.boolean.optional(),
   NOTIFY_CRITICAL_ALERT_EMAILS: Env.schema.boolean.optional(),
   ALERT_EMAIL_RECIPIENTS: Env.schema.string.optional(),

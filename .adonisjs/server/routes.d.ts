@@ -165,6 +165,8 @@ export type ScannedRoutes = {
     'speed_policy.store': { paramsTuple?: []; params?: {} }
     'speed_policy.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'speed_policy.toggle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'rule_execution.index': { paramsTuple?: []; params?: {} }
+    'rule_execution.cancel_cut': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'rule.index': { paramsTuple?: []; params?: {} }
     'rule.store': { paramsTuple?: []; params?: {} }
     'rule.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -314,6 +316,8 @@ export type ScannedRoutes = {
     'admin.speed_policy.store_all': { paramsTuple?: []; params?: {} }
     'admin.speed_policy.update_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.speed_policy.toggle_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.rule_execution.index_all': { paramsTuple?: []; params?: {} }
+    'admin.rule_execution.cancel_cut_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.rule.index_all': { paramsTuple?: []; params?: {} }
     'admin.rule.store_all': { paramsTuple?: []; params?: {} }
     'admin.rule.update_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -419,6 +423,7 @@ export type ScannedRoutes = {
     'geofence.index': { paramsTuple?: []; params?: {} }
     'site.index': { paramsTuple?: []; params?: {} }
     'speed_policy.index': { paramsTuple?: []; params?: {} }
+    'rule_execution.index': { paramsTuple?: []; params?: {} }
     'rule.index': { paramsTuple?: []; params?: {} }
     'distributor.overview': { paramsTuple?: []; params?: {} }
     'distributor.offers': { paramsTuple?: []; params?: {} }
@@ -487,6 +492,7 @@ export type ScannedRoutes = {
     'admin.geofence.index_all': { paramsTuple?: []; params?: {} }
     'admin.site.index_all': { paramsTuple?: []; params?: {} }
     'admin.speed_policy.index_all': { paramsTuple?: []; params?: {} }
+    'admin.rule_execution.index_all': { paramsTuple?: []; params?: {} }
     'admin.rule.index_all': { paramsTuple?: []; params?: {} }
     'admin.incident.index_all': { paramsTuple?: []; params?: {} }
     'admin.incident.show_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -577,6 +583,7 @@ export type ScannedRoutes = {
     'geofence.index': { paramsTuple?: []; params?: {} }
     'site.index': { paramsTuple?: []; params?: {} }
     'speed_policy.index': { paramsTuple?: []; params?: {} }
+    'rule_execution.index': { paramsTuple?: []; params?: {} }
     'rule.index': { paramsTuple?: []; params?: {} }
     'distributor.overview': { paramsTuple?: []; params?: {} }
     'distributor.offers': { paramsTuple?: []; params?: {} }
@@ -645,6 +652,7 @@ export type ScannedRoutes = {
     'admin.geofence.index_all': { paramsTuple?: []; params?: {} }
     'admin.site.index_all': { paramsTuple?: []; params?: {} }
     'admin.speed_policy.index_all': { paramsTuple?: []; params?: {} }
+    'admin.rule_execution.index_all': { paramsTuple?: []; params?: {} }
     'admin.rule.index_all': { paramsTuple?: []; params?: {} }
     'admin.incident.index_all': { paramsTuple?: []; params?: {} }
     'admin.incident.show_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -731,6 +739,7 @@ export type ScannedRoutes = {
     'site.toggle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'speed_policy.store': { paramsTuple?: []; params?: {} }
     'speed_policy.toggle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'rule_execution.cancel_cut': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'rule.store': { paramsTuple?: []; params?: {} }
     'rule.toggle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'distributor.store_client': { paramsTuple?: []; params?: {} }
@@ -773,6 +782,7 @@ export type ScannedRoutes = {
     'admin.site.toggle_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.speed_policy.store_all': { paramsTuple?: []; params?: {} }
     'admin.speed_policy.toggle_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.rule_execution.cancel_cut_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.rule.store_all': { paramsTuple?: []; params?: {} }
     'admin.rule.toggle_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.incident.store_all': { paramsTuple?: []; params?: {} }

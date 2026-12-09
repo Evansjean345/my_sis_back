@@ -136,6 +136,16 @@ import {
 } from '#infrastructure/persistence/repositories/event_repository'
 import { LucidEventReader } from '#infrastructure/persistence/readers/event_reader'
 import { hostname } from 'node:os'
+import { EvaluateRules } from '#application/policy/use_cases/evaluate_rules'
+import { ProcessRuleEngineCuts } from '#application/policy/use_cases/process_rule_engine_cuts'
+import { UseCaseRuleEngineCommandIssuer } from '#application/policy/rule_engine_command_issuer'
+import { RuleNotifications } from '#application/notification/handlers/rule_notifications'
+import {
+  LucidRuleCutStore,
+  LucidRuleEvaluationReader,
+  LucidRuleExecutionStore,
+} from '#infrastructure/persistence/repositories/rule_execution_repository'
+import { LucidRuleNotificationReader } from '#infrastructure/persistence/readers/rule_notification_reader'
 
 /**
  * =========================================================================
@@ -611,12 +621,26 @@ export default class ContainerProvider {
         }
       )
     })
+    // Moteur de règles : SMS / e-mail / push aux utilisateurs du client (migration 042).
+    this.app.container.singleton(RuleNotifications, async (resolver) => {
+      return new RuleNotifications(
+        {
+          reader: new LucidRuleNotificationReader(),
+          sms: await resolver.make(SmsSender),
+          email: await resolver.make(EmailSender),
+          push: await resolver.make(PushSender),
+          tokens: await resolver.make(LucidPushTokenRepository),
+        },
+        { brand: sisbmConfig.sms.brand }
+      )
+    })
     this.app.container.singleton(OutboxDispatcher, async (resolver) => {
       return new OutboxDispatcher(
         [
           await resolver.make(IdentityNotifications),
           await resolver.make(CommandFailureEvents),
           await resolver.make(IncidentNotifications),
+          await resolver.make(RuleNotifications),
         ],
         {
           batchSize: cfg.batchSize,
@@ -639,6 +663,35 @@ export default class ContainerProvider {
     const store = new LucidEventStore()
     const states = new LucidTrackerEventStateStore()
     this.app.container.singleton(RecordEvents, () => new RecordEvents(store, new SystemClock()))
+
+    /**
+     * Moteur de règles (migration 042) : les règles ACTIVES du client sont
+     * appliquées après l'enregistrement des événements. Les coupures passent
+     * par les cas d'usage d'immobilisation (CM-07, CM-09, interrupteur général).
+     */
+    const regles = sisbmConfig.rules
+    this.app.container.singleton(ProcessRuleEngineCuts, async (r) => {
+      return new ProcessRuleEngineCuts(
+        new LucidRuleCutStore(),
+        new UseCaseRuleEngineCommandIssuer(
+          await r.make(RequestImmobilization),
+          await r.make(DispatchEngineCommand),
+          await r.make(CancelEngineCommand)
+        ),
+        new SystemClock()
+      )
+    })
+    this.app.container.singleton(EvaluateRules, async (r) => {
+      return new EvaluateRules(
+        new LucidRuleEvaluationReader(),
+        new LucidRuleExecutionStore(),
+        await r.make(ProcessRuleEngineCuts),
+        new SystemClock(),
+        { maxEventAgeMinutes: regles.maxEventAgeMinutes, cutWaitMinutes: regles.cutWaitMinutes },
+        (err, context) => logger.error({ err, ...context }, '[rules] règle non appliquée')
+      )
+    })
+
     this.app.container.singleton(DetectTrackerEvents, async (r) => {
       return new DetectTrackerEvents(
         states,
@@ -646,7 +699,11 @@ export default class ContainerProvider {
         await r.make(RecordEvents),
         DEFAULT_EVENT_THRESHOLDS,
         (err, deviceId) =>
-          logger.error({ err, deviceId }, '[events] détection impossible sur les trames du boîtier')
+          logger.error(
+            { err, deviceId },
+            '[events] détection impossible sur les trames du boîtier'
+          ),
+        regles.enabled ? await r.make(EvaluateRules) : undefined
       )
     })
     this.app.container.singleton(ScanEventWatchdogs, async (r) => {
@@ -662,8 +719,11 @@ export default class ContainerProvider {
       return new CommandFailureEvents(new LucidCommandContextReader(), await r.make(RecordEvents))
     })
     this.app.container.singleton(ScheduleViolationEvents, async (r) => {
-      return new ScheduleViolationEvents(await r.make(RecordEvents), (err, vehicleId) =>
-        logger.error({ err, vehicleId }, '[events] conduite hors horaires non enregistrée')
+      return new ScheduleViolationEvents(
+        await r.make(RecordEvents),
+        (err, vehicleId) =>
+          logger.error({ err, vehicleId }, '[events] conduite hors horaires non enregistrée'),
+        regles.enabled ? await r.make(EvaluateRules) : undefined
       )
     })
     this.app.container.singleton(LucidEventReader, () => new LucidEventReader())

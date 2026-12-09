@@ -9,7 +9,9 @@ import type { CommandOptions } from '@adonisjs/core/types/ace'
  * Ce qu'aucune trame ne peut signaler :
  *   - « Tracker hors ligne » : aucune communication depuis 30 min
  *     (`DEFAULT_EVENT_THRESHOLDS.trackerOfflineMinutes`) ;
- *   - « Abonnement expiré » : abonnement actif dont la date de fin est passée.
+ *   - « Abonnement expiré » : abonnement actif dont la date de fin est passée ;
+ *   - moteur de règles : coupures moteur en attente de l'arrêt du véhicule,
+ *     retentées (véhicule silencieux) ou abandonnées à leur échéance.
  *
  * Chaque constat passe par la chaîne événement → alerte → incident, comme
  * les événements des trames.
@@ -34,8 +36,18 @@ export default class EventsScan extends BaseCommand {
   async run() {
     const { ScanEventWatchdogs } = await import('#application/event/use_cases/scan_event_watchdogs')
     const scan = await this.app.container.make(ScanEventWatchdogs)
+    const { ProcessRuleEngineCuts } =
+      await import('#application/policy/use_cases/process_rule_engine_cuts')
+    const coupures = await this.app.container.make(ProcessRuleEngineCuts)
 
     const passage = async () => {
+      // Moteur de règles : coupures en attente de l'arrêt (retentées, ou expirées).
+      const c = await coupures.execute()
+      if (c.issued + c.failed + c.expired > 0) {
+        this.logger.info(
+          `règles : ${c.issued} coupure(s) émise(s), ${c.failed} refusée(s), ${c.expired} expirée(s), ${c.waiting} en attente`
+        )
+      }
       const r = await scan.execute()
       if (r.recorded > 0) {
         this.logger.info(

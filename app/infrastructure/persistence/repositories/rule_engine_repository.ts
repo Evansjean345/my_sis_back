@@ -534,10 +534,11 @@ export async function listRules(organizationId: string | null): Promise<RuleDto[
       'p.updated_at',
       'o.name as org_name',
       'o.code as org_code',
+      // Déclenchements (migration 042) : toute exécution, coupure en attente comprise.
       db.raw(`(SELECT count(*)::int FROM policy_executions e
-                WHERE e.policy_id = p.id AND e.status IN ('succeeded','partial')) as trigger_count`),
+                WHERE e.policy_id = p.id AND e.status <> 'skipped') as trigger_count`),
       db.raw(`(SELECT max(e.started_at) FROM policy_executions e
-                WHERE e.policy_id = p.id AND e.status IN ('succeeded','partial')) as last_triggered_at`)
+                WHERE e.policy_id = p.id AND e.status <> 'skipped') as last_triggered_at`)
     )
   const ids = rows.map((r: any) => r.id)
   const actions = ids.length

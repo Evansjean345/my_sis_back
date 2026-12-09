@@ -1,11 +1,17 @@
 import type { TelemetryFrame } from '#application/telemetry/dto/telemetry_frame'
 import type { TrackerEventSink } from '#application/telemetry/ports'
-import type { GeofenceLocator, TrackerEventStateStore } from '#application/event/ports'
+import type {
+  GeofenceLocator,
+  RuleEngineSink,
+  TrackerEventStateStore,
+} from '#application/event/ports'
 import type { RecordEvents, RecordEventsOutput } from '#application/event/use_cases/record_events'
 import type { EventThresholds } from '#domain/event/code_legacy/event/event_thresholds'
 import type {
   GeofenceHit,
   TrackerContext,
+  TrackerDetection,
+  TrackerEventState,
   TrackerSignals,
 } from '#domain/event/code_legacy/event/event_types'
 import { locationOf } from '#domain/event/event_policy'
@@ -54,7 +60,10 @@ export function trackerSignalsOf(
  *   ① zones et sites contenant les positions valides (une requête par lot) ;
  *   ② détection dans le domaine (`detectTrackerEvents`) avec la mémoire du boîtier ;
  *   ③ enregistrement (`RecordEvents`) : alertes, incidents, résolutions ;
- *   ④ nouvelle mémoire enregistrée.
+ *   ④ nouvelle mémoire enregistrée ;
+ *   ⑤ moteur de règles (facultatif) : événements enregistrés et arrêt en
+ *     cours du véhicule ; les coupures en attente sont retentées une fois les
+ *     positions du lot enregistrées (`afterPositions`).
  *
  * Au mieux : une erreur ici est signalée (`onError`) mais n'interrompt jamais
  * l'ingestion des positions.
@@ -65,8 +74,22 @@ export class DetectTrackerEvents implements TrackerEventSink {
     private readonly geofences: GeofenceLocator,
     private readonly recorder: RecordEvents,
     private readonly thresholds: EventThresholds,
-    private readonly onError: (err: unknown, deviceId: string) => void = () => {}
+    private readonly onError: (err: unknown, deviceId: string) => void = () => {},
+    /** Moteur de règles (migration 042) : notifications et coupures des règles du client. */
+    private readonly rules?: RuleEngineSink
   ) {}
+
+  /** Positions du lot enregistrées par l'ingestion : coupures des règles retentées. */
+  async afterPositions(input: {
+    device: { deviceId: string; organizationId: string; vehicleId: string | null }
+  }): Promise<void> {
+    if (!this.rules || !input.device.vehicleId) return
+    try {
+      await this.rules.afterPositions({ vehicleId: input.device.vehicleId })
+    } catch (err) {
+      this.onError(err, input.device.deviceId)
+    }
+  }
 
   async onFrames(input: {
     device: { deviceId: string; organizationId: string; vehicleId: string | null }
@@ -124,6 +147,41 @@ export class DetectTrackerEvents implements TrackerEventSink {
       recoveries: detection.recoveries,
     })
     await this.states.save(ctx, detection.state)
+    if (this.rules && ctx.vehicleId) await this.regles(ctx, ctx.vehicleId, previous, detection, out)
     return out
+  }
+
+  /** ⑤ Règles du client : événements tout juste enregistrés, puis arrêt du véhicule. */
+  private async regles(
+    ctx: TrackerContext,
+    vehicleId: string,
+    previous: TrackerEventState | null,
+    detection: TrackerDetection,
+    out: RecordEventsOutput
+  ): Promise<void> {
+    const enregistres = detection.events.flatMap((event, i) => {
+      const eventId = out.outcomes[i]?.eventId
+      return eventId ? [{ event, eventId }] : []
+    })
+    if (enregistres.length > 0) {
+      await this.rules!.onEvents({ events: enregistres, source: 'tracker' })
+    }
+
+    const derniere = detection.state.lastRecordedAt
+    if (!derniere) return
+    const at = new Date(derniere)
+    const depuis = detection.state.stoppedSince ?? previous?.stoppedSince ?? null
+    if (!depuis) return
+    const debut = new Date(depuis)
+    // Arrêt en cours, ou terminé dans ce lot (le véhicule est reparti).
+    const termine = detection.state.stoppedSince === null
+    await this.rules!.onStop({
+      organizationId: ctx.organizationId,
+      vehicleId,
+      stoppedSince: debut,
+      minutes: Math.max(0, (at.getTime() - debut.getTime()) / 60_000),
+      ended: termine,
+      at,
+    })
   }
 }

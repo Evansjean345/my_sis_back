@@ -3,6 +3,7 @@ import type {
   AlertListQuery,
   AlertStatusChange,
   AlertView,
+  DetectedEvent,
   EventListPage,
   EventListQuery,
   EventOutcome,
@@ -76,4 +77,32 @@ export interface EventReader {
   listAlerts(query: AlertListQuery): Promise<AlertListPage>
   findAlert(alertId: string): Promise<AlertView | null>
   changeAlertStatus(alertId: string, change: AlertStatusChange): Promise<AlertView>
+}
+
+/**
+ * Moteur de règles branché sur la chaîne des événements (migration 042).
+ * Implémenté par `EvaluateRules` ; au mieux : ne lève jamais.
+ */
+export interface RuleEngineSink {
+  /**
+   * Événements tout juste ENREGISTRÉS (doublons exclus).
+   * `tracker` : trames du boîtier — la coupure attend l'enregistrement des
+   * positions (`afterPositions`) ; `schedule` : moteur des plages horaires —
+   * la coupure est tentée tout de suite.
+   */
+  onEvents(input: {
+    events: readonly { event: DetectedEvent; eventId: string }[]
+    source: 'tracker' | 'schedule'
+  }): Promise<void>
+  /** Arrêt en cours ou qui vient de se terminer (règle « temps de stationnement »). */
+  onStop(input: {
+    organizationId: string
+    vehicleId: string
+    stoppedSince: Date
+    minutes: number
+    ended: boolean
+    at: Date
+  }): Promise<void>
+  /** Positions du lot enregistrées : les coupures en attente du véhicule sont retentées. */
+  afterPositions(input: { vehicleId: string }): Promise<void>
 }

@@ -2032,11 +2032,54 @@ export class PolicyActionSchema extends BaseModel {
   declare updatedAt: DateTime
 }
 
+export class PolicyEngineCutSchema extends BaseModel {
+  static $columns = ['attempts', 'commandId', 'createdAt', 'executionId', 'expiresAt', 'id', 'lastAttemptAt', 'lastErrorCode', 'lastErrorMessage', 'note', 'organizationId', 'policyId', 'reason', 'resolvedAt', 'status', 'updatedAt', 'vehicleId'] as const
+  $columns = PolicyEngineCutSchema.$columns
+  @column()
+  declare attempts: number
+  @column()
+  declare commandId: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare executionId: bigint | number
+  @column.dateTime()
+  declare expiresAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column.dateTime()
+  declare lastAttemptAt: DateTime | null
+  @column()
+  declare lastErrorCode: string | null
+  @column()
+  declare lastErrorMessage: string | null
+  @column()
+  declare note: string | null
+  @column()
+  declare organizationId: string
+  @column()
+  declare policyId: string
+  @column()
+  declare reason: string
+  @column.dateTime()
+  declare resolvedAt: DateTime | null
+  @column()
+  declare status: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare vehicleId: string
+}
+
 export class PolicyExecutionSchema extends BaseModel {
-  static $columns = ['actionsResult', 'errorMessage', 'eventId', 'finishedAt', 'id', 'policyId', 'policyVersion', 'startedAt', 'status', 'vehicleId'] as const
+  static $columns = ['actionsResult', 'context', 'dedupKey', 'errorMessage', 'eventId', 'finishedAt', 'id', 'organizationId', 'policyId', 'policyVersion', 'startedAt', 'status', 'triggerType', 'vehicleId'] as const
   $columns = PolicyExecutionSchema.$columns
   @column()
   declare actionsResult: any
+  @column()
+  declare context: any
+  @column()
+  declare dedupKey: string | null
   @column()
   declare errorMessage: string | null
   @column()
@@ -2046,6 +2089,8 @@ export class PolicyExecutionSchema extends BaseModel {
   @column({ isPrimary: true })
   declare id: bigint | number
   @column()
+  declare organizationId: string | null
+  @column()
   declare policyId: string
   @column()
   declare policyVersion: number
@@ -2053,6 +2098,8 @@ export class PolicyExecutionSchema extends BaseModel {
   declare startedAt: DateTime
   @column()
   declare status: string
+  @column()
+  declare triggerType: string | null
   @column()
   declare vehicleId: string | null
 }

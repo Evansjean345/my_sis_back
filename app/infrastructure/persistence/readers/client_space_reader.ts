@@ -26,6 +26,13 @@ export class LucidClientSpaceReader implements ClientSpaceReader {
                 WHERE sp.organization_id = o.id AND sp.deleted_at IS NULL) AS speed_policies,
               (SELECT count(*) FROM policies p
                 WHERE p.organization_id = o.id AND p.deleted_at IS NULL) AS rules,
+              (SELECT count(*) FROM policies p
+                WHERE p.organization_id = o.id AND p.deleted_at IS NULL AND p.is_active) AS active_rules,
+              (SELECT count(*) FROM policy_executions e
+                WHERE e.organization_id = o.id AND e.status <> 'skipped'
+                  AND e.started_at >= now() - interval '24 hours') AS rule_executions_24h,
+              (SELECT count(*) FROM policy_engine_cuts c
+                WHERE c.organization_id = o.id AND c.status = 'waiting') AS waiting_rule_cuts,
               (SELECT count(*) FROM incidents i
                 WHERE i.organization_id = o.id AND i.status IN ('open', 'in_progress')) AS open_incidents
          FROM organizations o
@@ -51,6 +58,9 @@ export class LucidClientSpaceReader implements ClientSpaceReader {
         zones: n(l.zones),
         speedPolicies: n(l.speed_policies),
         rules: n(l.rules),
+        activeRules: n(l.active_rules),
+        ruleExecutions24h: n(l.rule_executions_24h),
+        waitingRuleCuts: n(l.waiting_rule_cuts),
         openIncidents: n(l.open_incidents),
       },
     }

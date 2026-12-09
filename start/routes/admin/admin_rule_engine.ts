@@ -4,6 +4,8 @@ const SpeedPolicyController = () =>
   import('#presentation/http/controllers/policy/speed_policy_controller')
 const RuleController = () => import('#presentation/http/controllers/policy/rule_controller')
 const SiteController = () => import('#presentation/http/controllers/policy/site_controller')
+const RuleExecutionController = () =>
+  import('#presentation/http/controllers/policy/rule_execution_controller')
 
 /**
  * Moteur de règles de TOUS les clients (plateforme) : `?organizationId=` filtre
@@ -43,6 +45,9 @@ export const adminRuleEngineRoutes = () => {
 
   router
     .group(() => {
+      // Exécutions des règles (migration 042) : historique, coupures en attente.
+      router.get('/executions', [RuleExecutionController, 'indexAll'])
+      router.post('/cuts/:id/cancel', [RuleExecutionController, 'cancelCutAll'])
       router.get('/', [RuleController, 'indexAll'])
       router.post('/', [RuleController, 'storeAll'])
       router.patch('/:id', [RuleController, 'updateAll'])

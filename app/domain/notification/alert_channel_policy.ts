@@ -75,7 +75,7 @@ export function severityLabel(severity: string): string {
 }
 
 /** Retire les caractères hors GSM-7 les plus courants (accents circonflexes, guillemets). */
-function gsm7(s: string): string {
+export function gsm7(s: string): string {
   return s
     .normalize('NFD')
     .replace(/[̧̂̈]/g, '')

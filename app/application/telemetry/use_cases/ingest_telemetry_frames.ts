@@ -337,7 +337,11 @@ export class IngestTelemetryFrames implements UseCase<IngestTelemetryInput, Inge
       return Ok(undefined)
     })
 
-    if (resultat.ok) await this.publierTrajets(device.organizationId, enDirect)
+    if (resultat.ok) {
+      await this.publierTrajets(device.organizationId, enDirect)
+      // Moteur de règles : coupures en attente retentées avec les positions enregistrées.
+      await this.trackerEvents?.afterPositions?.({ device })
+    }
     return resultat
   }
 

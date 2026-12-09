@@ -4,6 +4,8 @@ const SpeedPolicyController = () =>
   import('#presentation/http/controllers/policy/speed_policy_controller')
 const RuleController = () => import('#presentation/http/controllers/policy/rule_controller')
 const SiteController = () => import('#presentation/http/controllers/policy/site_controller')
+const RuleExecutionController = () =>
+  import('#presentation/http/controllers/policy/rule_execution_controller')
 
 /**
  * Moteur de règles de MON organisation (migration 032) : zones, politiques de
@@ -45,6 +47,9 @@ export const ruleEngineRoutes = () => {
 
   router
     .group(() => {
+      // Exécutions des règles (migration 042) : historique, coupures en attente.
+      router.get('/executions', [RuleExecutionController, 'index'])
+      router.post('/cuts/:id/cancel', [RuleExecutionController, 'cancelCut'])
       router.get('/', [RuleController, 'index'])
       router.post('/', [RuleController, 'store'])
       router.patch('/:id', [RuleController, 'update'])

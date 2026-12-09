@@ -3,6 +3,10 @@ import { GEOFENCE_KINDS, GEOFENCE_SHAPES } from '#domain/policy/code_legacy/rule
 import { RULE_ENGINE_ACTION_TYPES } from '#domain/policy/code_legacy/rule/rule_actions'
 import { SEVERITIES } from '#domain/policy/code_legacy/rule/rule_event_severity'
 import { RULE_TRIGGERS } from '#domain/policy/code_legacy/rule/rule_event_types'
+import {
+  RULE_EXECUTION_FILTER_STATUSES,
+  RULE_EXECUTIONS_MAX_PER_PAGE,
+} from '#domain/policy/code_legacy/rule/rule_execution_history'
 import { RULE_FIELDS } from '#domain/policy/code_legacy/rule/rule_fields'
 import { NOTIFICATION_CHANNELS } from '#domain/policy/code_legacy/rule/rule_notification_channels'
 import { RULE_OPERATORS } from '#domain/policy/code_legacy/rule/rule_operators'
@@ -136,4 +140,24 @@ export const toggleValidator = vine.compile(vine.object({ active: vine.boolean()
 // (sert aussi à GET /admin/sites?organizationId=)
 export const ruleEngineListValidator = vine.compile(
   vine.object({ organizationId: vine.string().uuid().optional() })
+)
+
+/** Historique des exécutions des règles (migration 042). */
+export const listRuleExecutionsValidator = vine.compile(
+  vine.object({
+    organizationId: vine.string().uuid().optional(),
+    ruleId: vine.string().uuid().optional(),
+    vehicleId: vine.string().uuid().optional(),
+    status: vine.enum(RULE_EXECUTION_FILTER_STATUSES).optional(),
+    from: vine
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional(),
+    to: vine
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional(),
+    page: vine.number().withoutDecimals().min(1).optional(),
+    perPage: vine.number().withoutDecimals().min(1).max(RULE_EXECUTIONS_MAX_PER_PAGE).optional(),
+  })
 )

@@ -208,6 +208,52 @@ ${p.resolution ? `<div style="margin:0;padding:12px 16px;background:#f0fdf4;bord
     }
   },
 
+  /** Règle du moteur de règles déclenchée, pour les utilisateurs du client (migration 042). */
+  ruleTriggered(p: {
+    brand: string
+    ruleName: string
+    severityLabel: string
+    eventLabel: string
+    detail: string | null
+    organizationName: string
+    vehicleRegistration: string | null
+    occurredAt: string
+    location: { lat: number; lng: number } | null
+    /** Coupure moteur demandée par la même règle. */
+    engineCut: boolean
+  }): RenderedEmail {
+    const subject = `${p.brand} - ${p.eventLabel}${p.vehicleRegistration ? ` (${p.vehicleRegistration})` : ''} : règle « ${p.ruleName} »`
+    const carte = p.location
+      ? `https://www.openstreetmap.org/?mlat=${p.location.lat}&mlon=${p.location.lng}#map=16/${p.location.lat}/${p.location.lng}`
+      : null
+    const coupure =
+      "La règle demande aussi la coupure du moteur : elle n'est envoyée qu'une fois le véhicule à l'arrêt."
+    const text = `${p.severityLabel} : ${p.eventLabel}${p.detail ? ` (${p.detail})` : ''}\nRègle : ${p.ruleName}\nClient : ${p.organizationName}${p.vehicleRegistration ? `\nVéhicule : ${p.vehicleRegistration}` : ''}\nLe : ${p.occurredAt}${carte ? `\nPosition : ${carte}` : ''}${p.engineCut ? `\n\n${coupure}` : ''}\n\n${p.brand}`
+    const ligne = (l: string, v: string) =>
+      `<tr><td style="padding:4px 16px 4px 0;color:#6b7280">${l}</td><td style="padding:4px 0">${v}</td></tr>`
+    const contenu = `<p style="margin:0 0 16px;font-weight:bold;color:#0b3d63">${escapeHtml(p.severityLabel)} : ${escapeHtml(p.eventLabel)}${p.detail ? ` (${escapeHtml(p.detail)})` : ''}</p>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 16px;font-size:14px">
+${ligne('Règle', escapeHtml(p.ruleName))}
+${ligne('Client', escapeHtml(p.organizationName))}
+${p.vehicleRegistration ? ligne('Véhicule', escapeHtml(p.vehicleRegistration)) : ''}
+${ligne('Le', escapeHtml(p.occurredAt))}
+${carte ? ligne('Position', `<a href="${carte}" style="color:#0b3d63">Voir sur la carte</a>`) : ''}
+</table>
+${p.engineCut ? `<p style="margin:0;padding:12px;background:#fef3f2;border-radius:6px;color:#b42318">${escapeHtml(coupure)}</p>` : ''}`
+    return {
+      templateCode: 'rule.email',
+      subject,
+      html: gabarit(
+        p.brand,
+        subject,
+        contenu,
+        'Message envoyé automatiquement par le moteur de règles de votre espace.'
+      ),
+      text,
+      journalBody: text,
+    }
+  },
+
   /** Alerte critique, pour l'équipe SISBM. */
   criticalAlert(p: {
     brand: string

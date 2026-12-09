@@ -127,4 +127,12 @@ export interface TrackerEventSink {
      */
     positionTrusted?: (frame: TelemetryFrame) => boolean
   }): Promise<void>
+  /**
+   * Positions du lot ENREGISTRÉES (après le COMMIT) : le moteur de règles
+   * retente les coupures en attente avec la position la plus récente.
+   * Facultatif ; au mieux : ne lève jamais.
+   */
+  afterPositions?(input: {
+    device: { deviceId: string; organizationId: string; vehicleId: string | null }
+  }): Promise<void>
 }
