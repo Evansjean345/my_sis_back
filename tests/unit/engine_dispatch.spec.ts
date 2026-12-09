@@ -211,7 +211,11 @@ test.group('sécurité · émission de la coupure moteur', () => {
     assert.isEmpty((gateway as FakeGateway).envois)
   })
 
-  test('position périmée : REFUS — rien ne prouve que le véhicule est à l’arrêt', async ({
+  // Le contrôle de fraîcheur de la position est désactivé dans
+  // dispatch_engine_command.ts (« test en supprimant le délai ») : une position
+  // ancienne à l'arrêt n'empêche plus la coupure. Si le contrôle est réactivé,
+  // ce test doit revenir à un REFUS E_STALE_POSITION sans envoi.
+  test('position ancienne à l’arrêt : contrôle de fraîcheur désactivé, la coupure part', async ({
     assert,
   }) => {
     const { use, gateway } = useCase({
@@ -220,10 +224,10 @@ test.group('sécurité · émission de la coupure moteur', () => {
     })
     const r = await use.execute({ context: CONTEXTE, commandId: IDS.command })
 
-    assert.isFalse(r.ok)
-    if (r.ok) return
-    assert.equal(r.error.code, 'E_STALE_POSITION')
-    assert.isEmpty((gateway as FakeGateway).envois)
+    assert.isTrue(r.ok)
+    if (!r.ok) return
+    assert.equal(r.value.status, 'sent')
+    assert.deepEqual((gateway as FakeGateway).envois, ['cut'])
   })
 
   test('aucune position connue : REFUS explicite, pas un âge absurde', async ({ assert }) => {

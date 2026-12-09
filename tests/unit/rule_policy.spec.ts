@@ -215,7 +215,10 @@ test.group('Zones et politiques de vitesse', () => {
       limitKph: 50,
     }
     assert.isNull(speedPolicyProblem(p))
-    assert.match(speedPolicyProblem({ ...p, limitKph: 250 })!, /5 et 200/)
+    // Limite autorisée : SPEED_LIMIT_MIN_KPH (5) – SPEED_LIMIT_MAX_KPH (400).
+    assert.isNull(speedPolicyProblem({ ...p, limitKph: 250 }))
+    assert.match(speedPolicyProblem({ ...p, limitKph: 401 })!, /5 et 400/)
+    assert.match(speedPolicyProblem({ ...p, limitKph: 4 })!, /5 et 400/)
     assert.match(speedPolicyProblem({ ...p, scope: 'zone' })!, /zone/)
     assert.match(speedPolicyProblem({ ...p, scope: 'vehicle' })!, /véhicule/)
   })
