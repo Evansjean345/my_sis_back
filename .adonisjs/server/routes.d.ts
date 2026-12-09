@@ -286,6 +286,7 @@ export type ScannedRoutes = {
     'admin.driver_group.assign': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.driver_group.unassign': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'memberId': ParamValue} }
     'admin.driver_group.audit_logs_of_group': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.sms.index': { paramsTuple?: []; params?: {} }
     'admin.sms.balance': { paramsTuple?: []; params?: {} }
     'admin.sms.top_up': { paramsTuple?: []; params?: {} }
     'admin.offer.features': { paramsTuple?: []; params?: {} }
@@ -476,6 +477,7 @@ export type ScannedRoutes = {
     'admin.driver_group.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.driver_group.members': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.driver_group.audit_logs_of_group': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.sms.index': { paramsTuple?: []; params?: {} }
     'admin.sms.balance': { paramsTuple?: []; params?: {} }
     'admin.offer.features': { paramsTuple?: []; params?: {} }
     'admin.offer.index': { paramsTuple?: []; params?: {} }
@@ -633,6 +635,7 @@ export type ScannedRoutes = {
     'admin.driver_group.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.driver_group.members': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.driver_group.audit_logs_of_group': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.sms.index': { paramsTuple?: []; params?: {} }
     'admin.sms.balance': { paramsTuple?: []; params?: {} }
     'admin.offer.features': { paramsTuple?: []; params?: {} }
     'admin.offer.index': { paramsTuple?: []; params?: {} }

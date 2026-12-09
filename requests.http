@@ -885,6 +885,17 @@ Content-Type: application/json
   "password_confirmation": "NouveauMotDePasse2026!"
 }
 
+### ═════════════════════════════ SMS ENVOYÉS (super administrateur, lecture seule)
+### Table notifications, canal sms. Filtres : organizationId, status, templateCode,
+### search (numéro, texte, destinataire), from/to (AAAA-MM-JJ), page, perPage (≤ 100).
+### meta.counts : par statut (mêmes filtres hors statut) · meta.segments : segments facturés.
+GET {{api}}/admin/sms?page=1&perPage=25
+Authorization: Bearer {{superToken}}
+
+###
+GET {{api}}/admin/sms?status=failed&from=2026-12-01
+Authorization: Bearer {{superToken}}
+
 ### ═════════════════════════════ SOLDE SMS (super administrateur)
 ### crédits plateforme + compte Twilio (solde USD, SMS du mois)
 GET {{api}}/admin/sms/balance
