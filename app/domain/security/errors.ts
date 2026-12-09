@@ -108,39 +108,3 @@ export class DeviceNotEquippedError extends DomainError {
     super("Le tracker installé ne dispose pas d'un relais de coupure moteur.", { deviceId })
   }
 }
-
-/**
- * Aucune position n'a JAMAIS été reçue pour ce véhicule.
- *
- * À distinguer d'une position périmée : il n'y a rien à périmer. La cause est
- * en amont (boîtier non monté, ingestion arrêtée, boîtier muet), et le message
- * doit le dire — sinon on annonce « position vieille de 1 789 178 587 s ».
- */
-//aucune position reçu pour un vehicle
-export class NoPositionError extends DomainError {
-  readonly code = 'E_NO_POSITION'
-  readonly httpStatus = 422
-
-  constructor(vehicleId: string) {
-    super(
-      "Aucune position n'a jamais été reçue pour ce véhicule : impossible de " +
-        "vérifier qu'il est à l'arrêt. Vérifier que le boîtier est monté, que " +
-        "l'ingestion tourne (node ace sisbm:ingest) et qu'il émet bien.",
-      { vehicleId }
-    )
-  }
-}
-
-//limitation de la dernière position connue
-export class StalePositionError extends DomainError {
-  readonly code = 'E_STALE_POSITION'
-  readonly httpStatus = 422
-
-  constructor(ageSeconds: number, maxAgeSeconds: number) {
-    super(
-      `La dernière position connue date de ${ageSeconds} s (maximum toléré ${maxAgeSeconds} s). ` +
-        "Impossible de garantir que le véhicule est à l'arrêt.",
-      { ageSeconds, maxAgeSeconds }
-    )
-  }
-}

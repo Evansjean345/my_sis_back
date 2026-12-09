@@ -17,7 +17,6 @@ import {
 import {
   CommandExpiredError,
   InvalidTransitionError,
-  UnsafeSpeedError,
   VehicleInMotionError,
 } from '#domain/security/errors'
 //evenements
@@ -101,7 +100,8 @@ export class DeviceCommand extends AggregateRoot<CommandId> {
     reason: Reason
     origin: CommandOrigin
     requestedBy: ActorId | null
-    currentSpeed: Speed
+    /** Dernière vitesse connue ; `null` sans position (la coupure est alors permise). */
+    currentSpeed: Speed | null
     ignition: boolean | null
     safetySpeedLimit: Speed
     ttlMinutes: number //à definir le temps de traitement d'une commande
@@ -109,8 +109,8 @@ export class DeviceCommand extends AggregateRoot<CommandId> {
     policyId?: string | null
     alertId?: string | null
   }): Result<DeviceCommand> {
-    // ---- CM-07 : garde-fou de vitesse, non contournable
-    if (!input.currentSpeed.isAtOrBelow(input.safetySpeedLimit)) {
+    // ---- CM-07 : garde-fou de vitesse, non contournable quand la vitesse est connue
+    if (input.currentSpeed && !input.currentSpeed.isAtOrBelow(input.safetySpeedLimit)) {
       return Err(new VehicleInMotionError(input.currentSpeed.kph, input.safetySpeedLimit.kph))
     }
 
@@ -146,7 +146,7 @@ export class DeviceCommand extends AggregateRoot<CommandId> {
         vehicleId: input.vehicleId.value,
         origin: input.origin,
         requestedBy: input.requestedBy?.value ?? null,
-        speedAtRequestKph: input.currentSpeed.kph,
+        speedAtRequestKph: input.currentSpeed?.kph ?? null,
       })
     )
 
@@ -217,11 +217,9 @@ export class DeviceCommand extends AggregateRoot<CommandId> {
     const transition = this.ensureTransition('queued', input.now)
     if (!transition.ok) return transition
 
-    //vitesse non reçu et inconnue
-    if (this.props.commandType === 'engine_cut') {
-      if (!input.currentSpeed) {
-        return Err(new UnsafeSpeedError('Vitesse inconnue : coupure moteur refusée'))
-      }
+    // Coupure : aucune position exigée. Sans vitesse connue, la commande part ;
+    // une vitesse connue au-dessus du seuil (5 km/h) la refuse (CM-07).
+    if (this.props.commandType === 'engine_cut' && input.currentSpeed) {
       //vitesse non autorisé pour coupure du moteur <= 5 km/h
       if (!input.currentSpeed.isAtOrBelow(this.props.safetySpeedLimit)) {
         return Err(

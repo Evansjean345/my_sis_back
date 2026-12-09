@@ -24,8 +24,6 @@ import {
   CommandAlreadyInFlightError,
   DeviceNotEquippedError,
   ImmobilizationDisabledError,
-  NoPositionError,
-  //StalePositionError
 } from '#domain/security/errors'
 
 export interface RequestImmobilizationInput {
@@ -46,8 +44,6 @@ export interface RequestImmobilizationOutput {
 export interface ImmobilizationSettings {
   safetySpeedKph: number
   commandTtlMinutes: number
-  /** Au-delà de cet âge, la dernière position ne prouve plus rien. */
-  maxPositionAgeSeconds: number
 }
 
 /**
@@ -99,21 +95,13 @@ export class RequestImmobilization implements UseCase<
       return Err(new DeviceNotEquippedError(state.deviceId ?? 'aucun'))
     }
 
-    // ---- 3. fraîcheur de la position
-    // Une position vieille de dix minutes ne prouve pas que le véhicule est
-    // à l'arrêt. Refuser est le comportement sûr.
-    if (!state.recordedAt || !state.speed) {
-      return Err(new NoPositionError(input.vehicleId))
-    }
+    // ---- 3. vitesse connue
+    // Aucune position n'est exigée pour immobiliser : sans vitesse connue, la
+    // coupure est créée. Une vitesse connue au-dessus du seuil la refuse
+    // (CM-07, porté par l'agrégat).
     // Capturée hors fermeture : TypeScript ne conserve pas l'affinement de type
     // à l'intérieur du callback de transaction.
     const vitesse = state.speed
-    //120s pour convertir les positions
-    /*
-    const ageSeconds = Math.floor((now.getTime() - state.recordedAt.getTime()) / 1000)
-    if (ageSeconds > this.settings.maxPositionAgeSeconds) {
-      return Err(new StalePositionError(ageSeconds, this.settings.maxPositionAgeSeconds))
-    } */
 
     const safetyLimit = Speed.fromKph(this.settings.safetySpeedKph)
     if (!safetyLimit.ok) return safetyLimit
@@ -162,8 +150,7 @@ export class RequestImmobilization implements UseCase<
           resourceId: command.id.value,
           after: command.snapshot() as unknown as Record<string, unknown>,
           metadata: {
-            speedAtRequestKph: vitesse.kph,
-            // positionAgeSeconds: ageSeconds
+            speedAtRequestKph: vitesse?.kph ?? null,
           },
         })
 

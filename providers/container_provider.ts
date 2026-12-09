@@ -295,8 +295,6 @@ export default class ContainerProvider {
         {
           safetySpeedKph: immo.safetySpeedKph,
           commandTtlMinutes: immo.commandTtlMinutes,
-          //à supprimer
-          maxPositionAgeSeconds: immo.maxPositionAgeSeconds,
         }
       )
     })
@@ -317,8 +315,6 @@ export default class ContainerProvider {
         new LucidAuditLogger(),
         {
           enabled: immo.enabled,
-          // à supprimer
-          maxPositionAgeSeconds: immo.maxPositionAgeSeconds,
         }
       )
     })

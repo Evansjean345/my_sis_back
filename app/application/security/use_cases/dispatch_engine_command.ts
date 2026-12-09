@@ -8,12 +8,7 @@ import type {
   VehicleStateReader,
 } from '#application/security/ports'
 import { CommandId } from '#domain/security/value_objects'
-import {
-  DeviceNotEquippedError,
-  ImmobilizationDisabledError,
-  NoPositionError,
-  // StalePositionError,
-} from '#domain/security/errors'
+import { DeviceNotEquippedError, ImmobilizationDisabledError } from '#domain/security/errors'
 
 export interface DispatchEngineCommandInput {
   context: ExecutionContext
@@ -30,7 +25,6 @@ export interface DispatchEngineCommandOutput {
 export interface DispatchSettings {
   /** IMMOBILIZATION_ENABLED : interrupteur général, `false` tant que le Jalon 3 n'est pas recetté. */
   enabled: boolean
-  maxPositionAgeSeconds: number
 }
 
 /**
@@ -96,9 +90,9 @@ export class DispatchEngineCommand implements UseCase<
         }
 
         /**
-         * Troisième contrôle de vitesse, sur la position la plus récente.
-         * Il n'est exigé que pour la coupure : un rétablissement ne doit
-         * jamais être bloqué par l'absence d'une position fraîche.
+         * Troisième contrôle de vitesse, sur la dernière vitesse connue.
+         * Il n'est fait que pour la coupure. Aucune position n'est exigée :
+         * sans vitesse connue, la commande part.
          */
         let vitesse = null
         if (coupure) {
@@ -106,16 +100,6 @@ export class DispatchEngineCommand implements UseCase<
             ? await this.vehicles.readSafetyState(command.vehicleId.value)
             : null
           if (!state) return Err(new NotFoundError('État véhicule', input.commandId))
-          if (!state.recordedAt || !state.speed) {
-            return Err(new NoPositionError(command.vehicleId?.value ?? input.commandId))
-          }
-
-          //const age = Math.floor((now.getTime() - state.recordedAt.getTime()) / 1000)
-          //test en supprimant le delai
-          /*
-          if (age > this.settings.maxPositionAgeSeconds) {
-            return Err(new StalePositionError(age, this.settings.maxPositionAgeSeconds))
-          } */
           vitesse = state.speed
         }
 

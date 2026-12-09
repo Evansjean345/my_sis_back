@@ -82,7 +82,7 @@ export const deviceCommandsRoutes = () => {
       /**
        * Coupure moteur : REFUSÉE ici, volontairement.
        * Elle passe par /security/immobilizations, qui applique le garde-fou de
-       * vitesse (CM-07), la fraîcheur de position et la traçabilité complète.
+       * vitesse (CM-07, quand la vitesse est connue) et la traçabilité complète.
        * Ces deux routes existent pour renvoyer un message explicite plutôt qu'un
        * 404 qui laisserait croire à une erreur de chemin.
        */

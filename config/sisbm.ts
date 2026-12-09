@@ -57,10 +57,6 @@ const sisbmConfig = {
     enabled: env.get('IMMOBILIZATION_ENABLED', true),
     safetySpeedKph: env.get('IMMOBILIZATION_SAFETY_SPEED_KPH', 5),
     commandTtlMinutes: env.get('IMMOBILIZATION_COMMAND_TTL_MINUTES', 15),
-    /** Une position plus ancienne ne prouve plus que le véhicule est à l'arrêt. */
-    //supprimer dans les use_cases
-    maxPositionAgeSeconds: env.get('IMMOBILIZATION_MAX_POSITION_AGE_SECONDS', 120),
-    //maxPositionAgeSeconds: env.get('IMMOBILIZATION_MAX_POSITION_AGE_SECONDS'),
   },
 
   /**

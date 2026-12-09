@@ -209,9 +209,10 @@ concret : une demande faite véhicule à l'arrêt, un superviseur qui valide deu
 minutes plus tard, et entre-temps le véhicule est reparti. Un contrôle unique
 serait dangereux.
 
-S'ajoute un contrôle de **fraîcheur de position** : une position vieille de dix
-minutes ne prouve pas que le véhicule est à l'arrêt. Au-delà du seuil configuré,
-la demande est refusée.
+Aucune **position** n'est exigée : sans vitesse connue (aucune position reçue),
+la coupure est créée et envoyée. Une vitesse connue au-dessus du seuil la refuse
+toujours. Une coupure demandée par une règle attend alors l'arrêt du véhicule et
+part d'elle-même.
 
 ### `Result<T, E>` plutôt que des exceptions
 

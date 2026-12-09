@@ -30,12 +30,13 @@ const IDS = {
 
 const NOW = new Date('2026-08-04T10:00:00.000Z')
 
-function buildRequest(overrides: Partial<{ speedKph: number }> = {}) {
+function buildRequest(overrides: Partial<{ speedKph: number | null }> = {}) {
   const reason = Reason.create('Vehicule signale vole par le client')
   if (!reason.ok) throw new Error('fixture invalide')
 
-  const speed = Speed.fromKph(overrides.speedKph ?? 0)
-  if (!speed.ok) throw new Error('fixture invalide')
+  // `null` : aucune position connue (vitesse inconnue).
+  const speed = overrides.speedKph === null ? null : Speed.fromKph(overrides.speedKph ?? 0)
+  if (speed && !speed.ok) throw new Error('fixture invalide')
 
   const limit = Speed.fromKph(5)
   if (!limit.ok) throw new Error('fixture invalide')
@@ -48,7 +49,7 @@ function buildRequest(overrides: Partial<{ speedKph: number }> = {}) {
     reason: reason.value,
     origin: 'manual',
     requestedBy: ActorId.from(IDS.requester),
-    currentSpeed: speed.value,
+    currentSpeed: speed ? speed.value : null,
     ignition: false,
     safetySpeedLimit: limit.value,
     ttlMinutes: 15,
@@ -83,6 +84,18 @@ test.group('DeviceCommand — garde-fou de vitesse (CM-07)', () => {
   test('refuse juste au-dessus du seuil — la limite est stricte', ({ assert }) => {
     const result = buildRequest({ speedKph: 5.1 })
     assert.isFalse(result.ok)
+  })
+
+  test('sans position (vitesse inconnue) : la coupure est acceptée et mise en file', ({
+    assert,
+  }) => {
+    const result = buildRequest({ speedKph: null })
+    assert.isTrue(result.ok)
+    if (!result.ok) return
+    assert.isNull(result.value.snapshot().speedAtRequestKph)
+    const enFile = result.value.queue({ currentSpeed: null, now: new Date(NOW.getTime() + 1000) })
+    assert.isTrue(enFile.ok)
+    assert.equal(result.value.status, 'queued')
   })
 })
 
@@ -123,14 +136,15 @@ test.group('DeviceCommand — revérification avant émission', () => {
     assert.equal(created.value.status, 'approved', 'le statut ne doit pas bouger')
   })
 
-  test('refuse la coupure si la vitesse actuelle est inconnue', ({ assert }) => {
+  test('vitesse actuelle inconnue (aucune position) : la coupure part quand même', ({ assert }) => {
     const created = buildRequest()
     if (!created.ok) return
 
     const result = created.value.queue({ currentSpeed: null, now: NOW })
-    assert.isFalse(result.ok)
-    if (result.ok) return
-    assert.equal(result.error.code, 'E_UNSAFE_SPEED')
+    assert.isTrue(result.ok)
+    assert.equal(created.value.status, 'queued')
+    // La vitesse connue à la demande (0 km/h) est conservée.
+    assert.equal(created.value.snapshot().speedAtRequestKph, 0)
   })
 })
 

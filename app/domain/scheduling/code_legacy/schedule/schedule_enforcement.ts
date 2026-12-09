@@ -83,15 +83,12 @@ export const ONE_TIME_OUTCOMES = [
 refus d'immobilization pour une plage horaire sur un véhicule
 vehicule en mouvement
 vitesse dangereuse
-pas de position
 commande en cours 
 modification simultané
 */
 export const TRANSIENT_REFUSAL_CODES = [
   'E_VEHICLE_IN_MOTION',
   'E_UNSAFE_SPEED',
-  'E_NO_POSITION',
-  'E_STALE_POSITION',
   'E_COMMAND_IN_FLIGHT',
   'E_CONCURRENT_MODIFICATION',
 ] as const

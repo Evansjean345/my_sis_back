@@ -55,15 +55,14 @@ export const RULE_TEMPLATE_CODES = {
 
 /*
 Codes d'erreur de la demande de coupure qui justifient d'ATTENDRE plutôt que
-d'abandonner : le véhicule roule (CM-07), une commande occupe déjà le boîtier
-(CM-09), ou aucune position n'est encore connue.
+d'abandonner : le véhicule roule (CM-07) ou une commande occupe déjà le
+boîtier (CM-09). Aucune position n'est exigée : sans vitesse connue, la
+coupure part tout de suite.
 */
 export const RULE_CUT_WAIT_CODES = [
   'E_VEHICLE_IN_MOTION',
   'E_UNSAFE_SPEED',
   'E_COMMAND_IN_FLIGHT',
-  'E_NO_POSITION',
-  'E_STALE_POSITION',
 ] as const
 
 /** Réglages de l'exécution des règles (config/sisbm.ts › rules). */

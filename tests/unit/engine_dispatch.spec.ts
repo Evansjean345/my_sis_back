@@ -163,7 +163,6 @@ function useCase(opts: {
   vehicles?: VehicleStateReader
   gateway?: DeviceCommandGateway
   enabled?: boolean
-  maxPositionAgeSeconds?: number
 }) {
   const gateway = opts.gateway ?? new FakeGateway()
   return {
@@ -178,7 +177,6 @@ function useCase(opts: {
       audit,
       {
         enabled: opts.enabled ?? true,
-        maxPositionAgeSeconds: opts.maxPositionAgeSeconds ?? 120,
       }
     ),
   }
@@ -211,13 +209,8 @@ test.group('sécurité · émission de la coupure moteur', () => {
     assert.isEmpty((gateway as FakeGateway).envois)
   })
 
-  // Le contrôle de fraîcheur de la position est désactivé dans
-  // dispatch_engine_command.ts (« test en supprimant le délai ») : une position
-  // ancienne à l'arrêt n'empêche plus la coupure. Si le contrôle est réactivé,
-  // ce test doit revenir à un REFUS E_STALE_POSITION sans envoi.
-  test('position ancienne à l’arrêt : contrôle de fraîcheur désactivé, la coupure part', async ({
-    assert,
-  }) => {
+  // Aucune position n'est exigée pour immobiliser : l'âge de la position ne compte pas.
+  test('position ancienne à l’arrêt : la coupure part', async ({ assert }) => {
     const { use, gateway } = useCase({
       command: coupureApprouvee(),
       vehicles: etatVehicule({ recordedAt: new Date(NOW.getTime() - 10 * 60_000) }),
@@ -230,7 +223,7 @@ test.group('sécurité · émission de la coupure moteur', () => {
     assert.deepEqual((gateway as FakeGateway).envois, ['cut'])
   })
 
-  test('aucune position connue : REFUS explicite, pas un âge absurde', async ({ assert }) => {
+  test('aucune position connue : la coupure part (pas de position exigée)', async ({ assert }) => {
     const { use, gateway } = useCase({
       command: coupureApprouvee(),
       // Ce que renvoie le lecteur quand vehicle_last_positions est vide.
@@ -238,10 +231,10 @@ test.group('sécurité · émission de la coupure moteur', () => {
     })
     const r = await use.execute({ context: CONTEXTE, commandId: IDS.command })
 
-    assert.isFalse(r.ok)
-    if (r.ok) return
-    assert.equal(r.error.code, 'E_NO_POSITION')
-    assert.isEmpty((gateway as FakeGateway).envois)
+    assert.isTrue(r.ok)
+    if (!r.ok) return
+    assert.equal(r.value.status, 'sent')
+    assert.deepEqual((gateway as FakeGateway).envois, ['cut'])
   })
 
   test('IMMOBILIZATION_ENABLED=false : aucune coupure ne part', async ({ assert }) => {

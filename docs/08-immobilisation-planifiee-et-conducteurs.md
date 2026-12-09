@@ -82,7 +82,7 @@ Acteur `system`, origine **`schedule`** (nouvelle valeur de `device_commands.ori
 | **L'opérateur a le dernier mot**             | toute commande moteur manuelle après l'armement annule l'action en attente (dérogation) ; le moteur ne revient à la charge qu'à la transition suivante                                                 |
 
 Délais entre tentatives : `SCHEDULE_ENFORCE_RETRY_SECONDS` (60 s) pour un refus passager
-(`E_VEHICLE_IN_MOTION`, `E_NO_POSITION`, `E_COMMAND_IN_FLIGHT`…),
+(`E_VEHICLE_IN_MOTION`, `E_COMMAND_IN_FLIGHT`…),
 `SCHEDULE_ENFORCE_BACKOFF_SECONDS` (900 s) pour un refus durable (pas de relais, immobilisation
 désactivée sur le véhicule, échec flespi).
 
