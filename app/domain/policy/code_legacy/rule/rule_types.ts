@@ -69,7 +69,8 @@ export interface ResolvedCondition {
  * lesquelles on vérifie et on étiquette les conditions (`resolveConditions`).
  */
 export interface RuleReferences {
-  speedPolicies: ReadonlyMap<string, { name: string; active: boolean }>
+  /** Politiques du Contrôle de vitesse (règle « vitesse de conduite »). */
+  speedPolicies: ReadonlyMap<string, { name: string; active: boolean; limitKph?: number }>
   zones: ReadonlyMap<
     string,
     { name: string; active: boolean; alertOnEntry: boolean; alertOnExit: boolean }

@@ -112,6 +112,31 @@ export interface ParkingStop {
   at: Date
 }
 
+/** Politique du Contrôle de vitesse, telle que la règle « vitesse de conduite » l'utilise. */
+export interface SpeedPolicyForRule {
+  id: string
+  name: string
+  limitKph: number
+  /** global : tous les véhicules ; zone : dans la zone `zoneId` ; vehicle : `vehicleIds`. */
+  scope: 'global' | 'zone' | 'vehicle'
+  zoneId: string | null
+  vehicleIds: readonly string[]
+}
+
+/** Vitesse mesurée sur une trame (règle « vitesse de conduite »). */
+export interface SpeedSample {
+  at: Date
+  speedKph: number
+  /** Zones qui contiennent la position ; `null` : position non fiable. */
+  zoneIds: readonly string[] | null
+}
+
+/** Dépassement constaté : la politique et sa limite. */
+export interface SpeedMatch {
+  policy: SpeedPolicyForRule
+  speedKph: number
+}
+
 /** Action à exécuter. */
 export type RuleActionPlan =
   { type: 'notify'; channels: NotificationChannel[] } | { type: 'cut'; reason: string }
@@ -148,4 +173,11 @@ export interface RuleExecutionContext {
   speedKph: number | null
   location: { lat: number; lng: number } | null
   stoppedMinutes?: number
+  /** Vitesse de conduite : politique et limite comparées. */
+  speedPolicyId?: string
+  limitKph?: number
+  /** Vitesse de conduite : dépassement en cours (une exécution par dépassement). */
+  episodeOpen?: boolean
+  /** Fin du dépassement (vitesse repassée sous la limite). */
+  episodeEndedAt?: string
 }

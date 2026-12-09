@@ -712,7 +712,7 @@ export async function referencesOf(organizationId: string): Promise<RuleReferenc
       .from('speed_policies')
       .where('organization_id', organizationId)
       .whereNull('deleted_at')
-      .select('id', 'name', 'is_active'),
+      .select('id', 'name', 'is_active', 'limit_kph'),
     db
       .from('geofences')
       .where('organization_id', organizationId)
@@ -742,7 +742,12 @@ export async function referencesOf(organizationId: string): Promise<RuleReferenc
       .select('id', 'name'),
   ])
   return {
-    speedPolicies: new Map(policies.map((p: any) => [p.id, { name: p.name, active: p.is_active }])),
+    speedPolicies: new Map(
+      policies.map((p: any) => [
+        p.id,
+        { name: p.name, active: p.is_active, limitKph: Number(p.limit_kph) },
+      ])
+    ),
     zones: new Map(
       zones.map((z: any) => [
         z.id,

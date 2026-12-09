@@ -14,6 +14,8 @@ import type {
   ParkingStop,
   RuleFacts,
   RuleForEvaluation,
+  SpeedPolicyForRule,
+  SpeedSample,
 } from '#domain/policy/code_legacy/rule/rule_execution'
 import type { ResolvedCondition } from '#domain/policy/code_legacy/rule/rule_types'
 import {
@@ -24,6 +26,9 @@ import {
   isFreshForRules,
   parkingConditionMatches,
   parkingRuleMatches,
+  speedEpisodeSteps,
+  speedPolicyApplies,
+  speedSampleMatches,
   planRuleActions,
   ruleMatches,
   ruleTriggerOfEvent,
@@ -80,6 +85,7 @@ const arret = (over: Partial<ParkingStop> = {}): ParkingStop => ({
 test.group('Moteur de règles — évaluation (domaine)', () => {
   test('déclencheurs : les événements de conduite, pas les autres', ({ assert }) => {
     assert.equal(ruleTriggerOfEvent('geofence_exit'), 'geofence_exit')
+    assert.isNull(ruleTriggerOfEvent('overspeed'))
     assert.equal(ruleTriggerOfEvent('schedule_violation'), 'schedule_violation')
     assert.isNull(ruleTriggerOfEvent('parking_duration'))
     assert.isNull(ruleTriggerOfEvent('power_cut'))
@@ -101,10 +107,7 @@ test.group('Moteur de règles — évaluation (domaine)', () => {
     assert.isFalse(conditionMatches(cond({}), faits({ geofenceId: null })))
   })
 
-  test('vitesse : au-delà de la limitation générale ; calendrier = / ≠', ({ assert }) => {
-    const v = cond({ field: 'speed', value: '90' })
-    assert.isTrue(conditionMatches(v, faits({ speedKph: 104 })))
-    assert.isFalse(conditionMatches(v, faits({ speedKph: 80 })))
+  test('calendrier = / ≠', ({ assert }) => {
     const s = cond({ field: 'schedule', value: 's1' })
     assert.isTrue(conditionMatches(s, faits({ scheduleId: 's1' })))
     assert.isTrue(conditionMatches({ ...s, operator: 'neq' }, faits({ scheduleId: 's2' })))
@@ -138,7 +141,7 @@ test.group('Moteur de règles — évaluation (domaine)', () => {
     assert.isTrue(parkingConditionMatches(p('eq', '45'), arret()))
     assert.isFalse(parkingConditionMatches(p('lt', '60'), arret()))
     assert.isTrue(parkingConditionMatches(p('lt', '60'), arret({ ended: true })))
-    assert.isTrue(parkingConditionMatches(p('neq', '30'), arret({ ended: true })))
+    assert.isFalse(parkingConditionMatches(p('neq', '30'), arret({ ended: true })))
   })
 
   test('fraîcheur, délai de répit', ({ assert }) => {
@@ -189,13 +192,14 @@ test.group('Moteur de règles — évaluation (domaine)', () => {
       ruleName: 'Zone « interdite »',
       severity: 'critical',
       eventLabel: 'Entrée de zone',
-      detail: 'Port d’Abidjan',
+      detail: '72 km/h ≥ 60 km/h (Ville)',
       organizationName: 'Transports Koné',
       vehicleRegistration: '1001 KN 01',
       occurredAt: '09/12/2026 10:00',
       location: null,
     })
     assert.isTrue(isGsm7(corps))
+    assert.include(corps, '72 km/h >= 60 km/h')
     assert.isBelow(corps.length, 301)
     const d = ruleRecipients({
       contactEmail: 'Contact@kone.ci',
@@ -217,11 +221,98 @@ test.group('Moteur de règles — évaluation (domaine)', () => {
   })
 })
 
+const politique = (over: Partial<SpeedPolicyForRule> = {}): SpeedPolicyForRule => ({
+  id: 'sp1',
+  name: 'Ville',
+  limitKph: 50,
+  scope: 'global',
+  zoneId: null,
+  vehicleIds: [],
+  ...over,
+})
+const echantillon = (secondes: number, speedKph: number, zoneIds: string[] = []): SpeedSample => ({
+  at: new Date(NOW.getTime() - (120 - secondes) * 1000),
+  speedKph,
+  zoneIds,
+})
+const regleVitesse = (over: Partial<ResolvedCondition> = {}) =>
+  regle({
+    trigger: 'overspeed',
+    conditions: [cond({ field: 'speed_policy', operator: 'gte', value: 'sp1', ...over })],
+    actions: [{ type: 'notify', value: '', channels: ['sms'] }],
+  })
+
+test.group('Moteur de règles — vitesse de conduite (domaine)', () => {
+  test('portée de la politique : globale, zone où roule le véhicule, véhicules', ({ assert }) => {
+    assert.isTrue(speedPolicyApplies(politique(), 'v1', null))
+    const zone = politique({ scope: 'zone', zoneId: 'z1' })
+    assert.isTrue(speedPolicyApplies(zone, 'v1', ['z1']))
+    assert.isFalse(speedPolicyApplies(zone, 'v1', ['z2']))
+    assert.isFalse(speedPolicyApplies(zone, 'v1', null))
+    const vehicules = politique({ scope: 'vehicle', vehicleIds: ['v2'] })
+    assert.isFalse(speedPolicyApplies(vehicules, 'v1', []))
+    assert.isTrue(speedPolicyApplies(vehicules, 'v2', []))
+  })
+
+  test('vitesse ≥ limite de la politique choisie (égalité comprise)', ({ assert }) => {
+    const p = new Map([['sp1', politique()]])
+    assert.isNotNull(speedSampleMatches(regleVitesse(), echantillon(0, 50), p, 'v1', []))
+    assert.isNull(speedSampleMatches(regleVitesse(), echantillon(0, 49), p, 'v1', []))
+    // politique inconnue ou inactive (absente), cible non visée, ancien opérateur
+    assert.isNull(
+      speedSampleMatches(regleVitesse({ value: 'sp9' }), echantillon(0, 80), p, 'v1', [])
+    )
+    assert.isNull(
+      speedSampleMatches(
+        regleVitesse({ target: { type: 'vehicle', id: 'v2' } }),
+        echantillon(0, 80),
+        p,
+        'v1',
+        []
+      )
+    )
+    assert.isNull(
+      speedSampleMatches(regleVitesse({ operator: 'eq' }), echantillon(0, 80), p, 'v1', [])
+    )
+  })
+
+  test('une exécution par dépassement', ({ assert }) => {
+    const matcher = (s: SpeedSample) =>
+      s.speedKph >= 50 ? { policy: politique(), speedKph: s.speedKph } : null
+    const lot = [
+      echantillon(0, 40),
+      echantillon(10, 55),
+      echantillon(20, 70),
+      echantillon(30, 45),
+      echantillon(40, 60),
+    ]
+    assert.deepEqual(
+      speedEpisodeSteps(lot, false, matcher).map((s) => s.type),
+      ['start', 'end', 'start']
+    )
+    // dépassement déjà en cours avant le lot : pas de nouveau départ
+    assert.deepEqual(
+      speedEpisodeSteps([echantillon(0, 80), echantillon(10, 90)], true, matcher).map(
+        (s) => s.type
+      ),
+      []
+    )
+  })
+})
+
 // ------------------------------------------------------------------ cas d'usage
 
 class FakeReader implements RuleEvaluationReader {
   rules: RuleForEvaluation[] = []
   last: Date | null = null
+  policies: SpeedPolicyForRule[] = []
+  episode: { executionId: string; open: boolean } | null = null
+  async speedPolicies() {
+    return this.policies
+  }
+  async speedEpisode() {
+    return this.episode
+  }
   async activeRules(_org: string, trigger: string) {
     return this.rules.filter((r) => r.trigger === trigger)
   }
@@ -234,6 +325,10 @@ class FakeReader implements RuleEvaluationReader {
 }
 class FakeStore implements RuleExecutionStore {
   drafts: RuleExecutionDraft[] = []
+  closed: string[] = []
+  async closeSpeedEpisode(id: string) {
+    this.closed.push(id)
+  }
   async record(d: RuleExecutionDraft) {
     if (this.drafts.some((x) => x.dedupKey === d.dedupKey && x.rule.id === d.rule.id)) return null
     this.drafts.push(d)
@@ -399,5 +494,31 @@ test.group('Moteur de règles — cas d’usage', () => {
     await new ProcessRuleEngineCuts(suite.cuts, suite.issuer, horloge).execute()
     assert.equal(suite.issuer.calls, 0)
     assert.equal(suite.cuts.resolved[0].status, 'issued')
+  })
+
+  test('vitesse de conduite : exécution au début du dépassement, fin enregistrée', async ({
+    assert,
+  }) => {
+    const { reader, store, evaluate } = montage()
+    reader.rules = [regleVitesse()]
+    reader.policies = [politique({ limitKph: 60 })]
+    await evaluate.onSpeed({
+      organizationId: 'org',
+      vehicleId: 'v1',
+      samples: [echantillon(0, 50), echantillon(10, 64), echantillon(20, 72)],
+    })
+    assert.lengthOf(store.drafts, 1)
+    assert.equal(store.drafts[0].context.limitKph, 60)
+    assert.isTrue(store.drafts[0].context.episodeOpen)
+    assert.include(store.drafts[0].context.detail ?? '', '64 km/h ≥ 60 km/h (Ville)')
+
+    reader.episode = { executionId: '1', open: true }
+    await evaluate.onSpeed({
+      organizationId: 'org',
+      vehicleId: 'v1',
+      samples: [echantillon(30, 70), echantillon(40, 40)],
+    })
+    assert.lengthOf(store.drafts, 1)
+    assert.deepEqual(store.closed, ['1'])
   })
 })

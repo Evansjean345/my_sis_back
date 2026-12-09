@@ -1201,6 +1201,40 @@ Content-Type: application/json
   "severity": "critical"
 }
 
+### règle « vitesse de conduite » : vitesse ≥ limite d'une politique du Contrôle de vitesse
+### (migration 043) — value = id de la politique ; seule comparaison : « gte »
+POST {{api}}/rules
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Vitesse en ville",
+  "trigger": "overspeed",
+  "conditions": [
+    { "field": "speed_policy", "operator": "gte", "value": "{{speedPolicyId}}", "target": { "type": "all" } }
+  ],
+  "actions": [
+    { "type": "notify", "value": "", "channels": ["push", "sms"] },
+    { "type": "command", "value": "engine_cut" }
+  ],
+  "severity": "high"
+}
+
+### règle « temps de stationnement » : eq (=), lt (<) ou gt (>) minutes
+POST {{api}}/rules
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Arrêt de plus de 30 min",
+  "trigger": "parking_duration",
+  "conditions": [
+    { "field": "parking_duration", "operator": "gt", "value": "30", "target": { "type": "all" } }
+  ],
+  "actions": [{ "type": "notify", "value": "", "channels": ["push", "sms"] }],
+  "severity": "medium"
+}
+
 ### historique des déclenchements de MES règles (filtres : ruleId, vehicleId, status, from, to)
 GET {{api}}/rules/executions?status=running&perPage=25
 Authorization: Bearer {{token}}

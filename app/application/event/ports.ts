@@ -103,6 +103,15 @@ export interface RuleEngineSink {
     ended: boolean
     at: Date
   }): Promise<void>
+  /**
+   * Vitesses du lot (règle « vitesse de conduite ») : comparées à la limite
+   * de la politique du Contrôle de vitesse choisie dans chaque règle.
+   */
+  onSpeed(input: {
+    organizationId: string
+    vehicleId: string
+    samples: readonly { at: Date; speedKph: number; zoneIds: readonly string[] | null }[]
+  }): Promise<void>
   /** Positions du lot enregistrées : les coupures en attente du véhicule sont retentées. */
   afterPositions(input: { vehicleId: string }): Promise<void>
 }

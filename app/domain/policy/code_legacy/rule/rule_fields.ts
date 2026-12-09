@@ -44,8 +44,8 @@ moteur de règles et condition d'une règle via règle operator
 export const RULE_OPERATORS_BY_FIELD: Record<RuleField, readonly RuleOperator[]> = {
   //vitesse
   speed: ['gt', 'lt', 'eq', 'neq'],
-  //politique de vitesse
-  speed_policy: ['eq', 'neq'],
+  // politique de vitesse : vitesse de conduite ≥ limite de la politique choisie
+  speed_policy: ['gte'],
   // zone : égale ou différente de la zone sélectionnée (était ['eq'])
   zone: ['eq', 'neq'],
   time: ['in', 'outside'],
@@ -56,31 +56,33 @@ export const RULE_OPERATORS_BY_FIELD: Record<RuleField, readonly RuleOperator[]>
   vehicle: ['eq', 'neq'],
   // site : un seul opérateur implicite (entrée / sortie du site choisi)
   site: ['eq'],
-  parking_duration: ['eq', 'neq', 'lt', 'gt'],
+  // temps de stationnement : égal, inférieur ou supérieur à la durée saisie
+  parking_duration: ['eq', 'lt', 'gt'],
 }
 
 /**
  * Condition de chacune des 7 règles : le champ comparé et les opérateurs
  * autorisés POUR CETTE RÈGLE (sous-ensemble de `RULE_OPERATORS_BY_FIELD`).
- *   1. vitesse de conduite       vitesse = / ≠ limitation générale (90 km/h)
+ *   1. vitesse de conduite       vitesse ≥ limite de la politique choisie dans
+ *                                « Contrôle de vitesse » (migration 043)
  *   2. sortie de zone            zone = / ≠ zone sélectionnée
  *   3. entrée de zone            zone = / ≠ zone sélectionnée
  *   4. entrée de site            site sélectionné (opérateur implicite)
  *   5. sortie de site            site sélectionné (opérateur implicite)
  *   6. circulation hors horaire  planning = / ≠ planning de la gestion horaire
- *   7. temps de stationnement    durée = / ≠ / < / > durée saisie (minutes)
+ *   7. temps de stationnement    durée = / < / > durée saisie (minutes)
  */
 export const RULE_CONDITIONS: Record<
   RuleTrigger,
   { field: RuleField; operators: readonly RuleOperator[] }
 > = {
-  overspeed: { field: 'speed', operators: ['eq', 'neq'] },
+  overspeed: { field: 'speed_policy', operators: ['gte'] },
   geofence_exit: { field: 'zone', operators: ['eq', 'neq'] },
   geofence_entry: { field: 'zone', operators: ['eq', 'neq'] },
   site_entry: { field: 'site', operators: ['eq'] },
   site_exit: { field: 'site', operators: ['eq'] },
   schedule_violation: { field: 'schedule', operators: ['eq', 'neq'] },
-  parking_duration: { field: 'parking_duration', operators: ['eq', 'neq', 'lt', 'gt'] },
+  parking_duration: { field: 'parking_duration', operators: ['eq', 'lt', 'gt'] },
 }
 
 /**
@@ -89,8 +91,8 @@ export const RULE_CONDITIONS: Record<
  * chaque occurrence).
  */
 export const EVENT_RULE_FIELDS: Partial<Record<EventType, readonly RuleField[]>> = {
-  // overspeed: ['speed_policy'], — remplacé : comparaison à la limitation générale
-  overspeed: ['speed'],
+  // vitesse de conduite : comparée à la limite d'une politique du Contrôle de vitesse
+  overspeed: ['speed_policy'],
   geofence_exit: ['zone'],
   geofence_entry: ['zone'],
   site_entry: ['site'],
@@ -99,7 +101,11 @@ export const EVENT_RULE_FIELDS: Partial<Record<EventType, readonly RuleField[]>>
   parking_duration: ['parking_duration'],
 }
 
-/** Limitation générale de vitesse (km/h) : valeur de la règle « vitesse de conduite ». */
+/**
+ * Limitation générale de vitesse (km/h) : n'est plus la valeur de la règle
+ * « vitesse de conduite » (remplacée par la limite d'une politique du
+ * Contrôle de vitesse, migration 043). Conservée pour les anciens écrans.
+ */
 //limite générale d'une règle
 export const GENERAL_SPEED_LIMIT_KPH = 90
 

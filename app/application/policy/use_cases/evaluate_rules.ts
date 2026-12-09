@@ -14,6 +14,7 @@ import type {
   RuleExecutionSettings,
   RuleFacts,
   RuleForEvaluation,
+  SpeedPolicyForRule,
 } from '#domain/policy/code_legacy/rule/rule_execution'
 import {
   inCooldown,
@@ -23,6 +24,8 @@ import {
   planRuleActions,
   ruleMatches,
   ruleTriggerOfEvent,
+  speedEpisodeSteps,
+  speedSampleMatches,
 } from '#domain/policy/rule_evaluation_policy'
 
 /**
@@ -84,7 +87,7 @@ export class EvaluateRules implements RuleEngineSink {
             dedupKey: `event:${eventId}`,
             context: contextOf(event),
           })
-          if (fait) vehicules.add(vehicleId)
+          if (fait !== null) vehicules.add(vehicleId)
         }
       }
     } catch (err) {
@@ -128,21 +131,79 @@ export class EvaluateRules implements RuleEngineSink {
     }
   }
 
+  /**
+   * Vitesse de conduite : chaque trame comparée à la limite de la politique
+   * du Contrôle de vitesse choisie dans la règle ; une exécution au début de
+   * chaque dépassement, puis plus rien tant que la vitesse reste au-dessus.
+   */
+  async onSpeed(input: Parameters<RuleEngineSink['onSpeed']>[0]): Promise<void> {
+    try {
+      const now = this.clock.now()
+      const samples = input.samples.filter((s) =>
+        isFreshForRules(s.at, now, this.settings.maxEventAgeMinutes)
+      )
+      if (samples.length === 0) return
+      const rules = await this.reader.activeRules(input.organizationId, 'overspeed')
+      if (rules.length === 0) return
+      const [politiques, fleetIds] = await Promise.all([
+        this.reader.speedPolicies(input.organizationId),
+        this.reader.fleetsOfVehicle(input.vehicleId),
+      ])
+      const parId = new Map<string, SpeedPolicyForRule>(politiques.map((p) => [p.id, p]))
+      const label = eventDefinition('overspeed').label
+
+      for (const rule of rules) {
+        const episode = await this.reader.speedEpisode(rule.id, input.vehicleId)
+        const steps = speedEpisodeSteps(samples, episode?.open ?? false, (s) =>
+          speedSampleMatches(rule, s, parId, input.vehicleId, fleetIds)
+        )
+        let ouvert = episode?.open ? episode.executionId : null
+        for (const step of steps) {
+          if (step.type === 'end') {
+            if (ouvert) await this.store.closeSpeedEpisode(ouvert, step.at)
+            ouvert = null
+            continue
+          }
+          const { policy, speedKph } = step.match
+          const vitesse = Math.round(speedKph)
+          const cree = await this.executer(rule, input.vehicleId, now, {
+            eventId: null,
+            dedupKey: `speed:${input.vehicleId}:${step.sample.at.toISOString()}`,
+            context: {
+              eventCode: 'overspeed',
+              eventLabel: label,
+              detail: `${vitesse} km/h ≥ ${policy.limitKph} km/h (${policy.name})`,
+              occurredAt: step.sample.at.toISOString(),
+              speedKph: vitesse,
+              location: null,
+              speedPolicyId: policy.id,
+              limitKph: policy.limitKph,
+              episodeOpen: true,
+            },
+          })
+          ouvert = cree
+        }
+      }
+    } catch (err) {
+      this.onError(err, { source: 'speed', vehicleId: input.vehicleId })
+    }
+  }
+
   async afterPositions(input: { vehicleId: string }): Promise<void> {
     await this.retenter(input.vehicleId)
   }
 
-  /** Enregistre l'exécution d'une règle vérifiée ; `true` si elle a été créée. */
+  /** Enregistre l'exécution d'une règle vérifiée ; son identifiant si elle a été créée. */
   private async executer(
     rule: RuleForEvaluation,
     vehicleId: string,
     now: Date,
     fait: Pick<RuleExecutionDraft, 'eventId' | 'dedupKey' | 'context'>
-  ): Promise<boolean> {
+  ): Promise<string | null> {
     const dernier = await this.reader.lastExecutionAt(rule.id, vehicleId)
-    if (inCooldown(dernier, now, rule.cooldownSeconds)) return false
+    if (inCooldown(dernier, now, rule.cooldownSeconds)) return null
     const { plans, ignored } = planRuleActions(rule, fait.context.eventLabel, fait.context.detail)
-    if (plans.length === 0) return false
+    if (plans.length === 0) return null
     const cree = await this.store.record({
       rule,
       vehicleId,
@@ -152,7 +213,7 @@ export class EvaluateRules implements RuleEngineSink {
       startedAt: now,
       cutExpiresAt: new Date(now.getTime() + this.settings.cutWaitMinutes * 60_000),
     })
-    return cree !== null
+    return cree?.executionId ?? null
   }
 
   private async retenter(vehicleId: string): Promise<void> {

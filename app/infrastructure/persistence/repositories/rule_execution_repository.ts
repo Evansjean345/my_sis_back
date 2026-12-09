@@ -13,6 +13,7 @@ import {
   RULE_TRIGGERED_TOPIC,
   type RuleActionResult,
   type RuleForEvaluation,
+  type SpeedPolicyForRule,
 } from '#domain/policy/code_legacy/rule/rule_execution'
 import { executionStatus } from '#domain/policy/rule_evaluation_policy'
 
@@ -100,6 +101,45 @@ export class LucidRuleEvaluationReader implements RuleEvaluationReader {
       .max('started_at as last')
       .first()
     return r?.last ? toDate(r.last) : null
+  }
+
+  async speedPolicies(organizationId: string): Promise<SpeedPolicyForRule[]> {
+    const rows = await db
+      .from('speed_policies as p')
+      .where('p.organization_id', organizationId)
+      .where('p.is_active', true)
+      .whereNull('p.deleted_at')
+      .select(
+        'p.id',
+        'p.name',
+        'p.limit_kph',
+        'p.scope',
+        'p.geofence_id',
+        db.raw(`COALESCE((SELECT array_agg(v.vehicle_id) FROM speed_policy_vehicles v
+                  WHERE v.speed_policy_id = p.id), '{}') AS vehicle_ids`)
+      )
+    return rows.map((r: any) => ({
+      id: String(r.id),
+      name: String(r.name),
+      limitKph: Number(r.limit_kph),
+      scope: r.scope,
+      zoneId: r.geofence_id ?? null,
+      vehicleIds: (r.vehicle_ids ?? []).map(String),
+    }))
+  }
+
+  async speedEpisode(policyId: string, vehicleId: string) {
+    const r = await db
+      .from('policy_executions')
+      .where('policy_id', policyId)
+      .where('vehicle_id', vehicleId)
+      .where('trigger_type', 'overspeed')
+      .whereNot('status', 'skipped')
+      .orderBy('started_at', 'desc')
+      .orderBy('id', 'desc')
+      .select('id', db.raw(`COALESCE((context ->> 'episodeOpen')::boolean, false) AS open`))
+      .first()
+    return r ? { executionId: String(r.id), open: Boolean(r.open) } : null
   }
 }
 
@@ -189,6 +229,15 @@ export class LucidRuleExecutionStore implements RuleExecutionStore {
       }
       return { executionId, cutId }
     })
+  }
+
+  async closeSpeedEpisode(executionId: string, at: Date): Promise<void> {
+    await db.rawQuery(
+      `UPDATE policy_executions
+          SET context = context || jsonb_build_object('episodeOpen', false, 'episodeEndedAt', ?::text)
+        WHERE id = ?`,
+      [at.toISOString(), executionId]
+    )
   }
 }
 

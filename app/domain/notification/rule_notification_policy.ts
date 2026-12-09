@@ -43,7 +43,8 @@ export function ruleSmsBody(brand: string, f: RuleNotificationFacts): string {
   const vehicule = f.vehicleRegistration ? ` ${f.vehicleRegistration}` : ''
   const detail = f.detail ? ` (${f.detail})` : ''
   const texte = `${brand} ${ruleSeverityLabel(f.severity)}: ${f.eventLabel}${detail}${vehicule} - regle "${f.ruleName}" - ${f.occurredAt}`
-  return gsm7(texte).slice(0, 300)
+  // « ≥ » / « ≤ » (vitesse de conduite) n'existent pas en GSM-7.
+  return gsm7(texte.replaceAll('≥', '>=').replaceAll('≤', '<=')).slice(0, 300)
 }
 
 /** Notification push d'une règle ; `data` permet à l'application d'ouvrir l'historique. */

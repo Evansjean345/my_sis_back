@@ -25,7 +25,6 @@ champs d'une règle
 */
 import {
   EVENT_RULE_FIELDS,
-  GENERAL_SPEED_LIMIT_KPH,
   PARKING_DURATION_MAX_MINUTES,
   PARKING_DURATION_MIN_MINUTES,
   RULE_CONDITIONS,
@@ -112,12 +111,11 @@ export function ruleOperatorsFor(event: EventType, field: RuleField): readonly R
 }
 
 /**
- * Valeur d'une condition telle qu'elle est stockée : la règle « vitesse de
- * conduite » compare toujours à la limitation générale (90 km/h).
+ * Valeur d'une condition telle qu'elle est stockée (identifiants nettoyés).
+ * « Vitesse de conduite » : identifiant de la politique de vitesse choisie.
  */
-export function conditionValue(event: EventType, field: RuleField, value: string): string {
-  if (event === 'overspeed' && field === 'speed') return String(GENERAL_SPEED_LIMIT_KPH)
-  return value
+export function conditionValue(_event: EventType, _field: RuleField, value: string): string {
+  return value.trim()
 }
 
 /** Paramètre d'une action tel qu'il est stocké : `command` = coupure moteur. */
@@ -200,18 +198,14 @@ export function ruleProblem(input: RuleDraft): string | null {
     if (!ruleOperatorsFor(input.trigger, c.field).includes(c.operator)) {
       return 'Un opérateur ne correspond pas au type de condition.'
     }
+    if (c.field === 'speed_policy' && !c.value.trim()) {
+      return 'Choisissez la politique du Contrôle de vitesse à laquelle comparer la vitesse.'
+    }
     if (c.field === 'zone' ? zoneIdsOf(input.trigger, c).length === 0 : !c.value.trim()) {
       return 'Chaque condition doit avoir une valeur.'
     }
     if ((c.field === 'speed' || c.field === 'duration') && !(Number(c.value) >= 0)) {
       return 'La vitesse et la durée doivent être supérieures ou égales à zéro.'
-    }
-    if (
-      input.trigger === 'overspeed' &&
-      c.field === 'speed' &&
-      Number(c.value) !== GENERAL_SPEED_LIMIT_KPH
-    ) {
-      return `La vitesse de conduite se compare à la limitation générale (${GENERAL_SPEED_LIMIT_KPH} km/h).`
     }
     if (c.field === 'parking_duration') {
       const minutes = Number(c.value)
@@ -273,7 +267,8 @@ export function resolveConditions(
       const policy = refs.speedPolicies.get(c.value)
       if (!policy?.active)
         return { problem: 'Choisissez une politique de vitesse active de ce client.' }
-      out.valueLabel = policy.name
+      out.valueLabel =
+        policy.limitKph !== undefined ? `${policy.name} (${policy.limitKph} km/h)` : policy.name
     }
     if (c.field === 'zone') {
       const ids = zoneIdsOf(trigger, c)

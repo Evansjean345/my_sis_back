@@ -5,6 +5,7 @@ import type {
   RuleCutStatus,
   RuleExecutionContext,
   RuleForEvaluation,
+  SpeedPolicyForRule,
 } from '#domain/policy/code_legacy/rule/rule_execution'
 
 /**
@@ -21,6 +22,13 @@ export interface RuleEvaluationReader {
   fleetsOfVehicle(vehicleId: string): Promise<string[]>
   /** Dernière exécution de la règle sur ce véhicule (délai de répit). */
   lastExecutionAt(policyId: string, vehicleId: string): Promise<Date | null>
+  /** Politiques ACTIVES du Contrôle de vitesse d'une organisation. */
+  speedPolicies(organizationId: string): Promise<SpeedPolicyForRule[]>
+  /** Dernier dépassement de la règle « vitesse de conduite » sur ce véhicule. */
+  speedEpisode(
+    policyId: string,
+    vehicleId: string
+  ): Promise<{ executionId: string; open: boolean } | null>
 }
 
 /** Exécution à enregistrer. */
@@ -47,6 +55,8 @@ export interface RuleExecutionDraft {
 export interface RuleExecutionStore {
   /** `null` : exécution déjà enregistrée pour ce fait (rien n'est refait). */
   record(draft: RuleExecutionDraft): Promise<{ executionId: string; cutId: string | null } | null>
+  /** Fin d'un dépassement de vitesse : la règle pourra agir au prochain. */
+  closeSpeedEpisode(executionId: string, at: Date): Promise<void>
 }
 
 /** Coupure moteur en attente de l'arrêt du véhicule. */

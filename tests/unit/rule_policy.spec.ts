@@ -72,32 +72,44 @@ test.group('Règles — cohérence', () => {
   })
 
   test('opérateurs de chaque règle (référentiel du backend)', ({ assert }) => {
-    assert.deepEqual(ruleOperatorsFor('overspeed', 'speed'), ['eq', 'neq'])
+    assert.deepEqual(ruleOperatorsFor('overspeed', 'speed_policy'), ['gte'])
     assert.deepEqual(ruleOperatorsFor('geofence_exit', 'zone'), ['eq', 'neq'])
     assert.deepEqual(ruleOperatorsFor('geofence_entry', 'zone'), ['eq', 'neq'])
     assert.deepEqual(ruleOperatorsFor('site_entry', 'site'), ['eq'])
     assert.deepEqual(ruleOperatorsFor('site_exit', 'site'), ['eq'])
     assert.deepEqual(ruleOperatorsFor('schedule_violation', 'schedule'), ['eq', 'neq'])
-    assert.deepEqual(ruleOperatorsFor('parking_duration', 'parking_duration'), [
-      'eq',
-      'neq',
-      'lt',
-      'gt',
-    ])
+    assert.deepEqual(ruleOperatorsFor('parking_duration', 'parking_duration'), ['eq', 'lt', 'gt'])
   })
 
-  test('vitesse de conduite : comparée à la limitation générale de 90 km/h', ({ assert }) => {
-    assert.equal(conditionValue('overspeed', 'speed', '130'), '90')
-    const vitesse = (operator: 'eq' | 'neq' | 'gt', value: string) =>
+  test('vitesse de conduite : ≥ limite d’une politique du Contrôle de vitesse', ({ assert }) => {
+    assert.equal(conditionValue('overspeed', 'speed_policy', ' p1 '), 'p1')
+    const vitesse = (
+      field: 'speed' | 'speed_policy',
+      operator: 'gte' | 'eq' | 'gt',
+      value: string
+    ) =>
       ruleProblem({
         ...base,
         trigger: 'overspeed',
-        conditions: [{ field: 'speed', operator, value }],
+        conditions: [{ field, operator, value }],
       })
-    assert.isNull(vitesse('eq', '90'))
-    assert.isNull(vitesse('neq', '90'))
-    assert.match(vitesse('gt', '90')!, /opérateur/)
-    assert.match(vitesse('eq', '110')!, /90 km\/h/)
+    assert.isNull(vitesse('speed_policy', 'gte', 'p1'))
+    assert.match(vitesse('speed_policy', 'gte', '')!, /Contrôle de vitesse/)
+    assert.match(vitesse('speed_policy', 'eq', 'p1')!, /opérateur/)
+    assert.match(vitesse('speed', 'gt', '90')!, /ne correspond pas à l'événement/)
+  })
+
+  test('temps de stationnement : = / < / > (≠ retiré)', ({ assert }) => {
+    const op = (operator: 'eq' | 'neq' | 'lt' | 'gt') =>
+      ruleProblem({
+        ...base,
+        trigger: 'parking_duration',
+        conditions: [{ field: 'parking_duration', operator, value: '30' }],
+      })
+    assert.isNull(op('eq'))
+    assert.isNull(op('lt'))
+    assert.isNull(op('gt'))
+    assert.match(op('neq')!, /opérateur/)
   })
 
   test('temps de stationnement : minutes entières entre 1 et 10080', ({ assert }) => {
@@ -114,7 +126,7 @@ test.group('Règles — cohérence', () => {
   })
 
   test("la condition correspond à l'événement et à son opérateur", ({ assert }) => {
-    assert.deepEqual(ruleFieldsForEvent('overspeed'), ['speed'])
+    assert.deepEqual(ruleFieldsForEvent('overspeed'), ['speed_policy'])
     assert.deepEqual(ruleFieldsForEvent('site_entry'), ['site'])
     assert.deepEqual(ruleFieldsForEvent('sos'), [])
     assert.match(ruleProblem({ ...base, trigger: 'overspeed' })!, /ne correspond pas à l'événement/)

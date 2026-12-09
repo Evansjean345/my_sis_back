@@ -699,11 +699,7 @@ export default class ContainerProvider {
         await r.make(RecordEvents),
         DEFAULT_EVENT_THRESHOLDS,
         (err, deviceId) =>
-          logger.error(
-            { err, deviceId },
-            '[events] détection impossible sur les trames du boîtier'
-          ),
-        regles.enabled ? await r.make(EvaluateRules) : undefined
+          logger.error({ err, deviceId }, '[events] détection impossible sur les trames du boîtier')
       )
     })
     this.app.container.singleton(ScanEventWatchdogs, async (r) => {
@@ -723,7 +719,7 @@ export default class ContainerProvider {
         await r.make(RecordEvents),
         (err, vehicleId) =>
           logger.error({ err, vehicleId }, '[events] conduite hors horaires non enregistrée'),
-        regles.enabled ? await r.make(EvaluateRules) : undefined
+        undefined
       )
     })
     this.app.container.singleton(LucidEventReader, () => new LucidEventReader())

@@ -9,6 +9,9 @@ import {
   type RuleExecutionStatus,
   type RuleFacts,
   type RuleForEvaluation,
+  type SpeedMatch,
+  type SpeedPolicyForRule,
+  type SpeedSample,
 } from '#domain/policy/code_legacy/rule/rule_execution'
 import { notificationChannels } from '#domain/policy/rule_policy'
 
@@ -26,14 +29,18 @@ import { notificationChannels } from '#domain/policy/rule_policy'
  * « Temps de stationnement » ne passe pas par l'événement (émis une seule
  * fois, à 60 min) mais par l'arrêt en cours du véhicule : chaque règle a sa
  * propre durée (`parkingConditionMatches`).
+ *
+ * « Vitesse de conduite » ne passe pas non plus par l'événement « excès de
+ * vitesse » (seuil général de 90 km/h) : chaque trame est comparée à la
+ * limite de la politique du Contrôle de vitesse choisie dans la règle
+ * (`speedSampleMatches`), une exécution par dépassement (`speedEpisodeSteps`).
  */
 
 /*
 déclencheur de règle correspondant à un événement enregistré
-(parking_duration : voir parkingConditionMatches)
+(parking_duration : voir parkingConditionMatches ; overspeed : voir speedSampleMatches)
 */
 const TRIGGER_OF_EVENT: Readonly<Record<string, RuleTrigger>> = {
-  overspeed: 'overspeed',
   geofence_entry: 'geofence_entry',
   geofence_exit: 'geofence_exit',
   site_entry: 'site_entry',
@@ -75,7 +82,6 @@ function zonesOf(condition: ResolvedCondition): string[] {
 
 /**
  * Condition d'un événement vérifiée ?
- *   vitesse     la vitesse mesurée dépasse la limitation générale
  *   zone        = : la zone de l'événement est l'une des zones choisies ;
  *               ≠ : c'est une autre zone
  *   site        le site de l'événement est le site choisi
@@ -83,11 +89,6 @@ function zonesOf(condition: ResolvedCondition): string[] {
  */
 export function conditionMatches(condition: ResolvedCondition, facts: RuleFacts): boolean {
   switch (condition.field) {
-    case 'speed': {
-      const limite = Number(condition.value)
-      // Pas de mesure : l'événement « excès de vitesse » suffit.
-      return facts.speedKph === null || !(limite >= 0) || facts.speedKph > limite
-    }
     case 'zone': {
       if (!facts.geofenceId) return false
       const dans = zonesOf(condition).includes(facts.geofenceId)
@@ -132,7 +133,6 @@ export function parkingRuleMatches(
  *   >  pendant l'arrêt, dès que la durée dépasse la valeur
  *   =  pendant l'arrêt, quand la durée atteint la valeur
  *   <  à la fin de l'arrêt (le véhicule repart), s'il a été plus court
- *   ≠  à la fin de l'arrêt, si sa durée diffère de la valeur
  */
 export function parkingConditionMatches(condition: ResolvedCondition, stop: ParkingStop): boolean {
   if (condition.field !== 'parking_duration') return false
@@ -146,8 +146,6 @@ export function parkingConditionMatches(condition: ResolvedCondition, stop: Park
       return !stop.ended && stop.minutes >= v
     case 'lt':
       return stop.ended && stop.minutes < v
-    case 'neq':
-      return stop.ended && Math.round(stop.minutes) !== v
     default:
       return false
   }
@@ -159,6 +157,75 @@ export function parkingConditionMatches(condition: ResolvedCondition, stop: Park
  */
 export function parkingDedupKey(stop: ParkingStop): string {
   return `parking:${stop.vehicleId}:${stop.stoppedSince.toISOString()}${stop.ended ? ':fin' : ''}`
+}
+
+/** La politique de vitesse couvre-t-elle le véhicule à cette position ? */
+export function speedPolicyApplies(
+  policy: SpeedPolicyForRule,
+  vehicleId: string,
+  zoneIds: readonly string[] | null
+): boolean {
+  if (policy.scope === 'vehicle') return policy.vehicleIds.includes(vehicleId)
+  if (policy.scope === 'zone')
+    return policy.zoneId !== null && (zoneIds ?? []).includes(policy.zoneId)
+  return true
+}
+
+/**
+ * « Vitesse de conduite » vérifiée sur une trame ? Toutes les conditions (ET) :
+ * véhicule ciblé, politique choisie ACTIVE (`policies`) et qui couvre le
+ * véhicule (portée globale, zone où il roule, véhicules désignés), vitesse
+ * ≥ limite de la politique. Renvoie la politique dépassée, ou `null`.
+ */
+export function speedSampleMatches(
+  rule: Pick<RuleForEvaluation, 'conditions'>,
+  sample: SpeedSample,
+  policies: ReadonlyMap<string, SpeedPolicyForRule>,
+  vehicleId: string,
+  fleetIds: readonly string[]
+): SpeedMatch | null {
+  if (rule.conditions.length === 0) return null
+  let match: SpeedMatch | null = null
+  for (const c of rule.conditions) {
+    if (c.field !== 'speed_policy' || c.operator !== 'gte') return null
+    if (!targetMatches(c.target, vehicleId, fleetIds)) return null
+    const policy = policies.get(c.value)
+    if (!policy || !speedPolicyApplies(policy, vehicleId, sample.zoneIds)) return null
+    if (!(sample.speedKph >= policy.limitKph)) return null
+    match ??= { policy, speedKph: sample.speedKph }
+  }
+  return match
+}
+
+/** Étape d'un dépassement : il commence (exécution) ou se termine. */
+export type SpeedEpisodeStep =
+  { type: 'start'; sample: SpeedSample; match: SpeedMatch } | { type: 'end'; at: Date }
+
+/**
+ * Dépassements d'un lot de trames, dans l'ordre chronologique : la règle
+ * agit une fois au début d'un dépassement, puis attend que la vitesse
+ * repasse sous la limite (ou que le véhicule sorte du champ de la
+ * politique) pour pouvoir agir de nouveau. `open` : dépassement en cours
+ * avant ce lot.
+ */
+export function speedEpisodeSteps(
+  samples: readonly SpeedSample[],
+  open: boolean,
+  matcher: (sample: SpeedSample) => SpeedMatch | null
+): SpeedEpisodeStep[] {
+  const steps: SpeedEpisodeStep[] = []
+  let enCours = open
+  for (const sample of [...samples].sort((a, b) => a.at.getTime() - b.at.getTime())) {
+    const match = matcher(sample)
+    if (match && !enCours) {
+      steps.push({ type: 'start', sample, match })
+      enCours = true
+    } else if (!match && enCours) {
+      steps.push({ type: 'end', at: sample.at })
+      enCours = false
+    }
+  }
+  return steps
 }
 
 /** Motif d'une coupure moteur demandée par une règle (≥ 5 caractères, CM-08). */

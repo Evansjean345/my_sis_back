@@ -61,8 +61,8 @@ export function trackerSignalsOf(
  *   ② détection dans le domaine (`detectTrackerEvents`) avec la mémoire du boîtier ;
  *   ③ enregistrement (`RecordEvents`) : alertes, incidents, résolutions ;
  *   ④ nouvelle mémoire enregistrée ;
- *   ⑤ moteur de règles (facultatif) : événements enregistrés et arrêt en
- *     cours du véhicule ; les coupures en attente sont retentées une fois les
+ *   ⑤ moteur de règles (facultatif) : événements enregistrés, arrêt en
+ *     cours du véhicule et vitesse de chaque trame ; les coupures en attente sont retentées une fois les
  *     positions du lot enregistrées (`afterPositions`).
  *
  * Au mieux : une erreur ici est signalée (`onError`) mais n'interrompt jamais
@@ -147,7 +147,26 @@ export class DetectTrackerEvents implements TrackerEventSink {
       recoveries: detection.recoveries,
     })
     await this.states.save(ctx, detection.state)
-    if (this.rules && ctx.vehicleId) await this.regles(ctx, ctx.vehicleId, previous, detection, out)
+    if (this.rules && ctx.vehicleId) {
+      await this.regles(ctx, ctx.vehicleId, previous, detection, out)
+      // Vitesse de conduite : chaque trame fiable, avec les zones de sa position (portée « zone »).
+      await this.rules.onSpeed({
+        organizationId: ctx.organizationId,
+        vehicleId: ctx.vehicleId,
+        // Trames sans position fiable écartées : leur vitesse ne l'est pas non plus.
+        samples: input.frames.flatMap((frame, index) => {
+          const zones = parTrame.get(index)
+          if (!frame.isValidFix || !zones) return []
+          return [
+            {
+              at: frame.recordedAt,
+              speedKph: frame.speedKph,
+              zoneIds: zones.filter((z) => z.kind === 'zone').map((z) => z.id),
+            },
+          ]
+        }),
+      })
+    }
     return out
   }
 
