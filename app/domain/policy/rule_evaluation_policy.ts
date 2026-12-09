@@ -118,14 +118,41 @@ export function ruleMatches(
   )
 }
 
-/** Règle « temps de stationnement » vérifiée par un arrêt : toutes ses conditions (ET). */
+/**
+ * Règle « temps de stationnement » vérifiée par un arrêt : toutes ses
+ * conditions (ET), une par opérateur.
+ *   - sans « < » : vérifiée pendant l'arrêt (> et = dès que la durée est atteinte) ;
+ *   - avec « < » : la durée n'est connue qu'à la fin de l'arrêt, toute la
+ *     règle est donc vérifiée à ce moment-là (ex. « > 10 min » ET « < 30 min »
+ *     = arrêt de plus de 10 et de moins de 30 minutes).
+ */
 export function parkingRuleMatches(
   rule: Pick<RuleForEvaluation, 'conditions'>,
   stop: ParkingStop
 ): boolean {
-  return (
-    rule.conditions.length > 0 && rule.conditions.every((c) => parkingConditionMatches(c, stop))
-  )
+  if (rule.conditions.length === 0) return false
+  if (rule.conditions.length === 1) return parkingConditionMatches(rule.conditions[0], stop)
+  const aLaFin = rule.conditions.some((c) => c.operator === 'lt')
+  if (stop.ended !== aLaFin) return false
+  return rule.conditions.every((c) => parkingDurationMatches(c, stop))
+}
+
+/** Durée de l'arrêt comparée à la valeur de la condition (sans tenir compte du moment). */
+function parkingDurationMatches(condition: ResolvedCondition, stop: ParkingStop): boolean {
+  if (condition.field !== 'parking_duration') return false
+  if (!targetMatches(condition.target, stop.vehicleId, stop.fleetIds)) return false
+  const v = Number(condition.value)
+  if (!(v >= 0)) return false
+  switch (condition.operator) {
+    case 'gt':
+      return stop.minutes > v
+    case 'eq':
+      return stop.minutes >= v
+    case 'lt':
+      return stop.minutes < v
+    default:
+      return false
+  }
 }
 
 /**
@@ -174,8 +201,11 @@ export function speedPolicyApplies(
 /**
  * « Vitesse de conduite » vérifiée sur une trame ? Toutes les conditions (ET) :
  * véhicule ciblé, politique choisie ACTIVE (`policies`) et qui couvre le
- * véhicule (portée globale, zone où il roule, véhicules désignés), vitesse
- * ≥ limite de la politique. Renvoie la politique dépassée, ou `null`.
+ * véhicule (portée globale, zone où il roule, véhicules désignés), puis
+ * selon l'opérateur de la condition :
+ *   >  vitesse supérieure à la limite de la politique ;
+ *   =  vitesse égale à la limite, au km/h près (vitesse arrondie).
+ * Renvoie la politique de la première condition, ou `null`.
  */
 export function speedSampleMatches(
   rule: Pick<RuleForEvaluation, 'conditions'>,
@@ -187,12 +217,17 @@ export function speedSampleMatches(
   if (rule.conditions.length === 0) return null
   let match: SpeedMatch | null = null
   for (const c of rule.conditions) {
-    if (c.field !== 'speed_policy' || c.operator !== 'gte') return null
+    if (c.field !== 'speed_policy') return null
+    if (c.operator !== 'gt' && c.operator !== 'eq') return null
     if (!targetMatches(c.target, vehicleId, fleetIds)) return null
     const policy = policies.get(c.value)
     if (!policy || !speedPolicyApplies(policy, vehicleId, sample.zoneIds)) return null
-    if (!(sample.speedKph >= policy.limitKph)) return null
-    match ??= { policy, speedKph: sample.speedKph }
+    const verifiee =
+      c.operator === 'gt'
+        ? sample.speedKph > policy.limitKph
+        : Math.round(sample.speedKph) === policy.limitKph
+    if (!verifiee) return null
+    match ??= { policy, speedKph: sample.speedKph, operator: c.operator }
   }
   return match
 }

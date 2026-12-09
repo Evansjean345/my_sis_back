@@ -1,10 +1,10 @@
 /**
  * RÈGLES — opérateurs de comparaison d'une condition :
  *
- *   gt       >   supérieur (greater than)
- *   gte      ≥   supérieur ou égal (vitesse de conduite ≥ limite du Contrôle de vitesse)
+ *   gt       >   supérieur (greater than ; vitesse de conduite > limite du Contrôle de vitesse)
+ *   gte      ≥   supérieur ou égal (ancienne règle vitesse de conduite, reprise en « > » par la migration 044)
  *   lt       <   inférieur (less than)
- *   eq       =   égal (equal)
+ *   eq       =   égal (equal ; vitesse de conduite = limite, au km/h près)
  *   neq      ≠   différent (not equal)
  *   in           dans la plage horaire (inside)
  *   outside      hors de la plage horaire

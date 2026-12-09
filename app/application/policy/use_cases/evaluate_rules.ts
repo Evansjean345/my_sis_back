@@ -164,7 +164,7 @@ export class EvaluateRules implements RuleEngineSink {
             ouvert = null
             continue
           }
-          const { policy, speedKph } = step.match
+          const { policy, speedKph, operator } = step.match
           const vitesse = Math.round(speedKph)
           const cree = await this.executer(rule, input.vehicleId, now, {
             eventId: null,
@@ -172,7 +172,7 @@ export class EvaluateRules implements RuleEngineSink {
             context: {
               eventCode: 'overspeed',
               eventLabel: label,
-              detail: `${vitesse} km/h ≥ ${policy.limitKph} km/h (${policy.name})`,
+              detail: `${vitesse} km/h ${operator === 'eq' ? '=' : '>'} ${policy.limitKph} km/h (${policy.name})`,
               occurredAt: step.sample.at.toISOString(),
               speedKph: vitesse,
               location: null,

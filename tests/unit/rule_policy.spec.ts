@@ -54,6 +54,46 @@ test.group('Règles — cohérence', () => {
     assert.equal(actionValue('command', 'autre'), 'engine_cut')
   })
 
+  test('un opérateur par condition : une autre condition prend un autre opérateur', ({
+    assert,
+  }) => {
+    const parking = {
+      ...base,
+      trigger: 'parking_duration' as const,
+      conditions: [
+        { field: 'parking_duration' as const, operator: 'gt' as const, value: '10' },
+        { field: 'parking_duration' as const, operator: 'lt' as const, value: '30' },
+      ],
+    }
+    assert.isNull(ruleProblem(parking))
+    assert.match(
+      ruleProblem({
+        ...parking,
+        conditions: [
+          ...parking.conditions,
+          { field: 'parking_duration' as const, operator: 'gt' as const, value: '20' },
+        ],
+      })!,
+      /qu’à une seule condition/
+    )
+    assert.isNull(
+      ruleProblem({
+        ...base,
+        conditions: [
+          ...base.conditions,
+          { ...base.conditions[0], operator: 'neq' as const, value: 'z2' },
+        ],
+      })
+    )
+    assert.match(
+      ruleProblem({
+        ...base,
+        conditions: [...base.conditions, { ...base.conditions[0], value: 'z2' }],
+      })!,
+      /qu’à une seule condition/
+    )
+  })
+
   test('les 7 règles et leur condition obligatoire', ({ assert }) => {
     assert.deepEqual(
       [...RULE_TRIGGERS],
@@ -72,7 +112,7 @@ test.group('Règles — cohérence', () => {
   })
 
   test('opérateurs de chaque règle (référentiel du backend)', ({ assert }) => {
-    assert.deepEqual(ruleOperatorsFor('overspeed', 'speed_policy'), ['gte'])
+    assert.deepEqual(ruleOperatorsFor('overspeed', 'speed_policy'), ['gt', 'eq'])
     assert.deepEqual(ruleOperatorsFor('geofence_exit', 'zone'), ['eq', 'neq'])
     assert.deepEqual(ruleOperatorsFor('geofence_entry', 'zone'), ['eq', 'neq'])
     assert.deepEqual(ruleOperatorsFor('site_entry', 'site'), ['eq'])
@@ -81,7 +121,9 @@ test.group('Règles — cohérence', () => {
     assert.deepEqual(ruleOperatorsFor('parking_duration', 'parking_duration'), ['eq', 'lt', 'gt'])
   })
 
-  test('vitesse de conduite : ≥ limite d’une politique du Contrôle de vitesse', ({ assert }) => {
+  test('vitesse de conduite : > ou = limite d’une politique du Contrôle de vitesse', ({
+    assert,
+  }) => {
     assert.equal(conditionValue('overspeed', 'speed_policy', ' p1 '), 'p1')
     const vitesse = (
       field: 'speed' | 'speed_policy',
@@ -93,9 +135,22 @@ test.group('Règles — cohérence', () => {
         trigger: 'overspeed',
         conditions: [{ field, operator, value }],
       })
-    assert.isNull(vitesse('speed_policy', 'gte', 'p1'))
-    assert.match(vitesse('speed_policy', 'gte', '')!, /Contrôle de vitesse/)
-    assert.match(vitesse('speed_policy', 'eq', 'p1')!, /opérateur/)
+    assert.isNull(vitesse('speed_policy', 'gt', 'p1'))
+    assert.isNull(vitesse('speed_policy', 'eq', 'p1'))
+    assert.match(vitesse('speed_policy', 'gt', '')!, /Contrôle de vitesse/)
+    assert.match(vitesse('speed_policy', 'gte', 'p1')!, /opérateur/)
+    // « > » et « = » : une condition chacun, pas deux fois le même.
+    const deux = (a: 'gt' | 'eq', b: 'gt' | 'eq') =>
+      ruleProblem({
+        ...base,
+        trigger: 'overspeed',
+        conditions: [
+          { field: 'speed_policy', operator: a, value: 'p1' },
+          { field: 'speed_policy', operator: b, value: 'p2' },
+        ],
+      })
+    assert.isNull(deux('gt', 'eq'))
+    assert.match(deux('gt', 'gt')!, /qu’à une seule condition/)
     assert.match(vitesse('speed', 'gt', '90')!, /ne correspond pas à l'événement/)
   })
 

@@ -131,6 +131,19 @@ test.group('Moteur de règles — évaluation (domaine)', () => {
       ],
     })
     assert.isFalse(parkingRuleMatches(p, arret()))
+    // « > 30 » ET « < 60 » : vérifiée à la fin de l'arrêt, sur sa durée.
+    assert.isTrue(parkingRuleMatches(p, arret({ ended: true })))
+    assert.isFalse(parkingRuleMatches(p, arret({ ended: true, minutes: 70 })))
+    assert.isFalse(parkingRuleMatches(p, arret({ ended: true, minutes: 20 })))
+    // « > 30 » ET « = 40 » : pendant l'arrêt, pas à sa fin.
+    const q = regle({
+      conditions: [
+        cond({ field: 'parking_duration', operator: 'gt', value: '30' }),
+        cond({ field: 'parking_duration', operator: 'eq', value: '40', id: 'c2' }),
+      ],
+    })
+    assert.isTrue(parkingRuleMatches(q, arret()))
+    assert.isFalse(parkingRuleMatches(q, arret({ ended: true })))
   })
 
   test('temps de stationnement : > et = pendant l’arrêt, < et ≠ à sa fin', ({ assert }) => {
@@ -238,7 +251,7 @@ const echantillon = (secondes: number, speedKph: number, zoneIds: string[] = [])
 const regleVitesse = (over: Partial<ResolvedCondition> = {}) =>
   regle({
     trigger: 'overspeed',
-    conditions: [cond({ field: 'speed_policy', operator: 'gte', value: 'sp1', ...over })],
+    conditions: [cond({ field: 'speed_policy', operator: 'gt', value: 'sp1', ...over })],
     actions: [{ type: 'notify', value: '', channels: ['sms'] }],
   })
 
@@ -254,10 +267,19 @@ test.group('Moteur de règles — vitesse de conduite (domaine)', () => {
     assert.isTrue(speedPolicyApplies(vehicules, 'v2', []))
   })
 
-  test('vitesse ≥ limite de la politique choisie (égalité comprise)', ({ assert }) => {
+  test('vitesse > limite, ou = limite au km/h près', ({ assert }) => {
     const p = new Map([['sp1', politique()]])
-    assert.isNotNull(speedSampleMatches(regleVitesse(), echantillon(0, 50), p, 'v1', []))
-    assert.isNull(speedSampleMatches(regleVitesse(), echantillon(0, 49), p, 'v1', []))
+    // « supérieure à » : strictement au-dessus de la limite (50 km/h)
+    assert.equal(
+      speedSampleMatches(regleVitesse(), echantillon(0, 51), p, 'v1', [])?.operator,
+      'gt'
+    )
+    assert.isNull(speedSampleMatches(regleVitesse(), echantillon(0, 50), p, 'v1', []))
+    // « égale à » : vitesse arrondie égale à la limite
+    const egale = regleVitesse({ operator: 'eq' })
+    assert.equal(speedSampleMatches(egale, echantillon(0, 50.4), p, 'v1', [])?.operator, 'eq')
+    assert.isNull(speedSampleMatches(egale, echantillon(0, 52), p, 'v1', []))
+    assert.isNull(speedSampleMatches(egale, echantillon(0, 48), p, 'v1', []))
     // politique inconnue ou inactive (absente), cible non visée, ancien opérateur
     assert.isNull(
       speedSampleMatches(regleVitesse({ value: 'sp9' }), echantillon(0, 80), p, 'v1', [])
@@ -272,13 +294,15 @@ test.group('Moteur de règles — vitesse de conduite (domaine)', () => {
       )
     )
     assert.isNull(
-      speedSampleMatches(regleVitesse({ operator: 'eq' }), echantillon(0, 80), p, 'v1', [])
+      speedSampleMatches(regleVitesse({ operator: 'gte' }), echantillon(0, 80), p, 'v1', [])
     )
   })
 
   test('une exécution par dépassement', ({ assert }) => {
     const matcher = (s: SpeedSample) =>
-      s.speedKph >= 50 ? { policy: politique(), speedKph: s.speedKph } : null
+      s.speedKph >= 50
+        ? { policy: politique(), speedKph: s.speedKph, operator: 'gt' as const }
+        : null
     const lot = [
       echantillon(0, 40),
       echantillon(10, 55),
@@ -510,7 +534,7 @@ test.group('Moteur de règles — cas d’usage', () => {
     assert.lengthOf(store.drafts, 1)
     assert.equal(store.drafts[0].context.limitKph, 60)
     assert.isTrue(store.drafts[0].context.episodeOpen)
-    assert.include(store.drafts[0].context.detail ?? '', '64 km/h ≥ 60 km/h (Ville)')
+    assert.include(store.drafts[0].context.detail ?? '', '64 km/h > 60 km/h (Ville)')
 
     reader.episode = { executionId: '1', open: true }
     await evaluate.onSpeed({

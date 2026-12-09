@@ -226,6 +226,12 @@ export function ruleProblem(input: RuleDraft): string | null {
         : 'Choisissez la flotte de la condition.'
     }
   }
+  // Un opérateur de la règle par condition : une autre condition doit
+  // utiliser un autre opérateur (ex. « > 10 min » puis « < 30 min »).
+  const operateurs = input.conditions.map((c) => `${c.field}:${c.operator}`)
+  if (new Set(operateurs).size !== operateurs.length) {
+    return 'Chaque opérateur de la règle ne peut servir qu’à une seule condition.'
+  }
   return null
 }
 

@@ -135,6 +135,8 @@ export interface SpeedSample {
 export interface SpeedMatch {
   policy: SpeedPolicyForRule
   speedKph: number
+  /** Opérateur de la condition vérifiée : « > » ou « = » la limite. */
+  operator: 'gt' | 'eq'
 }
 
 /** Action à exécuter. */
