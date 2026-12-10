@@ -40,22 +40,24 @@ export type Permission =
   | 'manageDistributorClients'
 
 /**
- * Matrice des rôles système : migration 040 (super_admin `*`, end_client —
- * ancien `admin` — `command:*`, distributor — ancien `operator` —
- * `distributor:*` et `subscription:*`).
+ * Matrice des rôles système : migration 046 (super_admin `*` ; end_client sans
+ * trackers — ni `device:*` ni commandes sensibles, `command:immobilize` seul ;
+ * distributor = mêmes habilitations que end_client + `distributor:*`).
  */
 const PERMISSION_MAP: Record<Permission, string> = {
-  /** Couper / rétablir un moteur (`/security/*`) : super_admin et client final. */
+  /** Couper / rétablir un moteur (`/security/*`) : super_admin, client final et distributeur. */
   immobilizeVehicles: 'command:immobilize',
   /**
    * Commandes boîtier sensibles (mot de passe, APN, numéro admin, sortie)
    * et commande flespi brute : une erreur peut rendre le boîtier injoignable.
-   * Réservées au client final et au super administrateur.
+   * Réservées au super administrateur (le client final n'a pas accès aux
+   * trackers, migration 046).
    */
   sendSensitiveCommands: 'command:sensitive',
   viewVehicles: 'vehicle:read',
   manageVehicles: 'vehicle:write',
   manageUsers: 'user:write',
+  /** Trackers (boîtiers, canaux flespi) : super_admin seul depuis la migration 046. */
   viewDevices: 'device:read',
   manageDevices: 'device:write',
   /**

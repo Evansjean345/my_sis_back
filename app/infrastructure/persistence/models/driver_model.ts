@@ -26,6 +26,9 @@ export default class DriverModel extends BaseModel {
   @column.date({ columnName: 'license_expires_on' }) declare licenseExpiresOn: DateTime | null
   @column() declare status: string
   @column() declare notes: string | null
+  /** Photo (Cloudinary, dossier `driver`) — migration 047. */
+  @column({ columnName: 'photo_url' }) declare photoUrl: string | null
+  @column({ columnName: 'photo_public_id', serializeAs: null }) declare photoPublicId: string | null
   @column.dateTime({ autoCreate: true, columnName: 'created_at' }) declare createdAt: DateTime
   @column.dateTime({ autoCreate: true, autoUpdate: true, columnName: 'updated_at' })
   declare updatedAt: DateTime

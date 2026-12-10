@@ -144,6 +144,12 @@ export default await Env.create(new URL('../', import.meta.url), {
   MAIL_REPLY_TO: Env.schema.string.optional(),
   BREVO_API_KEY: Env.schema.string.optional(),
 
+  // ---------------------------------------------------------- photos (cloudinary)
+  CLOUDINARY_CLOUD_NAME: Env.schema.string.optional(),
+  CLOUDINARY_API_KEY: Env.schema.string.optional(),
+  CLOUDINARY_API_SECRET: Env.schema.string.optional(),
+  CLOUDINARY_DRIVER_FOLDER: Env.schema.string.optional(),
+
   /*
   |----------------------------------------------------------
   | Notifications e-mail automatiques (outbox → Brevo)

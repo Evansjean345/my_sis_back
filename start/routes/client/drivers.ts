@@ -11,6 +11,9 @@ export const driverRoutes = () => {
       router.patch('/:id', [DriverController, 'update'])
       router.delete('/:id', [DriverController, 'destroy'])
       router.put('/:id/vehicle', [DriverController, 'assignVehicle'])
+      // photo (Cloudinary, dossier `driver`) : multipart, champ `photo`
+      router.put('/:id/photo', [DriverController, 'uploadPhoto'])
+      router.delete('/:id/photo', [DriverController, 'deletePhoto'])
       // groupes du conducteur (vue depuis la fiche conducteur)
       router.get('/:id/groups', [DriverController, 'groups'])
       router.post('/:id/groups', [DriverController, 'attachGroups'])

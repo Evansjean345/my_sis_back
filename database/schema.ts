@@ -995,7 +995,7 @@ export class DriverGroupSchema extends BaseModel {
 }
 
 export class DriverSchema extends BaseModel {
-  static $columns = ['createdAt', 'deletedAt', 'email', 'employeeCode', 'firstName', 'fullName', 'id', 'lastName', 'licenseCategories', 'licenseExpiresOn', 'licenseNumber', 'notes', 'organizationId', 'phone', 'status', 'updatedAt', 'vehicleId'] as const
+  static $columns = ['createdAt', 'deletedAt', 'email', 'employeeCode', 'firstName', 'fullName', 'id', 'lastName', 'licenseCategories', 'licenseExpiresOn', 'licenseNumber', 'notes', 'organizationId', 'phone', 'photoPublicId', 'photoUrl', 'status', 'updatedAt', 'vehicleId'] as const
   $columns = DriverSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -1025,6 +1025,10 @@ export class DriverSchema extends BaseModel {
   declare organizationId: string | null
   @column()
   declare phone: string | null
+  @column()
+  declare photoPublicId: string | null
+  @column()
+  declare photoUrl: string | null
   @column()
   declare status: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })

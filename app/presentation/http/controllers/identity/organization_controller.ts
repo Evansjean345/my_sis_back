@@ -68,6 +68,7 @@ export default class OrganizationController {
       isActive,
       kind,
       distributorId,
+      direct,
     } = await ctx.request.validateUsing(listOrganizationsValidator)
 
     //fonction utile pour recherches les valeurs des colonnes d'une oragnisation
@@ -75,12 +76,56 @@ export default class OrganizationController {
     if (isActive !== undefined) query.where('is_active', isActive)
     if (kind) query.where('kind', kind)
     if (distributorId) query.where('distributor_id', distributorId)
+    if (direct) query.where('kind', 'end_client').whereNull('distributor_id')
     if (search) {
       query.where((q) => q.whereILike('name', `%${search}%`).orWhereILike('code', `%${search}%`))
     }
 
     const resultat = await query.paginate(page, Math.min(perPage, 100))
-    return ctx.response.ok(resultat.toJSON())
+    const json = resultat.toJSON()
+    const rattachements = await this.rattachements(resultat.all())
+    return ctx.response.ok({
+      ...json,
+      data: resultat.all().map((o) => ({ ...o.serialize(), ...rattachements(o) })),
+    })
+  }
+
+  /**
+   * Lien client final ↔ distributeur (migration 040), pour une page
+   * d'organisations : le distributeur de chaque client final, et le nombre de
+   * clients finaux de chaque distributeur.
+   */
+  private async rattachements(organisations: OrganizationModel[]) {
+    const idsDistributeurs = [
+      ...new Set(organisations.map((o) => o.distributorId).filter((id): id is string => !!id)),
+    ]
+    const idsDistributrices = organisations.filter((o) => o.kind === 'distributor').map((o) => o.id)
+
+    const [distributeurs, comptes] = await Promise.all([
+      idsDistributeurs.length
+        ? OrganizationModel.query()
+            .whereIn('id', idsDistributeurs)
+            .select('id', 'code', 'name', 'is_active')
+        : Promise.resolve([] as OrganizationModel[]),
+      idsDistributrices.length
+        ? OrganizationModel.query()
+            .whereIn('distributor_id', idsDistributrices)
+            .whereNull('deleted_at')
+            .groupBy('distributor_id')
+            .select('distributor_id')
+            .count('* as total')
+        : Promise.resolve([] as OrganizationModel[]),
+    ])
+    const parId = new Map(distributeurs.map((d) => [d.id, d]))
+    const clients = new Map(comptes.map((c) => [c.distributorId, Number(c.$extras.total)]))
+
+    return (o: OrganizationModel) => {
+      const d = o.distributorId ? parId.get(o.distributorId) : undefined
+      return {
+        distributor: d ? { id: d.id, code: d.code, name: d.name, isActive: d.isActive } : null,
+        endClientsCount: o.kind === 'distributor' ? (clients.get(o.id) ?? 0) : null,
+      }
+    }
   }
 
   /** GET /api/v1/organizations/:id */
@@ -102,9 +147,11 @@ export default class OrganizationController {
         .first(),
     ])
 
+    const rattachement = (await this.rattachements([organisation]))(organisation)
     return ctx.response.ok({
       data: {
         ...organisation.serialize(),
+        ...rattachement,
         stats: {
           users: Number(users?.$extras.total ?? 0),
           vehicles: Number(vehicles?.$extras.total ?? 0),

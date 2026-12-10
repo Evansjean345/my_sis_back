@@ -12,6 +12,9 @@ export const adminDriverRoutes = () => {
       router.patch('/:id', [DriverController, 'update'])
       router.delete('/:id', [DriverController, 'destroy'])
       router.put('/:id/vehicle', [DriverController, 'assignVehicle'])
+      // photo (Cloudinary, dossier `driver`) : multipart, champ `photo`
+      router.put('/:id/photo', [DriverController, 'uploadPhoto'])
+      router.delete('/:id/photo', [DriverController, 'deletePhoto'])
       // organisation : ajouter (ou déplacer) / retirer
       router.put('/:id/organization', [DriverController, 'assignOrganization'])
       router.delete('/:id/organization', [DriverController, 'removeOrganization'])

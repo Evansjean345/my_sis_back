@@ -120,6 +120,9 @@ export const listOrganizationsValidator = vine.compile(
     search: vine.string().trim().maxLength(100).optional(),
     isActive: vine.boolean().optional(),
     kind: vine.enum(ORGANIZATION_KINDS).optional(),
+    /** Clients finaux rattachés à ce distributeur. */
     distributorId: vine.string().uuid().optional(),
+    /** `true` : clients finaux SANS distributeur (clients directs de SISBM). */
+    direct: vine.boolean().optional(),
   })
 )

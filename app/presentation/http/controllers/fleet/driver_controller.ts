@@ -17,11 +17,16 @@ import {
   updateDriverValidator,
 } from '#presentation/http/validators/fleet/driver_validators'
 import { LucidDriverGroupMembership } from '#infrastructure/persistence/repositories/group_membership_repository'
+import { CloudinaryDriverPhotoStorage } from '#infrastructure/gateways/cloudinary/cloudinary_driver_photo_storage'
 import { authorize } from '#presentation/http/support/authorize'
 import { organizationScope } from '#presentation/http/support/organization_scope'
 import { toExecutionContext } from '#presentation/http/support/execution_context'
 import { authorizePlatform, organizationsOf } from '#presentation/http/support/platform_scope'
 import { notFoundInScope, vehicleInScope } from '#presentation/http/support/tenant_resources'
+
+/** Photo du conducteur : taille et formats acceptés. */
+const PHOTO_MAX_SIZE = '5mb'
+const PHOTO_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'] as const
 
 /** Champs suivis dans l'audit (avant / après). */
 const AUDITED = [
@@ -84,7 +89,8 @@ type OrganisationResolue =
 export default class DriverController {
   constructor(
     private readonly audit: LucidAuditLogger,
-    private readonly groupes: LucidDriverGroupMembership
+    private readonly groupes: LucidDriverGroupMembership,
+    private readonly photos: CloudinaryDriverPhotoStorage
   ) {}
 
   /** GET /drivers ?search=&status=&vehicleId=&driverGroupId=&unassigned=&page=&perPage= */
@@ -191,6 +197,113 @@ export default class DriverController {
 
     await this.tracer(ctx, conducteur.organizationId, 'deleted', conducteur.id, { before: avant })
     return ctx.response.noContent()
+  }
+
+  /**
+   * PUT /drivers/:id/photo — multipart, champ `photo` (JPG, PNG ou WebP, 5 Mo max).
+   *
+   * Envoie la photo sur Cloudinary, dossier `driver`, sous l'identifiant du
+   * conducteur : un nouvel envoi remplace l'ancienne photo.
+   */
+  async uploadPhoto(ctx: HttpContext) {
+    await authorize(ctx, 'manageVehicles')
+    const conducteur = await this.trouver(ctx)
+    if (!conducteur) return notFoundInScope(ctx, 'Conducteur')
+    if (!this.photos.configured) return this.stockageNonConfigure(ctx)
+
+    const photo = ctx.request.file('photo', {
+      size: PHOTO_MAX_SIZE,
+      extnames: [...PHOTO_EXTENSIONS],
+    })
+    if (!photo || !photo.tmpPath) {
+      return ctx.response.unprocessableEntity({
+        error: {
+          code: 'E_DRIVER_PHOTO_REQUIRED',
+          message: 'Ajoutez une photo (champ « photo »)',
+          details: {},
+        },
+      })
+    }
+    if (!photo.isValid) {
+      const erreur = photo.errors[0]
+      return ctx.response.unprocessableEntity({
+        error: {
+          code: 'E_DRIVER_PHOTO_INVALID',
+          message:
+            erreur?.type === 'size'
+              ? `La photo dépasse ${PHOTO_MAX_SIZE}`
+              : `Format accepté : ${PHOTO_EXTENSIONS.join(', ')}`,
+          details: { type: erreur?.type ?? null },
+        },
+      })
+    }
+
+    let stockee
+    try {
+      stockee = await this.photos.upload(conducteur.id, photo.tmpPath)
+    } catch (e) {
+      return ctx.response.badGateway({
+        error: {
+          code: 'E_DRIVER_PHOTO_UPLOAD_FAILED',
+          message: "La photo n'a pas pu être envoyée à Cloudinary",
+          details: { reason: e instanceof Error ? e.message : String(e) },
+        },
+      })
+    }
+
+    const avant = conducteur.photoUrl
+    conducteur.photoUrl = stockee.url
+    conducteur.photoPublicId = stockee.publicId
+    await conducteur.save()
+    await this.tracer(ctx, conducteur.organizationId, 'photo_updated', conducteur.id, {
+      before: { photoUrl: avant },
+      after: { photoUrl: stockee.url },
+    })
+    return ctx.response.ok({ data: conducteur.serialize() })
+  }
+
+  /** DELETE /drivers/:id/photo — retire la photo (Cloudinary et fiche). */
+  async deletePhoto(ctx: HttpContext) {
+    await authorize(ctx, 'manageVehicles')
+    const conducteur = await this.trouver(ctx)
+    if (!conducteur) return notFoundInScope(ctx, 'Conducteur')
+    if (!conducteur.photoUrl && !conducteur.photoPublicId) {
+      return ctx.response.ok({ data: conducteur.serialize() })
+    }
+
+    if (conducteur.photoPublicId && this.photos.configured) {
+      try {
+        await this.photos.remove(conducteur.photoPublicId)
+      } catch (e) {
+        return ctx.response.badGateway({
+          error: {
+            code: 'E_DRIVER_PHOTO_DELETE_FAILED',
+            message: "La photo n'a pas pu être supprimée de Cloudinary",
+            details: { reason: e instanceof Error ? e.message : String(e) },
+          },
+        })
+      }
+    }
+
+    const avant = conducteur.photoUrl
+    conducteur.photoUrl = null
+    conducteur.photoPublicId = null
+    await conducteur.save()
+    await this.tracer(ctx, conducteur.organizationId, 'photo_deleted', conducteur.id, {
+      before: { photoUrl: avant },
+    })
+    return ctx.response.ok({ data: conducteur.serialize() })
+  }
+
+  private stockageNonConfigure(ctx: HttpContext) {
+    return ctx.response.serviceUnavailable({
+      error: {
+        code: 'E_DRIVER_PHOTO_STORAGE_NOT_CONFIGURED',
+        message:
+          "Cloudinary n'est pas configuré : renseignez CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY et CLOUDINARY_API_SECRET",
+        details: {},
+      },
+    })
   }
 
   /** PUT /drivers/:id/vehicle — body : { vehicleId: uuid | null } */

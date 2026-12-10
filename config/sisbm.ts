@@ -256,6 +256,17 @@ const sisbmConfig = {
     timezone: env.get('SUBSCRIPTION_TIMEZONE', 'Africa/Abidjan'),
   },
 
+  /**
+   * Cloudinary — photos des conducteurs, rangées dans le dossier `driver`.
+   * Clé et secret dans `.env`, jamais commités (Cloudinary > Settings > API Keys).
+   */
+  cloudinary: {
+    cloudName: env.get('CLOUDINARY_CLOUD_NAME', ''),
+    apiKey: env.get('CLOUDINARY_API_KEY', ''),
+    apiSecret: env.get('CLOUDINARY_API_SECRET', ''),
+    driverFolder: env.get('CLOUDINARY_DRIVER_FOLDER', 'driver'),
+  },
+
   /** API Brevo v3 — clé « API v3 » (`xkeysib-…`), jamais commitée. */
   brevo: {
     apiKey: env.get('BREVO_API_KEY', ''),

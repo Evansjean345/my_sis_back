@@ -131,6 +131,8 @@ export type ScannedRoutes = {
     'driver.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'driver.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'driver.assign_vehicle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'driver.upload_photo': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'driver.delete_photo': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'driver.groups': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'driver.attach_groups': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'driver.detach_group': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'groupId': ParamValue} }
@@ -274,6 +276,8 @@ export type ScannedRoutes = {
     'admin.driver.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.driver.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.driver.assign_vehicle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.driver.upload_photo': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.driver.delete_photo': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.driver.assign_organization': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.driver.remove_organization': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.driver.groups': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -808,6 +812,7 @@ export type ScannedRoutes = {
     'usage_schedule.detach_vehicle': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'memberId': ParamValue} }
     'usage_schedule.detach_group': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'memberId': ParamValue} }
     'driver.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'driver.delete_photo': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'driver.detach_group': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'groupId': ParamValue} }
     'driver_group.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'driver_group.unassign': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'memberId': ParamValue} }
@@ -826,6 +831,7 @@ export type ScannedRoutes = {
     'admin.usage_schedule.detach_vehicle': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'memberId': ParamValue} }
     'admin.usage_schedule.detach_group': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'memberId': ParamValue} }
     'admin.driver.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.driver.delete_photo': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.driver.remove_organization': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.driver.detach_group': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'groupId': ParamValue} }
     'admin.driver_group.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -872,8 +878,10 @@ export type ScannedRoutes = {
   PUT: {
     'usage_schedule.replace_windows': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'driver.assign_vehicle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'driver.upload_photo': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.usage_schedule.replace_windows': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.driver.assign_vehicle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.driver.upload_photo': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.driver.assign_organization': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.notification_channel.update': { paramsTuple: [ParamValue]; params: {'channel': ParamValue} }
   }

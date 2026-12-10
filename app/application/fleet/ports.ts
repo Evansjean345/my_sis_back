@@ -49,3 +49,22 @@ export interface GroupMembershipRepository {
    */
   commandIdsForMembers(memberIds: string[]): Promise<string[]>
 }
+
+/**
+ * Photos des conducteurs (Cloudinary, dossier `driver`). Une photo par
+ * conducteur : son identifiant public est celui du conducteur, un nouvel envoi
+ * la remplace.
+ */
+export interface StoredDriverPhoto {
+  /** URL HTTPS de l'image, prête à afficher. */
+  url: string
+  /** Identifiant Cloudinary (`driver/<id conducteur>`), pour la suppression. */
+  publicId: string
+}
+
+export interface DriverPhotoStorage {
+  /** Faux tant que les identifiants Cloudinary ne sont pas configurés. */
+  readonly configured: boolean
+  upload(driverId: string, filePath: string): Promise<StoredDriverPhoto>
+  remove(publicId: string): Promise<void>
+}
