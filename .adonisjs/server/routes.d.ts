@@ -214,6 +214,8 @@ export type ScannedRoutes = {
     'admin.vehicle.store_all': { paramsTuple?: []; params?: {} }
     'admin.vehicle.show_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.vehicle.update_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.vehicle.preview_organization': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.vehicle.assign_organization': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.vehicle.destroy_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.device.stats_all': { paramsTuple?: []; params?: {} }
     'admin.device.index_all': { paramsTuple?: []; params?: {} }
@@ -446,6 +448,7 @@ export type ScannedRoutes = {
     'admin.vehicle.stats_all': { paramsTuple?: []; params?: {} }
     'admin.vehicle.index_all': { paramsTuple?: []; params?: {} }
     'admin.vehicle.show_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.vehicle.preview_organization': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.device.stats_all': { paramsTuple?: []; params?: {} }
     'admin.device.index_all': { paramsTuple?: []; params?: {} }
     'admin.device.show_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -606,6 +609,7 @@ export type ScannedRoutes = {
     'admin.vehicle.stats_all': { paramsTuple?: []; params?: {} }
     'admin.vehicle.index_all': { paramsTuple?: []; params?: {} }
     'admin.vehicle.show_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.vehicle.preview_organization': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.device.stats_all': { paramsTuple?: []; params?: {} }
     'admin.device.index_all': { paramsTuple?: []; params?: {} }
     'admin.device.show_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -879,6 +883,7 @@ export type ScannedRoutes = {
     'usage_schedule.replace_windows': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'driver.assign_vehicle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'driver.upload_photo': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.vehicle.assign_organization': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.usage_schedule.replace_windows': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.driver.assign_vehicle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.driver.upload_photo': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

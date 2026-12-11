@@ -3,6 +3,13 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { DateTime } from 'luxon'
 import VehicleModel from '#infrastructure/persistence/models/vehicle_model'
 import { LucidVehicleLiveReader } from '#infrastructure/persistence/readers/vehicle_live_reader'
+import { CachedDeviceResolver } from '#infrastructure/persistence/readers/device_resolver'
+import { LucidAuditLogger } from '#infrastructure/persistence/audit_logger'
+import {
+  LucidVehicleOrganizationTransfer,
+  type VehicleTransferEffects,
+  type VehicleTransferPreview,
+} from '#infrastructure/persistence/repositories/vehicle_transfer_repository'
 import {
   createVehicleValidator,
   updateVehicleValidator,
@@ -50,7 +57,12 @@ const FLEET_LIVE_MAX = 5000
  */
 @inject()
 export default class VehicleController {
-  constructor(private readonly liveReader: LucidVehicleLiveReader) {}
+  constructor(
+    private readonly liveReader: LucidVehicleLiveReader,
+    private readonly transferts: LucidVehicleOrganizationTransfer,
+    private readonly resolver: CachedDeviceResolver,
+    private readonly audit: LucidAuditLogger
+  ) {}
 
   /** GET /api/v1/vehicles — cloisonné à l'organisation de l'acteur. */
   async index(ctx: HttpContext) {
@@ -239,6 +251,175 @@ export default class VehicleController {
   async destroyAll(ctx: HttpContext) {
     await authorizePlatform(ctx)
     return this.archiver(ctx, PLATFORM_SCOPE)
+  }
+
+  /**
+   * GET /api/v1/admin/vehicles/:id/organization/preview?organizationId=
+   *
+   * Effets d'un transfert vers `organizationId`, SANS rien modifier : ce que
+   * le véhicule emporte (tracker), ce qu'il quitte (conducteurs, groupes,
+   * zones…) et ce qui bloque (commande en vol, immatriculation déjà prise).
+   */
+  async previewOrganization(ctx: HttpContext) {
+    await authorizePlatform(ctx)
+    const { organizationId } = await ctx.request.validateUsing(targetOrganizationValidator)
+    const vehicule = await this.trouver(ctx, PLATFORM_SCOPE)
+    if (!vehicule) return this.introuvable(ctx, 'Véhicule')
+    const cible = await this.organisationCible(ctx, organizationId)
+    if (!cible.ok) return cible.reponse
+
+    if (vehicule.organizationId === organizationId) {
+      return ctx.response.ok({ data: { unchanged: true } })
+    }
+    const apercu = await this.transferts.preview(this.ligne(vehicule), organizationId)
+    return ctx.response.ok({ data: { unchanged: false, ...this.exposer(apercu) } })
+  }
+
+  /**
+   * PUT /api/v1/admin/vehicles/:id/organization — body : { organizationId }
+   *
+   * DÉPLACE le véhicule vers une autre organisation (comme un conducteur) :
+   * son tracker le suit, ce qui appartient au client quitté est détaché,
+   * l'historique reste au client quitté. Voir LucidVehicleOrganizationTransfer.
+   */
+  async assignOrganization(ctx: HttpContext) {
+    await authorizePlatform(ctx)
+    const { organizationId } = await ctx.request.validateUsing(targetOrganizationValidator)
+    const vehicule = await this.trouver(ctx, PLATFORM_SCOPE)
+    if (!vehicule) return this.introuvable(ctx, 'Véhicule')
+    const cible = await this.organisationCible(ctx, organizationId)
+    if (!cible.ok) return cible.reponse
+
+    const organisations = await organizationsOf([vehicule.organizationId, organizationId])
+    if (vehicule.organizationId === organizationId) {
+      return ctx.response.ok({
+        data: {
+          ...vehicule.serialize(),
+          organization: organisations[organizationId] ?? null,
+          unchanged: true,
+        },
+      })
+    }
+
+    const precedente = vehicule.organizationId
+    const resultat = await this.transferts.transfer(
+      this.ligne(vehicule),
+      organizationId,
+      new Date()
+    )
+    if (!resultat.ok) return this.transfertBloque(ctx, resultat.blockers)
+    const effets = resultat.effects
+
+    // Le cache ident → (véhicule, organisation) de l'ingestion : sans
+    // invalidation, les positions iraient 5 minutes chez l'ancien client.
+    if (effets.device) {
+      const d = effets.device
+      await Promise.all(
+        [d.imei, d.flespiIdent, d.flespiDeviceId ? `flespi:${d.flespiDeviceId}` : null]
+          .filter((i): i is string => Boolean(i))
+          .map((i) => this.resolver.invalidate(i))
+      )
+    }
+
+    await vehicule.refresh()
+    const metadata = this.exposer(effets)
+    // Côté organisation QUITTÉE : le départ, sans révéler l'organisation d'arrivée.
+    await this.tracer(ctx, precedente, 'organization_removed', vehicule.id, {
+      before: { organizationId: precedente, registration: vehicule.registration },
+      after: { organizationId: null },
+      metadata,
+    })
+    // Côté organisation REJOINTE : l'arrivée.
+    await this.tracer(ctx, organizationId, 'organization_assigned', vehicule.id, {
+      before: { organizationId: null },
+      after: { organizationId, registration: vehicule.registration },
+      metadata,
+    })
+
+    return ctx.response.ok({
+      data: {
+        ...vehicule.serialize(),
+        organization: organisations[organizationId] ?? null,
+        previousOrganization: organisations[precedente] ?? null,
+        unchanged: false,
+        ...metadata,
+      },
+    })
+  }
+
+  /** Organisation d'arrivée : existante et active. */
+  private async organisationCible(
+    ctx: HttpContext,
+    organizationId: string
+  ): Promise<{ ok: true } | { ok: false; reponse: unknown }> {
+    const organisation = await OrganizationModel.query()
+      .where('id', organizationId)
+      .whereNull('deleted_at')
+      .select('id', 'is_active')
+      .first()
+    if (!organisation) return { ok: false, reponse: this.introuvable(ctx, 'Organisation') }
+    if (!organisation.isActive) {
+      return {
+        ok: false,
+        reponse: ctx.response.unprocessableEntity({
+          error: {
+            code: 'E_ORGANIZATION_INACTIVE',
+            message:
+              "L'organisation choisie est désactivée : réactivez-la avant d'y déplacer un véhicule",
+            details: { organizationId },
+          },
+        }),
+      }
+    }
+    return { ok: true }
+  }
+
+  private transfertBloque(ctx: HttpContext, blocages: VehicleTransferPreview['blockers']) {
+    const enVol = blocages.includes('command_in_flight')
+    return ctx.response.conflict({
+      error: {
+        code: enVol ? 'E_COMMAND_IN_FLIGHT' : 'E_REGISTRATION_TAKEN',
+        message: enVol
+          ? 'Une commande est en cours sur ce véhicule ou son tracker : attendez sa fin avant de le déplacer'
+          : "Cette immatriculation existe déjà dans l'organisation choisie",
+        details: { blockers: blocages },
+      },
+    })
+  }
+
+  /** Effets exposés par l'API (le tracker sans ses identifiants flespi). */
+  private exposer<T extends VehicleTransferEffects>(effets: T) {
+    const { device, ...reste } = effets
+    return { ...reste, device: device ? { id: device.id, imei: device.imei } : null }
+  }
+
+  private ligne(vehicule: VehicleModel) {
+    return {
+      id: vehicule.id,
+      organization_id: vehicule.organizationId,
+      registration: vehicule.registration,
+    }
+  }
+
+  private tracer(
+    ctx: HttpContext,
+    organizationId: string,
+    action: string,
+    vehicleId: string,
+    details: {
+      before?: Record<string, unknown>
+      after?: Record<string, unknown>
+      metadata?: Record<string, unknown>
+    }
+  ) {
+    const contexte = toExecutionContext(ctx)
+    return this.audit.record({
+      context: { ...contexte, organizationId },
+      action: `fleet.vehicle.${action}`,
+      resourceType: 'vehicle',
+      resourceId: vehicleId,
+      ...details,
+    })
   }
 
   // -------------------------------------------------------------------------

@@ -3,7 +3,11 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { DateTime } from 'luxon'
 import OfferModel from '#infrastructure/persistence/models/offer_model'
 import { LucidAuditLogger } from '#infrastructure/persistence/audit_logger'
-import { activationProblem } from '#domain/billing/offer_policy'
+import {
+  activationProblem,
+  offerClientModules,
+  offerSubFeatureKeys,
+} from '#domain/billing/offer_policy'
 import {
   type Feature,
   keysByOffer,
@@ -123,7 +127,8 @@ export default class OfferController {
     const probleme = activationProblem({ status: statut, launchedOn: launchedOn ?? null })
     if (probleme) return this.regleMetier(ctx, 'E_OFFER_LAUNCH_DATE_REQUIRED', probleme)
     if (await this.codePris(champs.code)) return this.codeDejaPris(ctx, champs.code)
-    const { ids, unknown } = await resolveKeys(featureKeys ?? [])
+    // Modules de l'Espace client (« dashboard », « zones »…) ou sous-fonctionnalités.
+    const { ids, unknown } = await resolveKeys(offerSubFeatureKeys(featureKeys ?? []))
     if (unknown.length) return this.clesInconnues(ctx, unknown)
 
     const offre = await createOfferWithSubFeatures(
@@ -164,11 +169,13 @@ export default class OfferController {
     if (champs.code && champs.code !== offre.code && (await this.codePris(champs.code, offre.id))) {
       return this.codeDejaPris(ctx, champs.code)
     }
-    const resolution = featureKeys ? await resolveKeys(featureKeys) : null
-    if (resolution?.unknown.length) return this.clesInconnues(ctx, resolution.unknown)
-
     const parOffre = await keysByOffer([offre.id])
     const clesAvant = parOffre.get(offre.id) ?? []
+    // Modules de l'Espace client (« dashboard », « zones »…) : traduits en
+    // sous-fonctionnalités ; l'offre ne garde que les modules cochés.
+    const resolution = featureKeys ? await resolveKeys(offerSubFeatureKeys(featureKeys)) : null
+    if (resolution?.unknown.length) return this.clesInconnues(ctx, resolution.unknown)
+
     const avant = { ...this.resume(offre), featureKeys: clesAvant }
     await updateOfferWithSubFeatures(
       offre,
@@ -232,6 +239,8 @@ export default class OfferController {
     return {
       ...o.serialize(),
       featureKeys: cles,
+      /** Rubriques de l'Espace client incluses (modules du formulaire d'offre). */
+      clientModules: offerClientModules(cles),
       features: restrictCatalogue(catalogue, cles),
       paths: pathsOf(catalogue, cles),
       stats: chiffres,

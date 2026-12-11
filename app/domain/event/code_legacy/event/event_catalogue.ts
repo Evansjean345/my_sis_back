@@ -63,8 +63,14 @@ const ligne = (
   autoResolves: options.autoResolves ?? false,
 })
 
+/*
+Catalague d'évènements 
+*/
 export const EVENT_CATALOGUE: Readonly<Record<EventCode, EventDefinition>> = {
   // ------------------------------------------------------------ sécurité
+  /*
+  évènements sécurité deconnexion du tracker ou coupure de l'alimentation principale
+  */
   tracker_disconnected: ligne(
     'security',
     'Déconnexion du tracker GPS',
@@ -79,6 +85,13 @@ export const EVENT_CATALOGUE: Readonly<Record<EventCode, EventDefinition>> = {
   ),
 
   // ------------------------------------------------------------ conduite
+  /*
+  évènements de conduite overspeed 
+  // schedule_violation 
+  // geofence_entry - geofence_exit
+  // site_entry - site_exit
+  //évènement de stationnement
+  */
   overspeed: ligne('driving', 'Excès de vitesse', 'Le véhicule dépasse la vitesse autorisée.', {
     ruleEngine: true,
     severity: 'warning',
@@ -118,6 +131,15 @@ export const EVENT_CATALOGUE: Readonly<Record<EventCode, EventDefinition>> = {
   ),
 
   // ------------------------------------------------------------ moteur
+  /*
+  //évènement moteur 
+  // le contact du véhciule en marche
+  //le contact est en marche 
+  //le contact en eteint
+  //le moteur est en marche 
+  //coupure de moteur 
+
+  */
   ignition_on: ligne('engine', 'Contact (Ignition) ON', 'Le contact du véhicule est mis.', {
     severity: 'info',
   }),
@@ -138,6 +160,18 @@ export const EVENT_CATALOGUE: Readonly<Record<EventCode, EventDefinition>> = {
   ),
 
   // ------------------------------------------------------------ techniques
+  /*
+  //évènement technique 
+  //battery faible
+  //tension anormale 
+  //signal GPS perdu
+  //signal GPS invalide
+  //le boitier signale que son antenne est deconnecté
+  //signal GSM perdu
+  //tracker hors ligne 
+  //erreur de transmission
+  //commande à distance echoué
+  */
   vehicle_battery_low: ligne(
     'technical',
     'Batterie véhicule faible',
@@ -194,6 +228,23 @@ export const EVENT_CATALOGUE: Readonly<Record<EventCode, EventDefinition>> = {
   ),
 
   // ------------------------------------------------------------ système
+  /*
+  évènements système
+  //connexion de la plateforme
+  //erreur de connexion
+  //deconnexion de la plateforme
+  //compte crée
+  //modifications des droits 
+  //compte supprimée
+  //paramètres modifié(évéènements)
+  //coupure ou retablisssement moteur demandée
+  //creation d'un rapport
+  //incident declaré par un utilisateur 
+  //incident qualifié
+  //cloture ou traitement d'un incident
+  //génération d'une facture
+  //abonnement expiré
+  */
   platform_login: ligne('system', 'Connexion à la plateforme', 'Un utilisateur se connecte.', {
     incident: true,
     severity: 'info',

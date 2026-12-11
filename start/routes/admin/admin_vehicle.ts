@@ -10,6 +10,9 @@ export const adminVehicleRoutes = () => {
       router.post('/', [VehicleController, 'storeAll'])
       router.get('/:id', [VehicleController, 'showAll'])
       router.patch('/:id', [VehicleController, 'updateAll'])
+      // Déplacer le véhicule (et son tracker) vers une autre organisation.
+      router.get('/:id/organization/preview', [VehicleController, 'previewOrganization'])
+      router.put('/:id/organization', [VehicleController, 'assignOrganization'])
       router.delete('/:id', [VehicleController, 'destroyAll'])
     })
     .prefix('/vehicles')

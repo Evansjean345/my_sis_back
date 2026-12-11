@@ -7,6 +7,11 @@ sécurité - conduite - moteur - technique - système
 */
 /*
 types d'évènements de la plateforme SISBM
+security
+driving
+engine
+technical
+system
 */
 export const EVENT_FAMILIES = [
   'security', // événements de sécurité

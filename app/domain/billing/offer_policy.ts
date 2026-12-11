@@ -12,6 +12,8 @@
  * `offer_sub_features` pour les sous-fonctionnalités de chaque offre.
  */
 
+import { CLIENT_MODULES, type ClientModuleKey } from '#domain/billing/code_legacy/client_modules'
+
 /** Périodicité de facturation. */
 /*
 Périodicité d'une offre en mois / trimestrielle / semestrielle ou annuelle
@@ -82,4 +84,33 @@ export function activationProblem(input: OfferActivationInput): string | null {
     return 'Une offre active doit avoir une date de commercialisation'
   }
   return null
+}
+
+/**
+ * Clés envoyées pour une offre → sous-fonctionnalités du catalogue.
+ *
+ * Sans module dans la demande : les clés sont des sous-fonctionnalités,
+ * gardées telles quelles (comportement historique).
+ *
+ * Avec au moins un module (`dashboard`, `horaires`… : formulaire par
+ * rubriques de l'Espace client), l'offre ne contient QUE les modules cochés :
+ *   - chaque module coché apporte toutes ses sous-fonctionnalités ;
+ *   - un module décoché retire les siennes ;
+ *   - les sous-fonctionnalités hors modules (alertes SMS / e-mail, support
+ *     technicien) sont retirées, sauf si la demande les cite explicitement.
+ */
+export function offerSubFeatureKeys(requested: string[]): string[] {
+  const modules = requested.filter((k): k is ClientModuleKey => k in CLIENT_MODULES)
+  if (modules.length === 0) return [...new Set(requested)]
+
+  const autres = requested.filter((k) => !(k in CLIENT_MODULES))
+  return [...new Set([...modules.flatMap((m) => CLIENT_MODULES[m]), ...autres])]
+}
+
+/** Modules du client entièrement inclus par des sous-fonctionnalités (affichage). */
+export function offerClientModules(subFeatureKeys: string[]): ClientModuleKey[] {
+  const incluses = new Set(subFeatureKeys)
+  return (Object.keys(CLIENT_MODULES) as ClientModuleKey[]).filter((m) =>
+    CLIENT_MODULES[m].some((k) => incluses.has(k))
+  )
 }

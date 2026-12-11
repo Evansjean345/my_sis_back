@@ -3,6 +3,8 @@ import {
   activationProblem,
   normalizeOfferCode,
   OFFER_CODE_PATTERN,
+  offerClientModules,
+  offerSubFeatureKeys,
   SUB_FEATURE_KEY_PATTERN,
   vehicleQuotaReached,
 } from '#domain/billing/offer_policy'
@@ -134,5 +136,42 @@ test.group('Souscriptions | règles', () => {
   test('référence saisie', ({ assert }) => {
     assert.isTrue(SUBSCRIPTION_REFERENCE_PATTERN.test('SUB-2026-00001'))
     assert.isFalse(SUBSCRIPTION_REFERENCE_PATTERN.test('A'))
+  })
+})
+
+test.group('Offres | modules de l’Espace client → sous-fonctionnalités', () => {
+  test('sans module : clés gardées telles quelles', ({ assert }) => {
+    assert.deepEqual(offerSubFeatureKeys(['fleet', 'alerts_sms']), ['fleet', 'alerts_sms'])
+  })
+
+  test('un module apporte toutes ses sous-fonctionnalités', ({ assert }) => {
+    assert.deepEqual(offerSubFeatureKeys(['dashboard', 'vitesse']), [
+      'fleet',
+      'vehicles',
+      'vehicle_groups',
+      'speed_alerts',
+      'speed_limiter',
+    ])
+  })
+
+  test('par modules : seules les rubriques cochées restent (hors modules retirés)', ({
+    assert,
+  }) => {
+    // Offre « Standard » (fleet, alerts_sms, vehicles, vehicle_groups) enregistrée
+    // avec la seule rubrique « Tableau de bord » : alerts_sms disparaît.
+    assert.sameMembers(offerSubFeatureKeys(['dashboard']), ['fleet', 'vehicles', 'vehicle_groups'])
+    // Citée explicitement avec un module, une sous-fonctionnalité reste.
+    assert.include(offerSubFeatureKeys(['dashboard', 'alerts_sms']), 'alerts_sms')
+  })
+
+  test('clé inconnue transmise telle quelle (refusée ensuite par le catalogue)', ({ assert }) => {
+    assert.include(offerSubFeatureKeys(['dashboard', 'inconnue']), 'inconnue')
+  })
+
+  test('modules inclus, déduits des sous-fonctionnalités', ({ assert }) => {
+    assert.deepEqual(offerClientModules(['fleet', 'alerts_sms', 'speed_alerts']), [
+      'dashboard',
+      'vitesse',
+    ])
   })
 })
