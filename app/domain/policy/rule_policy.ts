@@ -279,8 +279,9 @@ export function resolveConditions(
     if (c.field === 'zone') {
       const ids = zoneIdsOf(trigger, c)
       const zones = ids.map((id) => refs.zones.get(id))
-      // « égale à » : la zone doit surveiller l'événement (entrée / sortie) ;
-      // « différente de » : la zone n'est qu'une référence, active.
+      // « à l'intérieur » / « à l'extérieur » : la zone doit surveiller
+      // l'événement (entrée / sortie) ; `neq` (avant la migration 048) : la zone
+      // n'est qu'une référence, active.
       if (
         c.operator === 'neq'
           ? zones.some((z) => !z?.active)

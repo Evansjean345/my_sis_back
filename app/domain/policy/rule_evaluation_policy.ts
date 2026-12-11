@@ -91,6 +91,8 @@ export function conditionMatches(condition: ResolvedCondition, facts: RuleFacts)
   switch (condition.field) {
     case 'zone': {
       if (!facts.geofenceId) return false
+      // « à l'intérieur » (entrée) / « à l'extérieur » (sortie) : l'événement
+      // porte sur la zone choisie. `eq` / `neq` : règles d'avant la migration 048.
       const dans = zonesOf(condition).includes(facts.geofenceId)
       return condition.operator === 'neq' ? !dans : dans
     }

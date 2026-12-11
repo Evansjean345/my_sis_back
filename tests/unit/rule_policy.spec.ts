@@ -24,7 +24,7 @@ import {
 const base = {
   name: 'Sortie du dépôt',
   trigger: 'geofence_exit' as const,
-  conditions: [{ field: 'zone' as const, operator: 'eq' as const, value: 'z1' }],
+  conditions: [{ field: 'zone' as const, operator: 'outside' as const, value: 'z1' }],
   actions: [{ type: 'notify' as const, value: '', channels: ['push'] }],
 }
 
@@ -76,15 +76,7 @@ test.group('Règles — cohérence', () => {
       })!,
       /qu’à une seule condition/
     )
-    assert.isNull(
-      ruleProblem({
-        ...base,
-        conditions: [
-          ...base.conditions,
-          { ...base.conditions[0], operator: 'neq' as const, value: 'z2' },
-        ],
-      })
-    )
+    // Sortie de zone : un seul opérateur (« à l'extérieur de »), donc une condition.
     assert.match(
       ruleProblem({
         ...base,
@@ -113,8 +105,10 @@ test.group('Règles — cohérence', () => {
 
   test('opérateurs de chaque règle (référentiel du backend)', ({ assert }) => {
     assert.deepEqual(ruleOperatorsFor('overspeed', 'speed_policy'), ['gt', 'eq'])
-    assert.deepEqual(ruleOperatorsFor('geofence_exit', 'zone'), ['eq', 'neq'])
-    assert.deepEqual(ruleOperatorsFor('geofence_entry', 'zone'), ['eq', 'neq'])
+    // Zones : position du véhicule (migration 048) — sortie « à l'extérieur de »,
+    // entrée « à l'intérieur de » ; sites : toujours « égal à ».
+    assert.deepEqual(ruleOperatorsFor('geofence_exit', 'zone'), ['outside'])
+    assert.deepEqual(ruleOperatorsFor('geofence_entry', 'zone'), ['in'])
     assert.deepEqual(ruleOperatorsFor('site_entry', 'site'), ['eq'])
     assert.deepEqual(ruleOperatorsFor('site_exit', 'site'), ['eq'])
     assert.deepEqual(ruleOperatorsFor('schedule_violation', 'schedule'), ['eq', 'neq'])
