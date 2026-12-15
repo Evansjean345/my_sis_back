@@ -18,11 +18,10 @@ import { RuleEngineBase } from '#presentation/http/controllers/policy/rule_engin
  *  ZONES GÉOGRAPHIQUES — `/api/v1[/admin]/geofences`
  * =========================================================================
  *
- * Cercle (centre + rayon ≥ 50 m) ou polygone (3 sommets minimum), de type :
- *   - autorisée : les règles se déclenchent à la SORTIE ;
- *   - interdite : à l'ENTRÉE.
- * L'événement surveillé est DÉDUIT du type (`geofenceAlerts`) : les
- * `alertOnEntry` / `alertOnExit` envoyés sont ignorés. Une zone vaut pour tous
+ * Cercle (centre + rayon ≥ 50 m) ou polygone (3 sommets minimum). Une seule
+ * sorte de zone (migration 050) : surveillée à l'ENTRÉE et à la SORTIE
+ * (`geofenceAlerts`), la règle choisit l'événement. Les `kind`, `alertOnEntry`
+ * et `alertOnExit` envoyés sont ignorés. Une zone vaut pour tous
  * les véhicules du client ; le ciblage d'un véhicule ou d'une flotte se fait
  * dans le moteur de règles (cible des conditions), d'où `vehicleIds` toujours vide.
  */
@@ -85,8 +84,8 @@ export default class GeofenceController extends RuleEngineBase {
       center: champs.shape === 'circle' ? (champs.center ?? null) : null,
       radiusM: champs.shape === 'circle' ? (champs.radiusM ?? null) : null,
       points: champs.shape === 'polygon' ? (champs.points ?? []) : [],
-      kind: champs.kind,
-      ...geofenceAlerts(champs.kind),
+      kind: 'zone',
+      ...geofenceAlerts(),
       vehicleIds: [],
       color: champs.color ?? '#2563eb',
       active: champs.active ?? true,

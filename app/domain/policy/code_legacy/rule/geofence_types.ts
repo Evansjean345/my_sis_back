@@ -1,8 +1,10 @@
 /**
  * ZONES GÉOGRAPHIQUES — types en dur.
  *
- * Type de zone : autorisée (les règles se déclenchent à la sortie) ou
- * interdite (à l'entrée) — `geofenceAlerts` dans rule_policy.
+ * Une seule sorte de zone (migration 050) : plus de zone autorisée ou
+ * interdite. Toute zone active est surveillée à l'entrée ET à la sortie ; le
+ * moteur de règles choisit l'événement (« entrée de zone » / « sortie de zone »)
+ * — `geofenceAlerts` dans rule_policy.
  */
 /*
 Interface definissant la latitude ou la longitude
@@ -13,10 +15,10 @@ export interface LatLng {
 }
 
 /*
-Type de zone pour le geofencing 
-soit autorisé ou interdit
+Type de zone pour le geofencing : une seule sorte, `zone` (migration 050 ;
+était autorisé ou interdit). Les sites restent `poi` dans la même table.
 */
-export const GEOFENCE_KINDS = ['authorized', 'forbidden'] as const
+export const GEOFENCE_KINDS = ['zone'] as const
 export type GeofenceKind = (typeof GEOFENCE_KINDS)[number]
 
 /*

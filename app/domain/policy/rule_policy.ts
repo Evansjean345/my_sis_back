@@ -52,7 +52,6 @@ type de geofence
 */
 import {
   type GeofenceDraft,
-  type GeofenceKind,
   MIN_CIRCLE_RADIUS_M,
   MIN_POLYGON_POINTS,
 } from '#domain/policy/code_legacy/rule/geofence_types'
@@ -235,17 +234,6 @@ export function ruleProblem(input: RuleDraft): string | null {
   return null
 }
 
-/** Une zone est-elle réglée pour cet événement (entrée ou sortie) ? */
-function zoneWatches(
-  zone: { active: boolean; alertOnEntry: boolean; alertOnExit: boolean } | undefined,
-  trigger: EventType
-): boolean {
-  if (!zone?.active) return false
-  if (trigger === 'geofence_exit') return zone.alertOnExit
-  if (trigger === 'geofence_entry') return zone.alertOnEntry
-  return true
-}
-
 /**
  * Vérifie les références des conditions dans l'organisation et calcule leurs
  * libellés (à appeler après `ruleProblem`) :
@@ -279,15 +267,11 @@ export function resolveConditions(
     if (c.field === 'zone') {
       const ids = zoneIdsOf(trigger, c)
       const zones = ids.map((id) => refs.zones.get(id))
-      // « à l'intérieur » / « à l'extérieur » : la zone doit surveiller
-      // l'événement (entrée / sortie) ; `neq` (avant la migration 048) : la zone
-      // n'est qu'une référence, active.
-      if (
-        c.operator === 'neq'
-          ? zones.some((z) => !z?.active)
-          : zones.some((z) => !zoneWatches(z, trigger))
-      ) {
-        return { problem: "Chaque zone choisie doit être active et configurée pour l'événement." }
+      // Une zone surveille l'entrée ET la sortie (migration 050, plus de type
+      // autorisée / interdite) : « égale à » ou « différente de », elle doit
+      // seulement être active.
+      if (zones.some((z) => !z?.active)) {
+        return { problem: 'Chaque zone choisie doit être active.' }
       }
       out.value = ids[0]
       out.valueLabel = zones[0]!.name
@@ -327,16 +311,16 @@ export function resolveConditions(
 // ------------------------------------------------------------------- zones
 
 /**
- * Événement surveillé par une zone, déduit de son TYPE :
- *   - zone interdite → les règles se déclenchent à l'ENTRÉE ;
- *   - zone autorisée → à la SORTIE.
- * Les actions (alerte, notification…) se configurent dans le moteur de règles.
+ * Événement surveillé par une zone : l'ENTRÉE et la SORTIE (migration 050 —
+ * plus de zone autorisée / interdite). La règle choisit l'événement (« entrée
+ * de zone » / « sortie de zone ») ; les actions se configurent dans le moteur
+ * de règles.
  */
-export function geofenceAlerts(kind: GeofenceKind): {
+export function geofenceAlerts(): {
   alertOnEntry: boolean
   alertOnExit: boolean
 } {
-  return { alertOnEntry: kind === 'forbidden', alertOnExit: kind === 'authorized' }
+  return { alertOnEntry: true, alertOnExit: true }
 }
 
 /** Géométrie d'une zone : premier problème, ou `null`. */

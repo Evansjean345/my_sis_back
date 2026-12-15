@@ -1,5 +1,5 @@
 import vine from '@vinejs/vine'
-import { GEOFENCE_KINDS, GEOFENCE_SHAPES } from '#domain/policy/code_legacy/rule/geofence_types'
+import { GEOFENCE_SHAPES } from '#domain/policy/code_legacy/rule/geofence_types'
 import { RULE_ENGINE_ACTION_TYPES } from '#domain/policy/code_legacy/rule/rule_actions'
 import { SEVERITIES } from '#domain/policy/code_legacy/rule/rule_event_severity'
 import { RULE_TRIGGERS } from '#domain/policy/code_legacy/rule/rule_event_types'
@@ -42,8 +42,11 @@ export const geofenceValidator = vine.compile(
     center: latLng().nullable().optional(),
     radiusM: vine.number().min(0).max(100_000).nullable().optional(),
     points: vine.array(latLng()).maxLength(500).optional(),
-    kind: vine.enum(GEOFENCE_KINDS),
-    /** Ignorés : l'événement surveillé est déduit du type de zone. */
+    /**
+     * Ignorés : une seule sorte de zone, surveillée à l'entrée et à la sortie
+     * (migration 050). `kind` (ancien type autorisée / interdite) est toléré.
+     */
+    kind: vine.string().trim().maxLength(20).optional(),
     alertOnEntry: vine.boolean().optional(),
     alertOnExit: vine.boolean().optional(),
     /** Ignoré : une zone vaut pour tous les véhicules du client. */

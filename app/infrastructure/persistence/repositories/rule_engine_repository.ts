@@ -87,7 +87,7 @@ export async function listGeofences(organizationId: string | null): Promise<Geof
     .from('geofences as g')
     .join('organizations as o', 'o.id', 'g.organization_id')
     .whereNull('g.deleted_at')
-    .whereIn('g.kind', ['authorized', 'forbidden'])
+    .where('g.kind', 'zone')
     .if(organizationId !== null, (q) => q.where('g.organization_id', organizationId!))
     .orderBy('g.name')
     .select(
@@ -676,7 +676,7 @@ export type RuleEngineKind = keyof typeof TABLES
 
 /** Zones et sites partagent `geofences` : chaque ressource ne voit que son type. */
 const GEOFENCE_KINDS_OF: Partial<Record<RuleEngineKind, readonly string[]>> = {
-  geofence: ['authorized', 'forbidden'],
+  geofence: ['zone'],
   site: ['poi'],
 }
 
@@ -717,7 +717,7 @@ export async function referencesOf(organizationId: string): Promise<RuleReferenc
       .from('geofences')
       .where('organization_id', organizationId)
       .whereNull('deleted_at')
-      .whereIn('kind', ['authorized', 'forbidden'])
+      .where('kind', 'zone')
       .select('id', 'name', 'is_active', 'alert_on_entry', 'alert_on_exit'),
     db
       .from('geofences')

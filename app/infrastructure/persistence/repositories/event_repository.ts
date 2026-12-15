@@ -252,7 +252,7 @@ export class LucidTrackerEventStateStore implements TrackerEventStateStore {
   }
 }
 
-/** Zones (autorisées / interdites) et sites (`poi`) ACTIFS contenant des points. */
+/** Zones et sites (`poi`) ACTIFS contenant des points. */
 export class LucidGeofenceLocator implements GeofenceLocator {
   async locate(organizationId: string, points: readonly LatLng[]): Promise<GeofenceHit[][]> {
     if (points.length === 0) return []
