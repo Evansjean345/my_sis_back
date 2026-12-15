@@ -8,6 +8,8 @@ export const vehicleRoutes = () => {
       router.get('/', [VehicleController, 'index'])
       router.post('/', [VehicleController, 'store'])
       router.get('/:id', [VehicleController, 'show'])
+      // Trace dynamique (30 s) de la supervision : cache temporaire, jamais historisé.
+      router.get('/:id/live-trail', [VehicleController, 'liveTrail'])
       router.patch('/:id', [VehicleController, 'update'])
       router.delete('/:id', [VehicleController, 'destroy'])
     })

@@ -99,6 +99,7 @@ export type ScannedRoutes = {
     'vehicle.index': { paramsTuple?: []; params?: {} }
     'vehicle.store': { paramsTuple?: []; params?: {} }
     'vehicle.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'vehicle.live_trail': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'vehicle.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'vehicle.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'command.stats': { paramsTuple?: []; params?: {} }
@@ -213,6 +214,7 @@ export type ScannedRoutes = {
     'admin.vehicle.index_all': { paramsTuple?: []; params?: {} }
     'admin.vehicle.store_all': { paramsTuple?: []; params?: {} }
     'admin.vehicle.show_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.vehicle.live_trail_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.vehicle.update_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.vehicle.preview_organization': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.vehicle.assign_organization': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -403,6 +405,7 @@ export type ScannedRoutes = {
     'vehicle.stats': { paramsTuple?: []; params?: {} }
     'vehicle.index': { paramsTuple?: []; params?: {} }
     'vehicle.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'vehicle.live_trail': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'command.stats': { paramsTuple?: []; params?: {} }
     'command.index': { paramsTuple?: []; params?: {} }
     'organization.daily_activity': { paramsTuple?: []; params?: {} }
@@ -448,6 +451,7 @@ export type ScannedRoutes = {
     'admin.vehicle.stats_all': { paramsTuple?: []; params?: {} }
     'admin.vehicle.index_all': { paramsTuple?: []; params?: {} }
     'admin.vehicle.show_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.vehicle.live_trail_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.vehicle.preview_organization': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.device.stats_all': { paramsTuple?: []; params?: {} }
     'admin.device.index_all': { paramsTuple?: []; params?: {} }
@@ -564,6 +568,7 @@ export type ScannedRoutes = {
     'vehicle.stats': { paramsTuple?: []; params?: {} }
     'vehicle.index': { paramsTuple?: []; params?: {} }
     'vehicle.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'vehicle.live_trail': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'command.stats': { paramsTuple?: []; params?: {} }
     'command.index': { paramsTuple?: []; params?: {} }
     'organization.daily_activity': { paramsTuple?: []; params?: {} }
@@ -609,6 +614,7 @@ export type ScannedRoutes = {
     'admin.vehicle.stats_all': { paramsTuple?: []; params?: {} }
     'admin.vehicle.index_all': { paramsTuple?: []; params?: {} }
     'admin.vehicle.show_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.vehicle.live_trail_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.vehicle.preview_organization': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.device.stats_all': { paramsTuple?: []; params?: {} }
     'admin.device.index_all': { paramsTuple?: []; params?: {} }

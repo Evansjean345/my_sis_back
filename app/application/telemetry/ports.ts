@@ -11,6 +11,7 @@ import type {
   TripReportQuery,
   VehicleTripStats,
 } from '#domain/telemetry/code_legacy/trip/trip_report_types'
+import type { LiveTrailPoint } from '#domain/telemetry/live_trail_policy'
 
 /**
  * Ports applicatifs du contexte Télémétrie.
@@ -111,6 +112,19 @@ export interface TripReader {
 }
 
 export type { TelemetryFrame }
+
+/**
+ * Trace dynamique (30 dernières secondes) des véhicules en mouvement : cache
+ * TEMPORAIRE partagé entre l'ingestion (`sisbm:ingest`, qui écrit) et l'API
+ * (qui lit). Jamais une table : rien n'entre dans l'historique ni les rapports.
+ * Au mieux : une panne du cache ne fait jamais échouer l'ingestion.
+ */
+export interface LiveTrailCache {
+  /** Ajoute des points et oublie ceux sortis de la fenêtre. */
+  append(vehicleId: string, points: readonly LiveTrailPoint[], now: Date): Promise<void>
+  /** Points depuis `since` (ordre GPS). */
+  read(vehicleId: string, since: Date): Promise<LiveTrailPoint[]>
+}
 
 /**
  * Gestion des événements : reçoit les trames d'un boîtier connu, après leur

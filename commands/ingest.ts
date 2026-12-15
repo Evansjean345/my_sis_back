@@ -66,6 +66,7 @@ export default class Ingest extends BaseCommand {
     const { SocketIoBroadcaster } =
       await import('#infrastructure/realtime/socket/socket_io_broadcaster')
     const { CompositeBroadcaster } = await import('#infrastructure/realtime/composite_broadcaster')
+    const { RedisLiveTrailCache } = await import('#infrastructure/realtime/redis_live_trail_cache')
     const { default: redis } = await import('@adonisjs/redis/services/main')
     const { SystemClock } = await import('#infrastructure/services/clock')
     const { UuidGenerator } = await import('#infrastructure/services/id_generator')
@@ -135,7 +136,9 @@ export default class Ingest extends BaseCommand {
       // Présence des boîtiers : un tracker sans fix GPS reste visible « en ligne ».
       new LucidDevicePresenceRepository(),
       // Gestion des événements : alertes et incidents sur les trames du boîtier.
-      await this.app.container.make(DetectTrackerEvents)
+      await this.app.container.make(DetectTrackerEvents),
+      // Trace dynamique (30 s) de la supervision : cache Redis temporaire, jamais historisé.
+      new RedisLiveTrailCache()
     )
 
     const transport = new MqttTelemetryTransport({

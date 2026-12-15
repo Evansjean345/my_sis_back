@@ -25,11 +25,13 @@ import type {
   TripPoint,
 } from '#domain/telemetry/code_legacy/trip/trip_reading_types'
 import { tripLiveSnapshot, tripPointOf } from '#domain/telemetry/trip_reading_policy'
+import { liveTrailPointsOf } from '#domain/telemetry/live_trail_policy'
 //ports applicatifs pour le cas d'uasge du contexte de la télémetrie
 import type { Clock, IdGenerator, TransactionScope, UnitOfWork, UseCase } from '#application/ports'
 //ports applicatifs liés au contexte de la télémetrie
 import type {
   DeviceResolver,
+  LiveTrailCache,
   RealtimeBroadcaster,
   ResolvedDevice,
   TelemetryFrame,
@@ -138,7 +140,12 @@ export class IngestTelemetryFrames implements UseCase<IngestTelemetryInput, Inge
      * Gestion des événements (alertes, incidents) sur les trames du boîtier.
      * Optionnel, comme la présence ; branché par `sisbm:ingest`.
      */
-    private readonly trackerEvents?: TrackerEventSink
+    private readonly trackerEvents?: TrackerEventSink,
+    /**
+     * Trace dynamique (30 s) de la supervision : cache temporaire, jamais
+     * historisé. Optionnel ; branché par `sisbm:ingest` (pas par le rattrapage).
+     */
+    private readonly liveTrail?: LiveTrailCache
   ) {}
 
   //implementation du pattern unitOFWork pour ce use_case
@@ -256,6 +263,22 @@ export class IngestTelemetryFrames implements UseCase<IngestTelemetryInput, Inge
     // par un ROLLBACK afficherait un tracé qui n'existe pas.
     const enDirect: TripLiveUpdate[] = []
 
+    // Trace dynamique : TOUTES les positions temps réel du lot (pas seulement
+    // la dernière), des 30 dernières secondes. Diffusée avec la position et
+    // gardée en cache temporaire ; jamais enregistrée.
+    const trace = device.vehicleId
+      ? liveTrailPointsOf(
+          lectures.map((l) => ({
+            isLive: l.isLive,
+            latitude: l.coordinates.latitude,
+            longitude: l.coordinates.longitude,
+            speedKph: l.speed.kph,
+            recordedAt: l.recordedAt,
+          })),
+          now
+        )
+      : []
+
     const resultat = await this.unitOfWork.run(async (tx) => {
       // ---- Journal des trames brutes
       for (const f of frames) {
@@ -331,6 +354,8 @@ export class IngestTelemetryFrames implements UseCase<IngestTelemetryInput, Inge
           speedKph: dernier.speed.kph,
           ignition: dernier.ignitionState,
           recordedAt: dernier.recordedAt.toISOString(),
+          // Positions du lot pour la trace dynamique (30 s) de la supervision.
+          trail: trace,
         })
       }
 
@@ -338,6 +363,10 @@ export class IngestTelemetryFrames implements UseCase<IngestTelemetryInput, Inge
     })
 
     if (resultat.ok) {
+      // Trace dynamique : cache temporaire, au mieux (jamais bloquant).
+      if (device.vehicleId && trace.length > 0) {
+        await this.liveTrail?.append(device.vehicleId, trace, now).catch(() => undefined)
+      }
       await this.publierTrajets(device.organizationId, enDirect)
       // Moteur de règles : coupures en attente retentées avec les positions enregistrées.
       await this.trackerEvents?.afterPositions?.({ device })

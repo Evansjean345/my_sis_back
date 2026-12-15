@@ -5,6 +5,9 @@ import VehicleModel from '#infrastructure/persistence/models/vehicle_model'
 import { LucidVehicleLiveReader } from '#infrastructure/persistence/readers/vehicle_live_reader'
 import { CachedDeviceResolver } from '#infrastructure/persistence/readers/device_resolver'
 import { LucidAuditLogger } from '#infrastructure/persistence/audit_logger'
+import { RedisLiveTrailCache } from '#infrastructure/realtime/redis_live_trail_cache'
+import { SystemClock } from '#infrastructure/services/clock'
+import { GetVehicleLiveTrail } from '#application/telemetry/use_cases/get_vehicle_live_trail'
 import {
   LucidVehicleOrganizationTransfer,
   type VehicleTransferEffects,
@@ -218,6 +221,21 @@ export default class VehicleController {
     await authorizePlatform(ctx)
     const { organizationId } = await ctx.request.validateUsing(adminOrganizationFilterValidator)
     return this.statistiques(ctx, { organizationId: organizationId ?? null })
+  }
+
+  /**
+   * GET /api/v1/vehicles/:id/live-trail — trace dynamique (30 dernières
+   * secondes) du véhicule suivi en supervision. Cache temporaire seulement.
+   */
+  async liveTrail(ctx: HttpContext) {
+    await authorize(ctx, 'viewVehicles')
+    return this.traceDynamique(ctx, ownScope(ctx))
+  }
+
+  /** GET /api/v1/admin/vehicles/:id/live-trail */
+  async liveTrailAll(ctx: HttpContext) {
+    await authorizePlatform(ctx)
+    return this.traceDynamique(ctx, PLATFORM_SCOPE)
   }
 
   /** GET /api/v1/admin/vehicles/:id */
@@ -556,6 +574,24 @@ export default class VehicleController {
   /*
   Fonction utilitaire pour retrouvé un vehicule
   */
+  /*
+  Trace dynamique : le véhicule doit être visible dans le périmètre de l'appelant.
+  */
+  private async traceDynamique(ctx: HttpContext, scope: TenantScope) {
+    const vehicule = await this.trouver(ctx, scope)
+    if (!vehicule) return this.introuvable(ctx, 'Véhicule')
+    const trace = await new GetVehicleLiveTrail(
+      new RedisLiveTrailCache(),
+      new SystemClock()
+    ).execute({
+      vehicleId: vehicule.id,
+    })
+    if (!trace.ok) throw trace.error
+    // Données de l'instant : aucun cache HTTP.
+    ctx.response.header('Cache-Control', 'no-store')
+    return ctx.response.ok({ data: trace.value })
+  }
+
   private trouver(ctx: HttpContext, scope: TenantScope): Promise<VehicleModel | null> {
     const query = VehicleModel.query().where('id', ctx.params.id).whereNull('deleted_at')
     return applyScope(query, scope).first()
