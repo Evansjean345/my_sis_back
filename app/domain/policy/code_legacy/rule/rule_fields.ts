@@ -46,9 +46,10 @@ export const RULE_OPERATORS_BY_FIELD: Record<RuleField, readonly RuleOperator[]>
   speed: ['gt', 'lt', 'eq', 'neq'],
   // politique de vitesse : vitesse de conduite ≥ limite de la politique choisie
   speed_policy: ['gt', 'eq'],
-  // zone : égale ou différente de la zone sélectionnée, en entrée comme en
-  // sortie de zone (migration 049 ; « à l'intérieur / à l'extérieur » abandonné)
-  zone: ['eq', 'neq'],
+  // zone : position du véhicule par rapport à la zone sélectionnée —
+  // « à l'intérieur de » (entrée de zone) / « à l'extérieur de » (sortie de
+  // zone) (migration 051 ; était ['eq', 'neq'])
+  zone: ['in', 'outside'],
   time: ['in', 'outside'],
   duration: ['gt', 'lt', 'eq', 'neq'],
   // calendrier : égal ou différent du planning (était ['eq'])
@@ -66,8 +67,8 @@ export const RULE_OPERATORS_BY_FIELD: Record<RuleField, readonly RuleOperator[]>
  * autorisés POUR CETTE RÈGLE (sous-ensemble de `RULE_OPERATORS_BY_FIELD`).
  *   1. vitesse de conduite       vitesse ≥ limite de la politique choisie dans
  *                                « Contrôle de vitesse » (migration 043)
- *   2. sortie de zone            zone = / ≠ zone sélectionnée
- *   3. entrée de zone            zone = / ≠ zone sélectionnée
+ *   2. sortie de zone            véhicule à l'extérieur de la zone sélectionnée
+ *   3. entrée de zone            véhicule à l'intérieur de la zone sélectionnée
  *   4. entrée de site            site égal au site sélectionné (point d'intérêt)
  *   5. sortie de site            site égal au site sélectionné (point d'intérêt)
  *   6. circulation hors horaire  planning = / ≠ planning de la gestion horaire
@@ -78,8 +79,8 @@ export const RULE_CONDITIONS: Record<
   { field: RuleField; operators: readonly RuleOperator[] }
 > = {
   overspeed: { field: 'speed_policy', operators: ['gt', 'eq'] },
-  geofence_exit: { field: 'zone', operators: ['eq', 'neq'] },
-  geofence_entry: { field: 'zone', operators: ['eq', 'neq'] },
+  geofence_exit: { field: 'zone', operators: ['outside'] },
+  geofence_entry: { field: 'zone', operators: ['in'] },
   site_entry: { field: 'site', operators: ['eq'] },
   site_exit: { field: 'site', operators: ['eq'] },
   schedule_violation: { field: 'schedule', operators: ['eq', 'neq'] },

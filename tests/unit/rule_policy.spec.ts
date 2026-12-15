@@ -24,7 +24,7 @@ import {
 const base = {
   name: 'Sortie du dépôt',
   trigger: 'geofence_exit' as const,
-  conditions: [{ field: 'zone' as const, operator: 'eq' as const, value: 'z1' }],
+  conditions: [{ field: 'zone' as const, operator: 'outside' as const, value: 'z1' }],
   actions: [{ type: 'notify' as const, value: '', channels: ['push'] }],
 }
 
@@ -76,15 +76,7 @@ test.group('Règles — cohérence', () => {
       })!,
       /qu’à une seule condition/
     )
-    assert.isNull(
-      ruleProblem({
-        ...base,
-        conditions: [
-          ...base.conditions,
-          { ...base.conditions[0], operator: 'neq' as const, value: 'z2' },
-        ],
-      })
-    )
+    // Sortie de zone : un seul opérateur (« à l'extérieur de »), donc une seule condition.
     assert.match(
       ruleProblem({
         ...base,
@@ -113,8 +105,8 @@ test.group('Règles — cohérence', () => {
 
   test('opérateurs de chaque règle (référentiel du backend)', ({ assert }) => {
     assert.deepEqual(ruleOperatorsFor('overspeed', 'speed_policy'), ['gt', 'eq'])
-    assert.deepEqual(ruleOperatorsFor('geofence_exit', 'zone'), ['eq', 'neq'])
-    assert.deepEqual(ruleOperatorsFor('geofence_entry', 'zone'), ['eq', 'neq'])
+    assert.deepEqual(ruleOperatorsFor('geofence_exit', 'zone'), ['outside'])
+    assert.deepEqual(ruleOperatorsFor('geofence_entry', 'zone'), ['in'])
     assert.deepEqual(ruleOperatorsFor('site_entry', 'site'), ['eq'])
     assert.deepEqual(ruleOperatorsFor('site_exit', 'site'), ['eq'])
     assert.deepEqual(ruleOperatorsFor('schedule_violation', 'schedule'), ['eq', 'neq'])
@@ -334,42 +326,50 @@ test.group('Règles — références du client', () => {
   test('sortie de zone : plusieurs zones, chacune active', ({ assert }) => {
     const ok = resolveConditions(
       'geofence_exit',
-      [{ field: 'zone', operator: 'eq', value: '', values: ['z1', 'z2'] }],
+      [{ field: 'zone', operator: 'outside', value: '', values: ['z1', 'z2'] }],
       refs
     )
     assert.deepEqual('conditions' in ok ? ok.conditions[0].valueLabels : null, ['Dépôt', 'Port'])
     const ko = resolveConditions(
       'geofence_exit',
-      [{ field: 'zone', operator: 'eq', value: '', values: ['z1', 'z3'] }],
+      [{ field: 'zone', operator: 'outside', value: '', values: ['z1', 'z3'] }],
       refs
     )
     assert.match('problem' in ko ? ko.problem : '', /active/)
   })
 
-  test('entrée de zone : toute zone active, « égale à » ou « différente de »', ({ assert }) => {
-    for (const operator of ['eq', 'neq'] as const) {
+  test('entrée de zone : « à l’intérieur de » une zone active', ({ assert }) => {
+    for (const value of ['z1', 'z2']) {
       const r = resolveConditions(
         'geofence_entry',
-        [{ field: 'zone', operator, value: 'z1' }],
+        [{ field: 'zone', operator: 'in', value }],
         refs
       )
-      assert.equal('conditions' in r ? r.conditions[0].valueLabel : null, 'Dépôt')
+      assert.isTrue('conditions' in r)
     }
     const ko = resolveConditions(
       'geofence_entry',
-      [{ field: 'zone', operator: 'eq', value: 'z3' }],
+      [{ field: 'zone', operator: 'in', value: 'z3' }],
       refs
     )
     assert.match('problem' in ko ? ko.problem : '', /active/)
   })
 
-  test('zone « différente de » : une zone active suffit', ({ assert }) => {
-    const r = resolveConditions(
-      'geofence_exit',
-      [{ field: 'zone', operator: 'neq', value: '', values: ['z2'] }],
-      refs
-    )
-    assert.deepEqual('conditions' in r ? r.conditions[0].valueLabels : null, ['Port'])
+  test('zone : seuls « à l’intérieur de » (entrée) et « à l’extérieur de » (sortie)', ({
+    assert,
+  }) => {
+    const zone = (
+      trigger: 'geofence_entry' | 'geofence_exit',
+      operator: 'in' | 'outside' | 'eq' | 'neq'
+    ) => ruleProblem({ ...base, trigger, conditions: [{ field: 'zone', operator, value: 'z1' }] })
+    assert.isNull(zone('geofence_entry', 'in'))
+    assert.isNull(zone('geofence_exit', 'outside'))
+    for (const operator of ['eq', 'neq', 'outside'] as const) {
+      assert.isNotNull(zone('geofence_entry', operator))
+    }
+    for (const operator of ['eq', 'neq', 'in'] as const) {
+      assert.isNotNull(zone('geofence_exit', operator))
+    }
   })
 
   test("site : point d'intérêt actif du client", ({ assert }) => {

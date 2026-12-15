@@ -107,6 +107,18 @@ test.group('Moteur de règles — évaluation (domaine)', () => {
     assert.isFalse(conditionMatches(cond({}), faits({ geofenceId: null })))
   })
 
+  test('zone : à l’intérieur (entrée) / à l’extérieur (sortie) de la zone choisie', ({
+    assert,
+  }) => {
+    // Entrée dans z1 : « à l'intérieur de z1 ».
+    assert.isTrue(conditionMatches(cond({ operator: 'in' }), faits()))
+    assert.isFalse(conditionMatches(cond({ operator: 'in' }), faits({ geofenceId: 'z9' })))
+    // Sortie de z1 : « à l'extérieur de z1 » ; plusieurs zones possibles (OU).
+    assert.isTrue(conditionMatches(cond({ operator: 'outside' }), faits()))
+    assert.isTrue(conditionMatches(cond({ operator: 'outside', values: ['z5', 'z1'] }), faits()))
+    assert.isFalse(conditionMatches(cond({ operator: 'outside' }), faits({ geofenceId: 'z9' })))
+  })
+
   test('calendrier = / ≠', ({ assert }) => {
     const s = cond({ field: 'schedule', value: 's1' })
     assert.isTrue(conditionMatches(s, faits({ scheduleId: 's1' })))

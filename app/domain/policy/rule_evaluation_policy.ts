@@ -90,6 +90,8 @@ function zonesOf(condition: ResolvedCondition): string[] {
 export function conditionMatches(condition: ResolvedCondition, facts: RuleFacts): boolean {
   switch (condition.field) {
     case 'zone': {
+      // « à l'intérieur de » (entrée) / « à l'extérieur de » (sortie) : l'événement
+      // porte sur une des zones choisies. `neq` : règles d'avant la migration 051.
       if (!facts.geofenceId) return false
       const dans = zonesOf(condition).includes(facts.geofenceId)
       return condition.operator === 'neq' ? !dans : dans

@@ -238,7 +238,7 @@ export function ruleProblem(input: RuleDraft): string | null {
  * Vérifie les références des conditions dans l'organisation et calcule leurs
  * libellés (à appeler après `ruleProblem`) :
  *   - politique de vitesse, zone, calendrier : ACTIFS et du même client ;
- *   - une zone doit être réglée pour l'événement (entrée / sortie) ;
+ *   - une zone surveille l'entrée et la sortie : elle doit seulement être active ;
  *   - cible : véhicule actif ou flotte du client.
  * Renvoie le premier problème, ou les conditions prêtes à stocker.
  */
@@ -268,8 +268,8 @@ export function resolveConditions(
       const ids = zoneIdsOf(trigger, c)
       const zones = ids.map((id) => refs.zones.get(id))
       // Une zone surveille l'entrée ET la sortie (migration 050, plus de type
-      // autorisée / interdite) : « égale à » ou « différente de », elle doit
-      // seulement être active.
+      // autorisée / interdite) : « à l'intérieur de » (entrée) ou « à
+      // l'extérieur de » (sortie), elle doit seulement être active.
       if (zones.some((z) => !z?.active)) {
         return { problem: 'Chaque zone choisie doit être active.' }
       }

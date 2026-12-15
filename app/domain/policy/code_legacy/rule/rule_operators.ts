@@ -6,8 +6,10 @@
  *   lt       <   inférieur (less than)
  *   eq       =   égal (equal ; vitesse de conduite = limite, au km/h près)
  *   neq      ≠   différent (not equal)
- *   in           dans la plage horaire (inside)
- *   outside      hors de la plage horaire
+ *   in           dans la plage horaire (inside) ; zone : à l'intérieur de
+ *                (entrée de zone)
+ *   outside      hors de la plage horaire ; zone : à l'extérieur de (sortie
+ *                de zone)
  *
  * Opérateurs permis pour chaque champ : `RULE_OPERATORS_BY_FIELD` (rule_fields).
  */
