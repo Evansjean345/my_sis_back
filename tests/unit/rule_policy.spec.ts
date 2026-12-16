@@ -186,7 +186,7 @@ test.group('Règles — cohérence', () => {
     )
   })
 
-  test('sortie de zone : plusieurs zones en OU, dédoublonnées', ({ assert }) => {
+  test('entrée et sortie de zone : plusieurs zones en OU, dédoublonnées', ({ assert }) => {
     assert.deepEqual(
       zoneIdsOf('geofence_exit', {
         field: 'zone',
@@ -196,8 +196,14 @@ test.group('Règles — cohérence', () => {
       }),
       ['a', 'b']
     )
+    // Entrée de zone : les zones choisies (`values`) priment sur `value`.
     assert.deepEqual(
-      zoneIdsOf('geofence_entry', { field: 'zone', operator: 'eq', value: 'a', values: ['b'] }),
+      zoneIdsOf('geofence_entry', { field: 'zone', operator: 'in', value: 'a', values: ['b'] }),
+      ['b']
+    )
+    // Autre règle : une seule valeur.
+    assert.deepEqual(
+      zoneIdsOf('site_entry', { field: 'zone', operator: 'eq', value: 'a', values: ['b'] }),
       ['a']
     )
   })
@@ -336,6 +342,16 @@ test.group('Règles — références du client', () => {
       refs
     )
     assert.match('problem' in ko ? ko.problem : '', /active/)
+  })
+
+  test('entrée de zone : plusieurs zones, comme la sortie', ({ assert }) => {
+    const r = resolveConditions(
+      'geofence_entry',
+      [{ field: 'zone', operator: 'in', value: '', values: ['z1', 'z2', 'z1'] }],
+      refs
+    )
+    assert.deepEqual('conditions' in r ? r.conditions[0].values : null, ['z1', 'z2'])
+    assert.deepEqual('conditions' in r ? r.conditions[0].valueLabels : null, ['Dépôt', 'Port'])
   })
 
   test('entrée de zone : « à l’intérieur de » une zone active', ({ assert }) => {

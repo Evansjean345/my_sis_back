@@ -137,12 +137,17 @@ export function notificationChannels(
   ]
 }
 
+/** Entrée ou sortie de zone : plusieurs zones sélectionnables (OU). */
+function isZoneTrigger(trigger: EventType): boolean {
+  return trigger === 'geofence_exit' || trigger === 'geofence_entry'
+}
+
 /**
- * Zones visées par une condition `zone` : pour une SORTIE, plusieurs zones
- * (OU), dédoublonnées ; sinon une seule.
+ * Zones visées par une condition `zone` : pour une ENTRÉE ou une SORTIE de
+ * zone, plusieurs zones (OU), dédoublonnées ; sinon une seule.
  */
 export function zoneIdsOf(trigger: EventType, condition: RuleConditionInput): string[] {
-  if (trigger === 'geofence_exit') {
+  if (isZoneTrigger(trigger)) {
     const ids = condition.values?.length
       ? condition.values
       : condition.value
@@ -275,7 +280,7 @@ export function resolveConditions(
       }
       out.value = ids[0]
       out.valueLabel = zones[0]!.name
-      if (trigger === 'geofence_exit') {
+      if (isZoneTrigger(trigger)) {
         out.values = ids
         out.valueLabels = zones.map((z) => z!.name)
       }

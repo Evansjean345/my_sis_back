@@ -186,6 +186,9 @@ export type ScannedRoutes = {
     'distributor.change_subscription_status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'distributor.change_subscription_offer': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'distributor.destroy_subscription': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'event_report.options': { paramsTuple?: []; params?: {} }
+    'event_report.preview': { paramsTuple?: []; params?: {} }
+    'event_report.export': { paramsTuple?: []; params?: {} }
     'admin.device_group.index_all': { paramsTuple?: []; params?: {} }
     'admin.device_group.store_all': { paramsTuple?: []; params?: {} }
     'admin.device_group.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -338,6 +341,9 @@ export type ScannedRoutes = {
     'admin.incident.timeline_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.incident.note_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.trip_report.trips_all': { paramsTuple?: []; params?: {} }
+    'admin.event_report.options_all': { paramsTuple?: []; params?: {} }
+    'admin.event_report.preview_all': { paramsTuple?: []; params?: {} }
+    'admin.event_report.export_all': { paramsTuple?: []; params?: {} }
     'admin.event.catalogue': { paramsTuple?: []; params?: {} }
     'admin.event.index': { paramsTuple?: []; params?: {} }
     'admin.event.alerts': { paramsTuple?: []; params?: {} }
@@ -440,6 +446,7 @@ export type ScannedRoutes = {
     'distributor.client': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'distributor.subscriptions': { paramsTuple?: []; params?: {} }
     'distributor.subscription': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'event_report.options': { paramsTuple?: []; params?: {} }
     'admin.device_group.index_all': { paramsTuple?: []; params?: {} }
     'admin.device_group.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.device_group.members': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -509,6 +516,7 @@ export type ScannedRoutes = {
     'admin.incident.show_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.incident.timeline_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.trip_report.trips_all': { paramsTuple?: []; params?: {} }
+    'admin.event_report.options_all': { paramsTuple?: []; params?: {} }
     'admin.event.catalogue': { paramsTuple?: []; params?: {} }
     'admin.event.index': { paramsTuple?: []; params?: {} }
     'admin.event.alerts': { paramsTuple?: []; params?: {} }
@@ -603,6 +611,7 @@ export type ScannedRoutes = {
     'distributor.client': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'distributor.subscriptions': { paramsTuple?: []; params?: {} }
     'distributor.subscription': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'event_report.options': { paramsTuple?: []; params?: {} }
     'admin.device_group.index_all': { paramsTuple?: []; params?: {} }
     'admin.device_group.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.device_group.members': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -672,6 +681,7 @@ export type ScannedRoutes = {
     'admin.incident.show_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.incident.timeline_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.trip_report.trips_all': { paramsTuple?: []; params?: {} }
+    'admin.event_report.options_all': { paramsTuple?: []; params?: {} }
     'admin.event.catalogue': { paramsTuple?: []; params?: {} }
     'admin.event.index': { paramsTuple?: []; params?: {} }
     'admin.event.alerts': { paramsTuple?: []; params?: {} }
@@ -760,6 +770,8 @@ export type ScannedRoutes = {
     'distributor.store_subscription': { paramsTuple?: []; params?: {} }
     'distributor.change_subscription_status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'distributor.change_subscription_offer': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'event_report.preview': { paramsTuple?: []; params?: {} }
+    'event_report.export': { paramsTuple?: []; params?: {} }
     'admin.device_group.store_all': { paramsTuple?: []; params?: {} }
     'admin.device_group.assign': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.command.sync_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -802,6 +814,8 @@ export type ScannedRoutes = {
     'admin.incident.store_all': { paramsTuple?: []; params?: {} }
     'admin.incident.declare_all': { paramsTuple?: []; params?: {} }
     'admin.incident.note_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.event_report.preview_all': { paramsTuple?: []; params?: {} }
+    'admin.event_report.export_all': { paramsTuple?: []; params?: {} }
     'admin.email.send': { paramsTuple?: []; params?: {} }
     'admin.notification_channel.test': { paramsTuple: [ParamValue]; params: {'channel': ParamValue} }
     'flespi_channel.store': { paramsTuple?: []; params?: {} }

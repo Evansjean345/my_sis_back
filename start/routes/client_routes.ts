@@ -18,6 +18,7 @@ import { driverGroupRoutes } from '#start/routes/client/driver_group'
 import { subscriptionRoutes } from '#start/routes/client/subscriptions'
 import { ruleEngineRoutes } from '#start/routes/client/rule_engine'
 import { distributorRoutes } from '#start/routes/client/distributor'
+import { reportRoutes } from '#start/routes/client/reports'
 
 export const clientRoutes = () => {
   router
@@ -40,6 +41,7 @@ export const clientRoutes = () => {
       subscriptionRoutes()
       ruleEngineRoutes()
       distributorRoutes()
+      reportRoutes()
     })
     .use(middleware.auth())
 }

@@ -74,7 +74,7 @@ export function targetMatches(
   return fleetIds.includes(target.id)
 }
 
-/** Zones d'une condition : plusieurs (OU) pour une sortie, une sinon. */
+/** Zones d'une condition : plusieurs (OU) pour une entrée ou une sortie de zone, une sinon. */
 function zonesOf(condition: ResolvedCondition): string[] {
   if (condition.values?.length) return [...condition.values]
   return condition.value ? [condition.value] : []

@@ -113,6 +113,8 @@ test.group('Moteur de règles — évaluation (domaine)', () => {
     // Entrée dans z1 : « à l'intérieur de z1 ».
     assert.isTrue(conditionMatches(cond({ operator: 'in' }), faits()))
     assert.isFalse(conditionMatches(cond({ operator: 'in' }), faits({ geofenceId: 'z9' })))
+    // Entrée dans l'une de plusieurs zones (OU).
+    assert.isTrue(conditionMatches(cond({ operator: 'in', values: ['z5', 'z1'] }), faits()))
     // Sortie de z1 : « à l'extérieur de z1 » ; plusieurs zones possibles (OU).
     assert.isTrue(conditionMatches(cond({ operator: 'outside' }), faits()))
     assert.isTrue(conditionMatches(cond({ operator: 'outside', values: ['z5', 'z1'] }), faits()))

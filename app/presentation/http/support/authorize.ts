@@ -38,6 +38,7 @@ export type Permission =
   | 'manageRules'
   | 'viewDistributorClients'
   | 'manageDistributorClients'
+  | 'viewReports'
 
 /**
  * Matrice des rôles système : migration 046 (super_admin `*` ; end_client sans
@@ -99,6 +100,11 @@ const PERMISSION_MAP: Record<Permission, string> = {
    */
   viewDistributorClients: 'distributor:read',
   manageDistributorClients: 'distributor:write',
+  /**
+   * Rapports d'événements (export Excel / PDF) : `report:*` (end_client,
+   * distributor, migration 046) et `*` (super_admin).
+   */
+  viewReports: 'report:read',
 }
 
 /** Cache par instance d'utilisateur, donc par requête. */
