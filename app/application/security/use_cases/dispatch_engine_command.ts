@@ -34,12 +34,14 @@ export interface DispatchSettings {
  *
  * C'est le seul endroit du système qui agit physiquement sur un véhicule.
  * Il n'est atteignable qu'après `RequestImmobilization` (garde-fou de vitesse
- * à la demande). Ici a lieu le SECOND contrôle, juste avant l'émission : entre
- * les deux, le véhicule a pu redémarrer.
+ * à la demande). Pour une coupure MANUELLE, le contrôle est refait juste avant
+ * l'émission : elle peut être relancée plus tard, et le véhicule a pu redémarrer
+ * entre-temps. Une coupure automatique (plage horaire, moteur de règles) n'a
+ * qu'une validation, à la demande, et part aussitôt.
  *
  * Deux temps, volontairement séparés :
  *
- *  ① EN TRANSACTION — dernier contrôle de vitesse et de fraîcheur, puis
+ *  ① EN TRANSACTION — contrôle de fraîcheur (et de vitesse, coupure manuelle), puis
  *    passage en `queued`. Si la transaction échoue, rien n'a été envoyé.
  *
  *  ② HORS TRANSACTION — appel à la passerelle, puis `sent` ou `failed`.
@@ -90,12 +92,12 @@ export class DispatchEngineCommand implements UseCase<
         }
 
         /**
-         * Troisième contrôle de vitesse, sur la dernière vitesse connue.
-         * Il n'est fait que pour la coupure. Aucune position n'est exigée :
-         * sans vitesse connue, la commande part.
+         * Contrôle de vitesse avant l'émission, sur la dernière vitesse connue :
+         * coupure manuelle seulement (une coupure automatique a été validée à la
+         * demande). Aucune position n'est exigée : sans vitesse connue, la commande part.
          */
         let vitesse = null
-        if (coupure) {
+        if (command.speedCheckedAtDispatch) {
           const state = command.vehicleId
             ? await this.vehicles.readSafetyState(command.vehicleId.value)
             : null

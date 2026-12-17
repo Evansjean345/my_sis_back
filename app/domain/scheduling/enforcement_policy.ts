@@ -19,7 +19,7 @@ import type {
  * compare avec ce que le boîtier a réellement confirmé et décide de l'action.
  * Pure, déterministe, testable sans base ni horloge. Types : `code_legacy/schedule`.
  *
- * Le système est AUTOMATIQUE : aucune décision d'opérateur n'est prise en
+ * Le système est AUTOMATIQUE : aucune décision humaine n'est prise en
  * compte. Trois principes :
  *
  *  ① L'ÉTAT, PAS LA TRANSITION
@@ -53,7 +53,7 @@ export function requiredAction(
   return moteurCoupe && lastConfirmed?.origin === 'schedule' ? 'restore' : null
 }
 
-/** Moteur coupé par quelqu'un d'autre qu'un calendrier (opérateur, politique, intégration). */
+/** Moteur coupé par autre chose qu'un calendrier (coupure manuelle, règle, intégration). */
 /*
 Fonction de coupure moteur manuel
 */

@@ -10,10 +10,11 @@ import { DISPATCH_FAILED_CODE } from '#domain/scheduling/code_legacy/schedule/sc
  *  ÉMETTEUR DE COUPURES — au nom du moteur de règles
  * =========================================================================
  *
- * Même chemin que l'opérateur et le moteur de planification :
+ * Même chemin que le moteur de planification — une seule validation, puis
+ * l'envoi aussitôt, aucune double validation :
  *
  *   RequestImmobilization   (motif, relais, CM-07, CM-09)
- *     → DispatchEngineCommand (2e contrôle de vitesse, interrupteur général)
+ *     → DispatchEngineCommand (interrupteur général, envoi flespi)
  *
  * Acteur `policy`, origine `policy`, `policy_id` renseigné : l'audit et
  * l'historique des commandes disent quelle règle a coupé le moteur. Le moteur
@@ -66,7 +67,7 @@ export class UseCaseRuleEngineCommandIssuer implements RuleEngineCommandIssuer {
       }
     }
 
-    // Échec avant l'envoi (2e contrôle de vitesse, interrupteur général…) : on libère le boîtier.
+    // Échec avant l'envoi (interrupteur général, boîtier non rattaché…) : on libère le boîtier.
     await this.cancel.execute({
       context,
       commandId,

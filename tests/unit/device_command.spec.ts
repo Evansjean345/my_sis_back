@@ -30,7 +30,9 @@ const IDS = {
 
 const NOW = new Date('2026-08-04T10:00:00.000Z')
 
-function buildRequest(overrides: Partial<{ speedKph: number | null }> = {}) {
+function buildRequest(
+  overrides: Partial<{ speedKph: number | null; origin: 'manual' | 'schedule' | 'policy' }> = {}
+) {
   const reason = Reason.create('Vehicule signale vole par le client')
   if (!reason.ok) throw new Error('fixture invalide')
 
@@ -47,7 +49,7 @@ function buildRequest(overrides: Partial<{ speedKph: number | null }> = {}) {
     deviceId: DeviceId.from(IDS.device),
     vehicleId: VehicleId.from(IDS.vehicle),
     reason: reason.value,
-    origin: 'manual',
+    origin: overrides.origin ?? 'manual',
     requestedBy: ActorId.from(IDS.requester),
     currentSpeed: speed ? speed.value : null,
     ignition: false,
@@ -207,16 +209,38 @@ test.group('DeviceCommand — machine à états', () => {
     assert.equal(command.status, 'acknowledged')
   })
 
-  test('refuse la mise en file si le véhicule roule à nouveau', ({ assert }) => {
+  test('coupure manuelle : refuse la mise en file si le véhicule roule à nouveau', ({ assert }) => {
     const created = buildRequest()
     if (!created.ok) return
     const speedNow = Speed.fromKph(30)
     if (!speedNow.ok) return
 
-    // Second contrôle de vitesse : à la demande, puis à la mise en file.
+    // Coupure manuelle (relançable plus tard) : vitesse recontrôlée à la mise en file.
+    assert.isTrue(created.value.speedCheckedAtDispatch)
     const result = created.value.queue({ currentSpeed: speedNow.value, now: NOW })
     assert.isFalse(result.ok)
   })
+
+  for (const origin of ['schedule', 'policy'] as const) {
+    test(`coupure automatique (${origin}) : une seule validation, à la demande`, ({ assert }) => {
+      // Validée à la demande (véhicule à l'arrêt)…
+      const created = buildRequest({ origin })
+      if (!created.ok) return
+      assert.isFalse(created.value.speedCheckedAtDispatch)
+      // …puis aucune seconde validation à la mise en file.
+      const speedNow = Speed.fromKph(30)
+      if (!speedNow.ok) return
+      assert.isTrue(created.value.queue({ currentSpeed: speedNow.value, now: NOW }).ok)
+      assert.equal(created.value.status, 'queued')
+    })
+
+    test(`coupure automatique (${origin}) : refusée à la demande si le véhicule roule`, ({
+      assert,
+    }) => {
+      // La validation unique reste le garde-fou CM-07.
+      assert.isFalse(buildRequest({ origin, speedKph: 30 }).ok)
+    })
+  }
 })
 
 test.group('DeviceCommand — événements de domaine', () => {

@@ -93,7 +93,7 @@ const ISSUES_PONCTUELLES: ReadonlySet<EnforcementOutcome> = new Set(ONE_TIME_OUT
  *
  *   calendriers ──resolveUsage──▶ verdict (libre / immobilisé)
  *   verdict + mémoire + faits ──decideEnforcement──▶ action (cut / restore / rien)
- *   action ──EngineCommandIssuer──▶ mêmes garde-fous que l'opérateur (CM-07, CM-09…)
+ *   action ──EngineCommandIssuer──▶ une seule validation (CM-07, CM-09…), puis envoi
  *
  * Aucune intervention humaine n'est attendue ni prise en compte : un véhicule
  * hors de ses plages est coupé dès que le garde-fou de vitesse le permet.

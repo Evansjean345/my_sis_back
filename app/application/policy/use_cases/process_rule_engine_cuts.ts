@@ -24,8 +24,9 @@ export interface ProcessRuleEngineCutsOutput {
  * =========================================================================
  *
  * Une coupure n'est JAMAIS forcée : elle passe par les cas d'usage de
- * l'opérateur (motif, relais, garde-fou de vitesse CM-07, une commande à la
- * fois CM-09, interrupteur général `IMMOBILIZATION_ENABLED`). Tant que le
+ * commande moteur (motif, relais, garde-fou de vitesse CM-07 validé une seule
+ * fois à la demande, une commande à la fois CM-09, interrupteur général
+ * `IMMOBILIZATION_ENABLED`) et part aussitôt, sans double validation. Tant que le
  * véhicule roule, elle reste en attente et est retentée :
  *   - après chaque lot de trames du véhicule (positions enregistrées) ;
  *   - par le balayage périodique (`node ace sisbm:events:scan`).
@@ -64,7 +65,7 @@ export class ProcessRuleEngineCuts {
       return 'expired'
     }
 
-    // Moteur déjà coupé (par un opérateur, un calendrier ou une autre règle) : rien à envoyer.
+    // Moteur déjà coupé (manuellement, par un calendrier ou une autre règle) : rien à envoyer.
     if (await this.store.engineAlreadyCut(cut.vehicleId)) {
       await this.store.resolve(cut.id, {
         status: 'issued',

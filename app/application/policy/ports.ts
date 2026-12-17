@@ -102,7 +102,7 @@ export interface RuleCutStore {
   ): Promise<boolean>
 }
 
-/** Émission d'une coupure au nom du moteur de règles (mêmes garde-fous que l'opérateur). */
+/** Émission d'une coupure au nom du moteur de règles (une seule validation, puis envoi). */
 export interface RuleEngineCommandIssuer {
   cut(input: {
     organizationId: string

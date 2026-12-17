@@ -284,8 +284,9 @@ export interface IssueOutcome {
 
 /**
  * Émission d'une commande moteur au nom du moteur de planification.
- * L'implémentation passe par les MÊMES cas d'usage que l'opérateur : aucun
- * garde-fou (CM-07, CM-09, interrupteur général, relais) n'est contourné.
+ * L'implémentation passe par les cas d'usage de commande moteur : aucun
+ * garde-fou (CM-07, CM-09, interrupteur général, relais) n'est contourné, et la
+ * vitesse n'est validée qu'une fois, à la demande.
  */
 export interface EngineCommandIssuer {
   issue(input: {

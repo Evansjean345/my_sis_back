@@ -54,6 +54,9 @@ interface DeviceCommandProps {
   alertId: string | null
 }
 
+/** Coupures décidées par le système : une seule validation, à la demande. */
+const AUTOMATIC_ORIGINS: readonly CommandOrigin[] = ['schedule', 'policy']
+
 /**
  * =========================================================================
  *  AGRÉGAT DeviceCommand
@@ -206,11 +209,16 @@ export class DeviceCommand extends AggregateRoot<CommandId> {
   // -------------------------------------------------------------- exécution
 
   /**
-   * Mise en file : dernier contrôle de vitesse avant transmission au tracker.
+   * Mise en file avant transmission au tracker.
    *
    * Le garde-fou CM-07 ne s'applique qu'à la COUPURE. Refuser un
    * rétablissement parce que le véhicule roule laisserait un moteur coupé
    * sur un véhicule lancé : l'inverse du but recherché.
+   *
+   * Coupure automatique (plage horaire, moteur de règles) : la vitesse est
+   * contrôlée UNE seule fois, à la demande (`requestImmobilization`), et la
+   * commande part aussitôt — pas de seconde validation à l'émission. Une
+   * coupure manuelle peut être relancée plus tard : elle est recontrôlée ici.
    */
   //gestion de la mise en cache d'une comamnde sur un véhicule
   queue(input: { currentSpeed: Speed | null; now: Date }): Result<void> {
@@ -219,7 +227,7 @@ export class DeviceCommand extends AggregateRoot<CommandId> {
 
     // Coupure : aucune position exigée. Sans vitesse connue, la commande part ;
     // une vitesse connue au-dessus du seuil (5 km/h) la refuse (CM-07).
-    if (this.props.commandType === 'engine_cut' && input.currentSpeed) {
+    if (this.speedCheckedAtDispatch && input.currentSpeed) {
       //vitesse non autorisé pour coupure du moteur <= 5 km/h
       if (!input.currentSpeed.isAtOrBelow(this.props.safetySpeedLimit)) {
         return Err(
@@ -345,6 +353,10 @@ export class DeviceCommand extends AggregateRoot<CommandId> {
   //le type de commande / nom système
   get commandType(): CommandType {
     return this.props.commandType
+  }
+  /** Coupure dont la vitesse est recontrôlée à l'émission : toute coupure sauf les automatiques. */
+  get speedCheckedAtDispatch(): boolean {
+    return this.props.commandType === 'engine_cut' && !AUTOMATIC_ORIGINS.includes(this.props.origin)
   }
   //commande demandé par quel user
   get requestedBy(): ActorId | null {

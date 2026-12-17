@@ -84,7 +84,15 @@ Acteur `system`, origine **`schedule`** (nouvelle valeur de `device_commands.ori
 Délais entre tentatives : `SCHEDULE_ENFORCE_RETRY_SECONDS` (60 s) pour un refus passager
 (`E_VEHICLE_IN_MOTION`, `E_COMMAND_IN_FLIGHT`…),
 `SCHEDULE_ENFORCE_BACKOFF_SECONDS` (900 s) pour un refus durable (pas de relais, immobilisation
-désactivée sur le véhicule, échec flespi).
+désactivée sur le véhicule, échec flespi) **et après toute commande partie chez flespi** : une
+commande refusée ou expirée chez flespi n'est pas renvoyée avant ce délai. Au plus
+`SCHEDULE_ENFORCE_MAX_COMMANDS_PER_PASS` (50) commandes par passage ; la réconciliation interroge
+flespi par lots de 100 boîtiers.
+
+**Aucune double validation.** Une coupure automatique (plage horaire, moteur de règles) est
+validée **une seule fois**, à la demande (motif, relais, garde-fou de vitesse CM-07, une commande
+en vol CM-09), puis envoyée aussitôt : la vitesse n'est pas recontrôlée à l'émission. Seule la
+coupure manuelle, qui peut être relancée plus tard, est recontrôlée juste avant l'envoi.
 
 Si l'émission échoue **avant l'envoi**, la commande créée est **annulée**
 (`CancelEngineCommand`, nouveau cas d'usage) : une commande `approved` orpheline bloquerait le
@@ -302,6 +310,7 @@ SCHEDULE_ENFORCEMENT_ENABLED=true     # coupe le seul moteur planifié (manuel i
 SCHEDULE_ENFORCE_INTERVAL_SECONDS=60
 SCHEDULE_ENFORCE_RETRY_SECONDS=60
 SCHEDULE_ENFORCE_BACKOFF_SECONDS=900
+SCHEDULE_ENFORCE_MAX_COMMANDS_PER_PASS=50
 ```
 
 `IMMOBILIZATION_ENABLED=false` empêche le démarrage du moteur (aucune coupure ne pourrait partir).

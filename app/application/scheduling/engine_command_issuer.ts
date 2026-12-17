@@ -14,10 +14,10 @@ import {
  *  ÉMETTEUR DE COMMANDES MOTEUR — au nom du moteur de planification
  * =========================================================================
  *
- * Réutilise tel quel le chemin de l'opérateur :
+ * Une seule validation, puis l'envoi aussitôt — aucune double validation :
  *
  *   RequestImmobilization / RequestEngineRestore   (motif, relais, CM-07, CM-09)
- *     → DispatchEngineCommand                       (2e contrôle de vitesse, interrupteur général)
+ *     → DispatchEngineCommand                       (interrupteur général, envoi flespi)
  *
  * L'acteur est `system`, l'origine `schedule` : l'audit dit précisément
  * qu'aucun humain n'a appuyé sur le bouton, et le moteur saura plus tard
