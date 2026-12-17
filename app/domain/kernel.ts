@@ -152,12 +152,6 @@ export type Result<T, E extends DomainError = DomainError> =
 export const Ok = <T>(value: T): Result<T, never> => ({ ok: true, value })
 export const Err = <E extends DomainError>(error: E): Result<never, E> => ({ ok: false, error })
 
-export function isOk<T, E extends DomainError>(
-  result: Result<T, E>
-): result is { ok: true; value: T } {
-  return result.ok
-}
-
 /** Déballe un Result ; lève si l'appelant s'est trompé de branche. */
 export function unwrap<T, E extends DomainError>(result: Result<T, E>): T {
   if (!result.ok) {
@@ -219,16 +213,6 @@ export class ForbiddenError extends DomainError {
   readonly httpStatus = 403
 
   constructor(message = 'Action non autorisée', details: Record<string, unknown> = {}) {
-    super(message, details)
-  }
-}
-
-//requete ne pouvant etre traitée
-export class ConflictError extends DomainError {
-  readonly code = 'E_CONFLICT'
-  readonly httpStatus = 409
-
-  constructor(message: string, details: Record<string, unknown> = {}) {
     super(message, details)
   }
 }

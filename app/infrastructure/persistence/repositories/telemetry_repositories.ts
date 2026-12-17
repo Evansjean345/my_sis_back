@@ -1,5 +1,4 @@
 import db from '@adonisjs/lucid/services/db'
-import { DateTime } from 'luxon'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { TransactionScope } from '#domain/kernel'
 import type { NormalizedReading } from '#domain/telemetry/entities/telemetry_reading'
@@ -262,23 +261,6 @@ export class LucidDevicePresenceRepository implements DevicePresenceRepository {
   }
 }
 
-/** Présence en mémoire, pour les tests. */
-export class InMemoryDevicePresenceRepository implements DevicePresenceRepository {
-  readonly etats = new Map<string, DevicePresence>()
-
-  async touch(p: DevicePresence): Promise<boolean> {
-    const actuel = this.etats.get(p.deviceId)
-    if (actuel && actuel.seenAt.getTime() >= p.seenAt.getTime()) return false
-    this.etats.set(p.deviceId, {
-      deviceId: p.deviceId,
-      seenAt: p.seenAt,
-      gsmSignal: p.gsmSignal ?? actuel?.gsmSignal ?? null,
-      batteryPct: p.batteryPct ?? actuel?.batteryPct ?? null,
-    })
-    return true
-  }
-}
-
 // ===========================================================================
 //  JOURNAL D'INGESTION
 // ===========================================================================
@@ -400,5 +382,3 @@ export class LucidIngestMessageRepository implements IngestMessageRepository {
     }))
   }
 }
-
-export const nowSql = () => DateTime.now().toSQL()

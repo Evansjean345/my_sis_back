@@ -11,21 +11,3 @@ export class SystemClock implements Clock {
     return new Date()
   }
 }
-
-/** Horloge figée, pour les tests. Rend les règles temporelles déterministes. */
-export class FixedClock implements Clock {
-  constructor(private current: Date) {}
-
-  now(): Date {
-    return this.current
-  }
-
-  //gestion des millisecondes
-  advance(ms: number): void {
-    this.current = new Date(this.current.getTime() + ms)
-  }
-
-  set(date: Date): void {
-    this.current = date
-  }
-}

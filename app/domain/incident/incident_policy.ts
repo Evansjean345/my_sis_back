@@ -42,10 +42,6 @@ export function incidentReference(year: number, sequence: number): string {
   return `${INCIDENT_REFERENCE_PREFIX}-${year}-${String(sequence).padStart(INCIDENT_REFERENCE_DIGITS, '0')}`
 }
 
-export function allowedTransitions(from: IncidentStatus): readonly IncidentStatus[] {
-  return INCIDENT_TRANSITIONS[from]
-}
-
 /**
  * Vérifie un changement de statut et rend la résolution à enregistrer.
  *

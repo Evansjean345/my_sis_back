@@ -100,16 +100,6 @@ export const INVALID_REASONS = [
 
 export type InvalidReason = (typeof INVALID_REASONS)[number]
 
-//à servir pour la documentation
-export const INVALID_REASON_LABELS: Record<InvalidReason, string> = {
-  null_island: 'Coordonnées nulles — perte de fix GPS',
-  invalid_fix: 'Le boîtier signale une position non fiable',
-  poor_hdop: 'Dilution de précision horizontale trop élevée',
-  few_satellites: 'Nombre de satellites insuffisant',
-  implausible_jump: 'Déplacement physiquement impossible depuis le point précédent',
-  future_timestamp: 'Horodatage dans le futur — horloge du boîtier déréglée',
-}
-
 // ---------------------------------------------------------------------------
 // État du contact
 // ---------------------------------------------------------------------------

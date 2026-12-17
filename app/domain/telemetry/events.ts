@@ -15,13 +15,6 @@ export class PositionRecorded extends BaseDomainEvent {
   }
 }
 
-//enregistrement de la position rejetée
-export class PositionRejected extends BaseDomainEvent {
-  constructor(id: string, p: Record<string, unknown>) {
-    super('telemetry.position.rejected', id, p)
-  }
-}
-
 //moteur allumé et contact avec le boitier ok
 export class IgnitionTurnedOn extends BaseDomainEvent {
   constructor(id: string, p: Record<string, unknown>) {
@@ -47,12 +40,5 @@ export class TripStarted extends BaseDomainEvent {
 export class TripClosed extends BaseDomainEvent {
   constructor(id: string, p: Record<string, unknown>) {
     super('telemetry.trip.closed', id, p)
-  }
-}
-
-//appareil silencieux à definir
-export class DeviceWentSilent extends BaseDomainEvent {
-  constructor(id: string, p: Record<string, unknown>) {
-    super('telemetry.device.silent', id, p)
   }
 }

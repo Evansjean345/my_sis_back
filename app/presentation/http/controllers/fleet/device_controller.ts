@@ -165,41 +165,6 @@ export default class DeviceController {
   }
 
   /**
-   * POST /api/v1/devices
-   *
-   * `syncFlespi: true` → crée (ou rattache) le device chez flespi sur le canal
-   * `flespiChannelId` (défaut FLESPI_CHANNEL_ID), avec le type
-   * `flespiDeviceType` (défaut « Micodus MV730 ») résolu dans le protocole du
-   * canal, puis l'enregistre en base.
-   *
-   * Micodus : fournir `terminalId` (ID de l'étiquette) ou `flespiIdent`.
-   * L'IMEI seul ne suffit pas — cf. flespi_ident.ts.
-   */
-  /*
-  Correction de la permission pour la creation d'un boitier pour un admin ou un client
-  */
-  async store(ctx: HttpContext) {
-    //await authorize(ctx, 'manageVehicles')
-    await authorize(ctx, 'manageDevices')
-    return this.storeScoped(ctx, toExecutionContext(ctx).organizationId)
-  }
-
-  /**
-   * POST /api/v1/devices/:id/flespi/sync
-   *
-   * Rattache après coup un boîtier SISBM à flespi (créé en stock sans
-   * `syncFlespi`, ou device flespi recréé). Mêmes garde-fous que la création.
-   */
-  /*
-  Correction de la permission pour la synchronisation d'un boitier pour un admin ou un client
-  */
-  async syncFlespi(ctx: HttpContext) {
-    //await authorize(ctx, 'manageVehicles')
-    await authorize(ctx, 'manageDevices')
-    return this.syncFlespiScoped(ctx, ownScope(ctx))
-  }
-
-  /**
    * PATCH /api/v1/devices/:id — côté CLIENT, annotations seulement (`notes`,
    * `name`). IMEI, SIM, ident flespi et statut relèvent de l'exploitant
    * (`PATCH /admin/devices/:id`) : une erreur y coupe la remontée des positions.
@@ -212,21 +177,6 @@ export default class DeviceController {
     await authorize(ctx, 'manageDevices')
     const payload = await ctx.request.validateUsing(clientUpdateDeviceValidator)
     return this.updateScoped(ctx, ownScope(ctx), payload)
-  }
-
-  /**
-   * DELETE /api/v1/devices/:id
-   *
-   * Flespi d'abord, base ensuite. Si Flespi échoue, le boîtier n'est pas
-   * archivé chez nous et l'opération reste rejouable.
-   */
-  /*
-  Correction de la permission pour la suppression d'un boitier pour un admin ou un client
-  */
-  async destroy(ctx: HttpContext) {
-    //await authorize(ctx, 'manageVehicles')
-    await authorize(ctx, 'manageDevices')
-    return this.destroyScoped(ctx, ownScope(ctx))
   }
 
   /**
@@ -382,7 +332,18 @@ export default class DeviceController {
     return this.showScoped(ctx, PLATFORM_SCOPE)
   }
 
-  /** POST /api/v1/admin/devices — body : { organizationId, ...champs de POST /devices } */
+  /**
+   * POST /api/v1/admin/devices — body : { organizationId, ...champs du boîtier }
+   * (côté client, la création est réservée à l'exploitant : `platformOnly`).
+   *
+   * `syncFlespi: true` → crée (ou rattache) le device chez flespi sur le canal
+   * `flespiChannelId` (défaut FLESPI_CHANNEL_ID), avec le type
+   * `flespiDeviceType` (défaut « Micodus MV730 ») résolu dans le protocole du
+   * canal, puis l'enregistre en base.
+   *
+   * Micodus : fournir `terminalId` (ID de l'étiquette) ou `flespiIdent`.
+   * L'IMEI seul ne suffit pas — cf. flespi_ident.ts.
+   */
   async storeAll(ctx: HttpContext) {
     await authorizePlatform(ctx)
     const { organizationId } = await ctx.request.validateUsing(targetOrganizationValidator)
@@ -399,7 +360,11 @@ export default class DeviceController {
     return this.storeScoped(ctx, organizationId)
   }
 
-  /** POST /api/v1/admin/devices/:id/flespi/sync (admin) */
+  /**
+   * POST /api/v1/admin/devices/:id/flespi/sync — rattache après coup un boîtier
+   * SISBM à flespi (créé en stock sans `syncFlespi`, ou device flespi recréé).
+   * Mêmes garde-fous que la création.
+   */
   async syncFlespiAll(ctx: HttpContext) {
     await authorizePlatform(ctx)
     return this.syncFlespiScoped(ctx, PLATFORM_SCOPE)
@@ -412,7 +377,10 @@ export default class DeviceController {
     return this.updateScoped(ctx, PLATFORM_SCOPE, payload)
   }
 
-  /** DELETE /api/v1/admin/devices/:id (admin) */
+  /**
+   * DELETE /api/v1/admin/devices/:id — Flespi d'abord, base ensuite : si Flespi
+   * échoue, le boîtier n'est pas supprimé chez nous et l'opération reste rejouable.
+   */
   async destroyAll(ctx: HttpContext) {
     await authorizePlatform(ctx)
     return this.destroyScoped(ctx, PLATFORM_SCOPE)

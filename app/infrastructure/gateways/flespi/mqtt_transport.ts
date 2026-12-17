@@ -376,32 +376,3 @@ export class MqttTelemetryTransport implements TelemetryTransport {
     logger.info('[mqtt] déconnecté')
   }
 }
-
-/**
- * Transport en MÉMOIRE — pour les tests.
- */
-//fonction pour les tests
-export class InMemoryTelemetryTransport implements TelemetryTransport {
-  #handler: ((raw: string, topic: string) => Promise<void>) | null = null
-  #connecte = false
-
-  get isConnected(): boolean {
-    return this.#connecte
-  }
-
-  async subscribe(handler: (raw: string, topic: string) => Promise<void>): Promise<void> {
-    this.#handler = handler
-    this.#connecte = true
-  }
-
-  /** Injecte une trame comme si elle venait du broker flespi. */
-  async emit(raw: string, topic = 'flespi/message/gw/devices/1'): Promise<void> {
-    if (!this.#handler) throw new Error('aucun abonnement actif')
-    await this.#handler(raw, topic)
-  }
-
-  async disconnect(): Promise<void> {
-    this.#connecte = false
-    this.#handler = null
-  }
-}

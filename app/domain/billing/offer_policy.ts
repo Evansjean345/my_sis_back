@@ -107,6 +107,14 @@ export function offerSubFeatureKeys(requested: string[]): string[] {
   return [...new Set([...modules.flatMap((m) => CLIENT_MODULES[m]), ...autres])]
 }
 
+/** Rubrique de l'Espace client d'une sous-fonctionnalité ; `null` : hors modules (alertes, support). */
+export function clientModuleOf(subFeatureKey: string): ClientModuleKey | null {
+  const modules = Object.keys(CLIENT_MODULES) as ClientModuleKey[]
+  return (
+    modules.find((m) => (CLIENT_MODULES[m] as readonly string[]).includes(subFeatureKey)) ?? null
+  )
+}
+
 /** Modules du client entièrement inclus par des sous-fonctionnalités (affichage). */
 export function offerClientModules(subFeatureKeys: string[]): ClientModuleKey[] {
   const incluses = new Set(subFeatureKeys)

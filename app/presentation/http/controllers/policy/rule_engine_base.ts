@@ -38,6 +38,39 @@ export abstract class RuleEngineBase {
   protected abstract readonly view: Permission
   protected abstract readonly manage: Permission
 
+  /** Liste (`platform` : toutes les organisations ou un filtre). */
+  protected abstract lister(ctx: HttpContext, platform: boolean): Promise<unknown>
+  /** Création (`id` absent) ou modification. */
+  protected abstract sauver(ctx: HttpContext, platform: boolean, id?: string): Promise<unknown>
+
+  // ---------------------------------------------------------------- routes
+  // Mêmes points d'entrée pour toutes les ressources : `…All` = `/api/v1/admin/*`.
+
+  async index(ctx: HttpContext) {
+    return this.lister(ctx, false)
+  }
+  async indexAll(ctx: HttpContext) {
+    return this.lister(ctx, true)
+  }
+  async store(ctx: HttpContext) {
+    return this.sauver(ctx, false)
+  }
+  async storeAll(ctx: HttpContext) {
+    return this.sauver(ctx, true)
+  }
+  async update(ctx: HttpContext) {
+    return this.sauver(ctx, false, ctx.params.id)
+  }
+  async updateAll(ctx: HttpContext) {
+    return this.sauver(ctx, true, ctx.params.id)
+  }
+  async toggle(ctx: HttpContext) {
+    return this.basculer(ctx, false)
+  }
+  async toggleAll(ctx: HttpContext) {
+    return this.basculer(ctx, true)
+  }
+
   // ---------------------------------------------------------------- périmètre
 
   /**

@@ -1,5 +1,3 @@
-import { isGsm7 } from '#domain/notification/sms_message'
-
 /**
  * =========================================================================
  *  MODÈLES DE SMS — contenu métier, sans I/O
@@ -91,8 +89,3 @@ export const SmsTemplates = {
     return { templateCode: 'identity.password_changed', body, journalBody: body }
   },
 } as const
-
-/** Garde-fou d'exploitation : un modèle hors GSM-7 coûte jusqu'à 3x plus cher. */
-export function isCostEfficient(sms: RenderedSms): boolean {
-  return isGsm7(sms.body)
-}

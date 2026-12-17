@@ -38,7 +38,6 @@ import {
 import { authorize } from '#presentation/http/support/authorize'
 import { toExecutionContext } from '#presentation/http/support/execution_context'
 import DeviceCommandModel from '#infrastructure/persistence/models/device_command_model'
-import { listCommandsValidator } from '#presentation/http/validators/fleet/stats_validators'
 import {
   adminListCommandsValidator,
   adminOrganizationFilterValidator,
@@ -128,60 +127,6 @@ export default class DeviceCommandController {
     })
   }
 
-  /**
-   * GET /api/v1/commands ?deviceId=&vehicleId=&status=&commandType=&from=&to=&page=&perPage=
-   *
-   * Journal des commandes de l'organisation, du plus récent au plus ancien.
-   * Chaque ligne porte l'immatriculation et l'IMEI : le tableau de bord
-   * l'affiche sans requête par ligne.
-   */
-  async index(ctx: HttpContext) {
-    await authorize(ctx, 'viewVehicles')
-    const f = await ctx.request.validateUsing(listCommandsValidator)
-    const org = toExecutionContext(ctx).organizationId
-
-    const query = DeviceCommandModel.query()
-      .where('organization_id', org)
-      .orderBy('requested_at', 'desc')
-    if (f.deviceId) query.where('device_id', f.deviceId)
-    if (f.vehicleId) query.where('vehicle_id', f.vehicleId)
-    if (f.status) query.where('status', f.status)
-    if (f.commandType) query.where('command_type', f.commandType)
-    if (f.from) query.where('requested_at', '>=', new Date(f.from))
-    if (f.to) query.where('requested_at', '<=', new Date(f.to))
-
-    const resultat = await query.paginate(f.page ?? 1, Math.min(f.perPage ?? 25, 100))
-    const lignes = resultat.all()
-
-    const vehiculeIds = [...new Set(lignes.map((c) => c.vehicleId).filter((v): v is string => !!v))]
-    const deviceIds = [...new Set(lignes.map((c) => c.deviceId))]
-    const { vehicles: v, devices: d } = await this.journal.labelsFor(org, vehiculeIds, deviceIds)
-
-    return ctx.response.ok({
-      meta: resultat.getMeta(),
-      data: lignes.map((c) => ({
-        ...c.serialize(),
-        vehicle: c.vehicleId && v[c.vehicleId] ? v[c.vehicleId] : null,
-        device: d[c.deviceId] ?? null,
-      })),
-    })
-  }
-
-  /**
-   * GET /api/v1/commands/stats — commandes de l'organisation sur 24 h par
-   * statut et par type, plus les commandes EN VOL (toutes dates).
-   */
-  async stats(ctx: HttpContext) {
-    await authorize(ctx, 'viewVehicles')
-    return this.statistiques(ctx, ownScope(ctx))
-  }
-
-  /** GET /api/v1/devices/:id/flespi/commands — catalogue RÉEL publié par flespi pour ce boîtier. */
-  async flespiCatalog(ctx: HttpContext) {
-    await authorize(ctx, 'viewVehicles')
-    return this.flespiCatalogScoped(ctx, ownScope(ctx))
-  }
-
   /** GET /api/v1/devices/:id/commands/history */
   async history(ctx: HttpContext) {
     await authorize(ctx, 'viewVehicles')
@@ -231,20 +176,6 @@ export default class DeviceCommandController {
   // ------------------------------------------------------------- géofences embarquées
   addGeofence = (ctx: HttpContext) => this.executerMetier(ctx, 'add_geofence', ownScope(ctx))
   removeGeofence = (ctx: HttpContext) => this.executerMetier(ctx, 'remove_geofence', ownScope(ctx))
-
-  /**
-   * POST /api/v1/devices/:id/commands/send
-   * body : { name, properties, reason, mode?, ttl?, confirm? }
-   *
-   * Commande flespi BRUTE, validée contre le catalogue réel du boîtier —
-   * c'est le moyen d'utiliser TOUTES les commandes que flespi expose pour
-   * le MV730 (réglages `setting.*`, `custom`…), sans attendre qu'une route
-   * métier existe. Habilitation « commande sensible » exigée.
-   */
-  async send(ctx: HttpContext) {
-    await authorize(ctx, 'sendSensitiveCommands')
-    return this.sendScoped(ctx, ownScope(ctx))
-  }
 
   // ------------------------------------------------------------- moteur : refusé ici
   // ------------------------------------------------------------- moteur : refusé ici

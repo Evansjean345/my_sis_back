@@ -1,6 +1,9 @@
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 
+import type { ClientModuleKey } from '#domain/billing/code_legacy/client_modules'
+import { clientModuleOf } from '#domain/billing/offer_policy'
+
 /**
  * =========================================================================
  *  CATALOGUE DES FONCTIONNALITÉS (migration 026) — accès en lecture/écriture
@@ -11,7 +14,10 @@ import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
  * d'affichage est celui des identifiants (ordre d'insertion).
  *
  * Forme exposée par l'API — les sous-fonctionnalités sont des sous-objets :
- *   [{ id, name, subFeatures: [{ id, key, label, path }] }]
+ *   [{ id, name, subFeatures: [{ id, key, label, path, module }] }]
+ * `module` : rubrique de l'Espace client qui contient la sous-fonctionnalité
+ * (`CLIENT_MODULES`), `null` hors modules — le tableau de bord range ainsi les
+ * sous-fonctionnalités sous leur module.
  */
 
 export interface SubFeature {
@@ -19,6 +25,7 @@ export interface SubFeature {
   key: string
   label: string
   path: string
+  module: ClientModuleKey | null
 }
 
 export interface Feature {
@@ -49,7 +56,13 @@ export async function loadCatalogue(client: Client = db): Promise<Feature[]> {
   for (const l of lignes) {
     const feature = parId.get(l.feature_id) ?? { id: l.feature_id, name: l.name, subFeatures: [] }
     if (l.id !== null && l.key && l.label && l.path) {
-      feature.subFeatures.push({ id: l.id, key: l.key, label: l.label, path: l.path })
+      feature.subFeatures.push({
+        id: l.id,
+        key: l.key,
+        label: l.label,
+        path: l.path,
+        module: clientModuleOf(l.key),
+      })
     }
     parId.set(l.feature_id, feature)
   }

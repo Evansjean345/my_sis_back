@@ -178,20 +178,3 @@ export class CachedDeviceResolver implements DeviceResolver {
     this.#memoire.clear()
   }
 }
-
-/** Résolveur en mémoire pure, pour les tests unitaires. */
-export class InMemoryDeviceResolver implements DeviceResolver {
-  constructor(private readonly table: Map<string, ResolvedDevice> = new Map()) {}
-
-  register(ident: string, device: ResolvedDevice): void {
-    this.table.set(ident, device)
-  }
-
-  async resolve(ident: string): Promise<ResolvedDevice | null> {
-    return this.table.get(ident) ?? null
-  }
-
-  async invalidate(ident: string): Promise<void> {
-    this.table.delete(ident)
-  }
-}

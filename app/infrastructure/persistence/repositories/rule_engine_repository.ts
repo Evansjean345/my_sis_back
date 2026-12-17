@@ -143,33 +143,6 @@ export async function findGeofenceDto(id: string): Promise<GeofenceDto | null> {
   return all.find((g) => g.id === id) ?? null
 }
 
-/** Zone vivante (sans géométrie) : appartenance et réglages d'alerte. */
-export async function findGeofence(id: string): Promise<{
-  id: string
-  organizationId: string
-  name: string
-  active: boolean
-  alertOnEntry: boolean
-  alertOnExit: boolean
-} | null> {
-  const r = await db
-    .from('geofences')
-    .where('id', id)
-    .whereNull('deleted_at')
-    .select('id', 'organization_id', 'name', 'is_active', 'alert_on_entry', 'alert_on_exit')
-    .first()
-  return r
-    ? {
-        id: r.id,
-        organizationId: r.organization_id,
-        name: r.name,
-        active: r.is_active,
-        alertOnEntry: r.alert_on_entry,
-        alertOnExit: r.alert_on_exit,
-      }
-    : null
-}
-
 /** Nom déjà pris par une autre zone vivante de l'organisation ? */
 export async function geofenceNameTaken(organizationId: string, name: string, exceptId?: string) {
   const q = db

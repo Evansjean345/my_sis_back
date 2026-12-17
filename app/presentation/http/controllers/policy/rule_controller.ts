@@ -59,39 +59,14 @@ export default class RuleController extends RuleEngineBase {
     super(audit)
   }
 
-  async index(ctx: HttpContext) {
-    return this.lister(ctx, false)
-  }
-  async indexAll(ctx: HttpContext) {
-    return this.lister(ctx, true)
-  }
-  async store(ctx: HttpContext) {
-    return this.sauver(ctx, false)
-  }
-  async storeAll(ctx: HttpContext) {
-    return this.sauver(ctx, true)
-  }
-  async update(ctx: HttpContext) {
-    return this.sauver(ctx, false, ctx.params.id)
-  }
-  async updateAll(ctx: HttpContext) {
-    return this.sauver(ctx, true, ctx.params.id)
-  }
-  async toggle(ctx: HttpContext) {
-    return this.basculer(ctx, false)
-  }
-  async toggleAll(ctx: HttpContext) {
-    return this.basculer(ctx, true)
-  }
-
   // -------------------------------------------------------------------------
 
-  private async lister(ctx: HttpContext, platform: boolean) {
+  protected async lister(ctx: HttpContext, platform: boolean) {
     const organizationId = await this.listScope(ctx, platform)
     return ctx.response.ok({ data: await listRules(organizationId) })
   }
 
-  private async sauver(ctx: HttpContext, platform: boolean, id?: string) {
+  protected async sauver(ctx: HttpContext, platform: boolean, id?: string) {
     // Droits et périmètre AVANT la validation du corps (403 / 404 d'abord).
     const organizationId = id
       ? await this.ownedScope(ctx, platform)

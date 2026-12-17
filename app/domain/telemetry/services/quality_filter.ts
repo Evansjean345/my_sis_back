@@ -135,14 +135,4 @@ export function isBacklog(recordedAt: Date, receivedAt: Date, thresholdSeconds: 
   return (receivedAt.getTime() - recordedAt.getTime()) / 1000 > thresholdSeconds
 }
 
-/**
- * Vitesse implicite entre deux points. Exposée pour le diagnostic et les
- * rapports de qualité, pas utilisée par le filtre lui-même.
- */
-export function impliedSpeedKph(from: PreviousFix, to: CandidateReading): number | null {
-  const seconds = (to.recordedAt.getTime() - from.recordedAt.getTime()) / 1000
-  if (seconds <= 0) return null
-  return (from.coordinates.distanceTo(to.coordinates) / seconds) * 3.6
-}
-
 export type { Speed }

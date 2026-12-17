@@ -89,11 +89,17 @@ import {
 // ------------------------------------------------------------------ règles
 
 /** Champs de condition acceptés pour un événement. */
+/*
+fonction retournant les champs de condition acceptés pour un événement donné
+*/
 export function ruleFieldsForEvent(event: EventType): readonly RuleField[] {
   return EVENT_RULE_FIELDS[event] ?? []
 }
 
 /** L'événement est-il l'une des 7 règles configurables ? */
+/*
+fonction de déclenchement d'une règle
+*/
 export function isRuleTrigger(event: EventType): event is RuleTrigger {
   return (RULE_TRIGGERS as readonly EventType[]).includes(event)
 }
@@ -118,6 +124,9 @@ export function conditionValue(_event: EventType, _field: RuleField, value: stri
 }
 
 /** Paramètre d'une action tel qu'il est stocké : `command` = coupure moteur. */
+/*
+fonction pour couper le moteur d'un vehicule
+*/
 export function actionValue(type: RuleActionType, value: string): string {
   if (type === 'command') return ENGINE_CUT_COMMAND
   return value

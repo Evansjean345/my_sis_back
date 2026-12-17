@@ -322,17 +322,6 @@ export async function liveAccountSubscription(
   return (await q.first()) ?? null
 }
 
-/** Offres des souscriptions ACTIVES d'une organisation (distributeur : celle de son compte). */
-export async function activeOfferIdsOf(organizationId: string): Promise<string[]> {
-  const lignes: { offer_id: string }[] = await db
-    .from('subscriptions')
-    .where('organization_id', organizationId)
-    .where('status', 'active')
-    .whereNull('deleted_at')
-    .distinct('offer_id')
-  return lignes.map((l) => l.offer_id)
-}
-
 /** Clés des sous-fonctionnalités couvertes par les souscriptions ACTIVES d'une organisation. */
 export async function activeFeatureKeysOf(organizationId: string): Promise<string[]> {
   const lignes: { key: string }[] = await db

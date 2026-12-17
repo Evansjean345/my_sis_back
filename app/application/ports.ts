@@ -1,4 +1,4 @@
-import type { DomainError, DomainEvent, Result, TransactionScope } from '#domain/kernel'
+import type { DomainError, Result, TransactionScope } from '#domain/kernel'
 //porté d'une transaction
 export type { TransactionScope } from '#domain/kernel'
 
@@ -78,11 +78,6 @@ export interface Clock {
 //gestion de la date
 export interface IdGenerator {
   generate(): string
-}
-
-/** Publication des événements de domaine — implémentée par l'outbox. */
-export interface EventPublisher {
-  publish(events: DomainEvent[], tx?: TransactionScope): Promise<void>
 }
 
 /** Journalisation d'audit (TDR §II.5 « journalisation complète »). */

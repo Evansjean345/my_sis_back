@@ -212,35 +212,3 @@ export class FlespiDeviceCommandGateway implements DeviceCommandGateway {
     return { providerCommandId: r.providerCommandId }
   }
 }
-
-/**
- * Passerelle factice : exerce toute la chaîne (API, habilitations, audit,
- * machine à états) sans jeton flespi ni boîtier réel.
- */
-export class FakeFlespiCommandGateway {
-  readonly sent: Array<{ deviceId: number; command: FlespiCommand; mode: 'queue' | 'instant' }> = []
-
-  async queue(flespiDeviceId: number, cmd: FlespiCommand): Promise<SendResult> {
-    this.sent.push({ deviceId: flespiDeviceId, command: cmd, mode: 'queue' })
-    return {
-      mode: 'queue',
-      providerCommandId: `fake-${this.sent.length}`,
-      command: cmd,
-      executed: false,
-      response: null,
-      expiresAt: null,
-    }
-  }
-
-  async execute(flespiDeviceId: number, cmd: FlespiCommand): Promise<SendResult> {
-    this.sent.push({ deviceId: flespiDeviceId, command: cmd, mode: 'instant' })
-    return {
-      mode: 'instant',
-      providerCommandId: `fake-${this.sent.length}`,
-      command: cmd,
-      executed: true,
-      response: 'OK',
-      expiresAt: null,
-    }
-  }
-}

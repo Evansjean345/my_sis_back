@@ -3,6 +3,7 @@ import {
   activationProblem,
   normalizeOfferCode,
   OFFER_CODE_PATTERN,
+  clientModuleOf,
   offerClientModules,
   offerSubFeatureKeys,
   SUB_FEATURE_KEY_PATTERN,
@@ -32,14 +33,28 @@ const CATALOGUE: Feature[] = [
   {
     id: 1,
     name: 'Supervision',
-    subFeatures: [{ id: 1, key: 'fleet', label: 'Supervision', path: '/dashboard/fleet' }],
+    subFeatures: [
+      { id: 1, key: 'fleet', label: 'Supervision', path: '/dashboard/fleet', module: 'dashboard' },
+    ],
   },
   {
     id: 4,
     name: 'Contrôle de vitesse',
     subFeatures: [
-      { id: 4, key: 'speed_alerts', label: 'Alertes de vitesse', path: '/dashboard/speed' },
-      { id: 5, key: 'speed_limiter', label: 'Limiteur de vitesse', path: '/dashboard/speed' },
+      {
+        id: 4,
+        key: 'speed_alerts',
+        label: 'Alertes de vitesse',
+        path: '/dashboard/speed',
+        module: 'vitesse',
+      },
+      {
+        id: 5,
+        key: 'speed_limiter',
+        label: 'Limiteur de vitesse',
+        path: '/dashboard/speed',
+        module: 'vitesse',
+      },
     ],
   },
   {
@@ -51,6 +66,7 @@ const CATALOGUE: Feature[] = [
         key: 'support_technician',
         label: 'Technicien dédié',
         path: '/dashboard/support-tech',
+        module: null,
       },
     ],
   },
@@ -173,5 +189,11 @@ test.group('Offres | modules de l’Espace client → sous-fonctionnalités', ()
       'dashboard',
       'vitesse',
     ])
+  })
+
+  test('range chaque sous-fonctionnalité sous son module ; hors modules → null', ({ assert }) => {
+    assert.equal(clientModuleOf('vehicle_groups'), 'dashboard')
+    assert.equal(clientModuleOf('reports_custom'), 'rapports')
+    assert.isNull(clientModuleOf('alerts_sms'))
   })
 })

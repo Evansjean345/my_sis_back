@@ -13,28 +13,6 @@ export class UnknownDeviceError extends DomainError {
   }
 }
 
-//trame reçu par flespi est illisible
-export class MalformedFrameError extends DomainError {
-  readonly code = 'E_MALFORMED_FRAME'
-  readonly httpStatus = 422
-  constructor(detail: string, raw?: unknown) {
-    super(`Trame illisible : ${detail}`, { detail, raw })
-  }
-}
-
-//le tracker n'est pas assigné à un véhicule (contrainte base de donnée)
-export class DeviceNotAssignedError extends DomainError {
-  readonly code = 'E_DEVICE_NOT_ASSIGNED'
-  readonly httpStatus = 409
-  constructor(ident: string) {
-    super(
-      "Le boîtier n'est affecté à aucun véhicule. La position est historisée " +
-        'sans rattachement véhicule.',
-      { ident }
-    )
-  }
-}
-
 /** Période de recherche de trajets invalide : début après la fin, ou trop longue. */
 export class InvalidTripRangeError extends DomainError {
   readonly code = 'E_INVALID_TRIP_RANGE'

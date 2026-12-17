@@ -32,11 +32,3 @@ export const listAuditLogsValidator = vine.compile(
     organizationId: vine.string().uuid().optional(),
   })
 )
-
-export const auditWindowValidator = vine.compile(
-  vine.object({
-    from: isoDate().optional(),
-    to: isoDate().optional(),
-    organizationId: vine.string().uuid().optional(),
-  })
-)

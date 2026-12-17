@@ -210,11 +210,6 @@ export function formatReportDateTime(iso: string): string {
   )}:${deux(d.getUTCMinutes())}:${deux(d.getUTCSeconds())}`
 }
 
-/** « 15/12/2026 » */
-export function formatReportDate(d: Date): string {
-  return `${deux(d.getUTCDate())}/${deux(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`
-}
-
 /** Intitulé de l'événement (catalogue), ou son code s'il est inconnu. */
 export function eventReportLabel(type: string): string {
   return (EVENT_CATALOGUE as Record<string, { label: string } | undefined>)[type]?.label ?? type

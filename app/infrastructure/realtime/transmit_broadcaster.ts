@@ -31,18 +31,3 @@ export class TransmitBroadcaster implements RealtimeBroadcaster {
     }
   }
 }
-
-/** Diffuseur muet, pour les tests. */
-export class NoopBroadcaster implements RealtimeBroadcaster {
-  readonly published: Array<{ organizationId: string; payload: Record<string, unknown> }> = []
-
-  readonly statuses: Array<{ organizationId: string; payload: DeviceStatusPayload }> = []
-
-  async publishPosition(organizationId: string, payload: Record<string, unknown>): Promise<void> {
-    this.published.push({ organizationId, payload })
-  }
-
-  async publishDeviceStatus(organizationId: string, payload: DeviceStatusPayload): Promise<void> {
-    this.statuses.push({ organizationId, payload })
-  }
-}
