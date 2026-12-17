@@ -131,6 +131,9 @@ export class EnforceUsageSchedules implements UseCase<
   execution d'une coupure moteur
   (vehcileId ou organizationId)
   */
+  /*
+ fonction d'execution d'une coupure moteur pour un véhicule ou une organisation
+ */
   async execute(
     input: EnforceUsageSchedulesInput = {}
   ): Promise<Result<EnforcementReport, DomainError>> {
