@@ -408,6 +408,7 @@ export default class ContainerProvider {
         {
           retryIntervalSeconds: planif.retryIntervalSeconds,
           backoffSeconds: planif.backoffSeconds,
+          maxCommandsPerPass: planif.maxCommandsPerPass,
         },
         (err, vehicleId) =>
           logger.error(

@@ -58,6 +58,7 @@ export default await Env.create(new URL('../', import.meta.url), {
   SCHEDULE_ENFORCE_INTERVAL_SECONDS: Env.schema.number.optional(),
   SCHEDULE_ENFORCE_RETRY_SECONDS: Env.schema.number.optional(),
   SCHEDULE_ENFORCE_BACKOFF_SECONDS: Env.schema.number.optional(),
+  SCHEDULE_ENFORCE_MAX_COMMANDS_PER_PASS: Env.schema.number.optional(),
 
   // ---------------------------------------------------------- ingestion
   INGEST_MAX_HDOP: Env.schema.number.optional(),

@@ -62,8 +62,18 @@ export interface EnforcementReport {
 export interface EnforcementSettings {
   /** Délai entre deux tentatives après un refus passager (véhicule en mouvement…). */
   retryIntervalSeconds: number
-  /** Délai après un refus durable ou un échec d'émission (relais absent, flespi en erreur…). */
+  /**
+   * Délai après une commande partie chez flespi, un refus durable ou un échec
+   * d'émission (relais absent, flespi en erreur…). Une commande envoyée est
+   * acquittée, refusée ou expirée avant ce délai : la renvoyer plus tôt ne fait
+   * que multiplier les commandes chez flespi.
+   */
   backoffSeconds: number
+  /**
+   * Commandes émises au plus par passage (limite d'appels REST flespi par
+   * minute). Les véhicules au-delà sont servis au passage suivant.
+   */
+  maxCommandsPerPass: number
 }
 
 const REFUS_PASSAGERS: ReadonlySet<string> = new Set(TRANSIENT_REFUSAL_CODES)
@@ -142,9 +152,11 @@ export class EnforceUsageSchedules implements UseCase<
       entries: [],
     }
 
+    let emises = 0
     for (const target of targets) {
       try {
-        const entry = await this.enforce(target, now)
+        const entry = await this.enforce(target, now, emises < this.settings.maxCommandsPerPass)
+        if (entry.commandId) emises++
         if (entry.action && entry.commandStatus && !entry.errorCode) report.dispatched++
         if (entry.action && entry.errorCode) report.refused++
         report.entries.push(entry)
@@ -155,15 +167,23 @@ export class EnforceUsageSchedules implements UseCase<
     return Ok(report)
   }
 
-  private async enforce(target: EnforcementTarget, now: Date): Promise<EnforcementReportEntry> {
+  private async enforce(
+    target: EnforcementTarget,
+    now: Date,
+    peutEmettre: boolean
+  ): Promise<EnforcementReportEntry> {
     const verdict = resolveUsage(target.assignments, now)
-    const decision = decideEnforcement({
+    let decision = decideEnforcement({
       desired: verdict.state,
       previous: target.state,
       lastConfirmed: target.lastConfirmed,
       commandInFlight: target.commandInFlight,
       now,
     })
+    // Quota de commandes du passage atteint : celle-ci partira au passage suivant.
+    if (decision.action && !peutEmettre) {
+      decision = { ...decision, action: null, outcome: 'waiting_retry' }
+    }
 
     const previous = target.state
     let attempts = decision.resumed ? (previous?.attempts ?? 0) : 0
@@ -178,7 +198,8 @@ export class EnforceUsageSchedules implements UseCase<
         reason: enforcementReason(verdict, decision.action),
       })
       attempts += 1
-      const passager = issued.errorCode ? REFUS_PASSAGERS.has(issued.errorCode) : true
+      // Seul un refus passager (rien n'est parti chez flespi) est retenté vite.
+      const passager = issued.errorCode !== null && REFUS_PASSAGERS.has(issued.errorCode)
       const delai = passager ? this.settings.retryIntervalSeconds : this.settings.backoffSeconds
       nextAttemptAt = new Date(now.getTime() + delai * 1000)
     }

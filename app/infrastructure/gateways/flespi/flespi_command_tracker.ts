@@ -25,8 +25,15 @@ import {
  *
  * Il est appelé : avant chaque nouvelle commande (le boîtier se débloque
  * de lui-même), à la demande (`POST /devices/:id/commands/sync`) et
- * périodiquement par `node ace sisbm:flespi:sync-commands`.
+ * périodiquement par `node ace sisbm:flespi:sync-commands` et le moteur planifié.
+ *
+ * `syncAll` interroge flespi par lots de boîtiers (sélecteur « 1,2,3 ») : deux
+ * appels REST par lot, et non par boîtier — la limite d'appels par minute de
+ * flespi suspend le token entier (ingestion comprise) quand elle est dépassée.
  */
+
+/** Boîtiers interrogés par appel flespi dans `syncAll`. */
+const LOT_FLESPI = 100
 
 interface LigneEnVol {
   id: string
@@ -46,27 +53,31 @@ export class FlespiCommandTracker {
   constructor(private readonly gateway: HttpFlespiCommandGateway) {}
 
   async sync(deviceId: string, flespiDeviceId: number): Promise<SyncReport> {
-    const rapport: SyncReport = { acknowledged: 0, failed: 0, expired: 0, stillPending: 0 }
-
     const lignes = (await db
       .from('device_commands')
       .where('device_id', deviceId)
       .whereIn('status', [...AWAITING_PROVIDER_STATUSES])
       .select('id', 'status', 'provider_command_id', 'expires_at')) as LigneEnVol[]
+    return this.reconcilier(lignes, flespiDeviceId)
+  }
+
+  /** Applique aux commandes en vol ce que flespi sait des boîtiers `selecteur` (id ou « 1,2,3 »). */
+  private async reconcilier(lignes: LigneEnVol[], selecteur: number | string): Promise<SyncReport> {
+    const rapport: SyncReport = { acknowledged: 0, failed: 0, expired: 0, stillPending: 0 }
     if (lignes.length === 0) return rapport
 
     let resultats: FlespiCommandResult[] = []
     let enFile = new Set<string>()
     try {
       const [r, p] = await Promise.all([
-        this.gateway.results(flespiDeviceId),
-        this.gateway.pending(flespiDeviceId),
+        this.gateway.results(selecteur),
+        this.gateway.pending(selecteur),
       ])
       resultats = r
       enFile = new Set(p.map((c) => String(c.id)))
     } catch (err) {
       // flespi injoignable : on n'expire que ce qui est manifestement périmé.
-      logger.warn({ err, flespiDeviceId }, '[commands] synchronisation flespi impossible')
+      logger.warn({ err, flespi: selecteur }, '[commands] synchronisation flespi impossible')
     }
 
     const parId = new Map<string, FlespiCommandResult>()
@@ -109,7 +120,7 @@ export class FlespiCommandTracker {
     }
 
     if (rapport.acknowledged || rapport.failed || rapport.expired) {
-      logger.info({ deviceId, flespiDeviceId, ...rapport }, '[commands] synchronisées avec flespi')
+      logger.info({ flespi: selecteur, ...rapport }, '[commands] synchronisées avec flespi')
     }
     return rapport
   }
@@ -135,24 +146,35 @@ export class FlespiCommandTracker {
     return this.sync(String(device.id), Number(device.flespi_device_id))
   }
 
-  /** Synchronise tous les boîtiers ayant une commande en vol. */
+  /** Synchronise tous les boîtiers ayant une commande en vol, par lots de `LOT_FLESPI`. */
   async syncAll(): Promise<SyncReport & { devices: number }> {
     const total = { acknowledged: 0, failed: 0, expired: 0, stillPending: 0, devices: 0 }
-    const devices = await db
+    const lignes = (await db
       .from('device_commands as c')
       .join('devices as d', 'd.id', 'c.device_id')
       .whereIn('c.status', [...AWAITING_PROVIDER_STATUSES])
       .whereNotNull('d.flespi_device_id')
-      .distinct('d.id', 'd.flespi_device_id')
+      .select(
+        'c.id',
+        'c.status',
+        'c.provider_command_id',
+        'c.expires_at',
+        'd.flespi_device_id'
+      )) as Array<LigneEnVol & { flespi_device_id: number | string }>
 
-    for (const d of devices as Array<{ id: string; flespi_device_id: number | string }>) {
-      const r = await this.sync(String(d.id), Number(d.flespi_device_id))
+    const boitiers = [...new Set(lignes.map((l) => String(l.flespi_device_id)))]
+    for (let i = 0; i < boitiers.length; i += LOT_FLESPI) {
+      const lot = new Set(boitiers.slice(i, i + LOT_FLESPI))
+      const r = await this.reconcilier(
+        lignes.filter((l) => lot.has(String(l.flespi_device_id))),
+        [...lot].join(',')
+      )
       total.acknowledged += r.acknowledged
       total.failed += r.failed
       total.expired += r.expired
       total.stillPending += r.stillPending
-      total.devices++
     }
+    total.devices = boitiers.length
     return total
   }
 

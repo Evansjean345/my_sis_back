@@ -12,6 +12,17 @@ Les sous-fonctionnalités qui n'appartiennent à AUCUN module (alertes SMS /
 e-mail, support technicien) ne sont pas présentées par le formulaire : une
 offre enregistrée par modules ne les contient plus.
 */
+/*
+modules clients leurs fonctionnalités  et sous fonctionnalitées assosciées au catalogque
+dashboard : [fleet , vehicules , vehicle_groups]
+horaires : [schedules]
+zones : [zones]
+vitesse : [speed_alerts , speed_limiter]
+regles : [rules]
+conducteurs : [drivers , driver_groups]
+rapports : [reports_standard , reports_custom]
+incidents : [incidents]
+*/
 export const CLIENT_MODULES = {
   dashboard: ['fleet', 'vehicles', 'vehicle_groups'],
   horaires: ['schedules'],

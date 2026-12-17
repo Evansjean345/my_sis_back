@@ -485,7 +485,7 @@ function moteur(
     { now: () => NOW },
     audit,
     journal,
-    { retryIntervalSeconds: 60, backoffSeconds: 900 }
+    { retryIntervalSeconds: 60, backoffSeconds: 900, maxCommandsPerPass: 2 }
   )
   return { use, store, audits, journal }
 }
@@ -856,5 +856,48 @@ test.group('planification · émetteur de commandes', () => {
     assert.deepEqual(traces, ['request:schedule:system', 'dispatch', 'cancel'])
     assert.equal(r.status, 'cancelled')
     assert.equal(r.commandId, CMD)
+  })
+})
+
+test.group('planification · pas de rafale de commandes flespi', () => {
+  test('commande partie chez flespi : pas de renvoi avant le délai long', async ({ assert }) => {
+    // Refusée ou expirée chez flespi, elle était renvoyée 60 s plus tard, sans fin.
+    const issuer = new FakeIssuer({ commandId: '88888888-8888-4888-8888-888888888888' })
+    const { use, store } = moteur([cible()], issuer)
+    await use.execute()
+    assert.equal(store.sauvegardes[0].nextAttemptAt?.getTime(), NOW.getTime() + 900_000)
+  })
+
+  test('échec chez flespi constaté au passage suivant : on attend encore le délai long', async ({
+    assert,
+  }) => {
+    const issuer = new FakeIssuer({ commandId: '88888888-8888-4888-8888-888888888888' })
+    const premier = moteur([cible()], issuer)
+    await premier.use.execute()
+    // Passage suivant : la commande a échoué chez flespi (plus en vol, rien de confirmé).
+    const { use } = moteur([cible({ state: premier.store.sauvegardes[0] })], issuer)
+    const r = await use.execute()
+    assert.lengthOf(issuer.appels, 1)
+    if (r.ok) assert.equal(r.value.entries[0].outcome, 'waiting_retry')
+  })
+
+  test('quota par passage : les véhicules en trop partent au passage suivant', async ({
+    assert,
+  }) => {
+    const vehicules = ['a', 'b', 'c'].map((n, i) =>
+      cible({ vehicleId: `9999999${i}-9999-4999-8999-999999999999`, registration: n })
+    )
+    const issuer = new FakeIssuer({ commandId: '88888888-8888-4888-8888-888888888888' })
+    const { use, store } = moteur(vehicules, issuer)
+    const r = await use.execute()
+    assert.lengthOf(issuer.appels, 2) // maxCommandsPerPass = 2
+    if (!r.ok) return
+    const reporte = r.value.entries[2]
+    assert.equal(reporte.outcome, 'waiting_retry')
+    assert.isNull(reporte.commandId)
+    // Toujours armée, sans délai : servie dès le passage suivant.
+    const memoire = store.sauvegardes.find((s) => s.vehicleId === vehicules[2].vehicleId)
+    assert.equal(memoire?.pendingAction, 'cut')
+    assert.isNull(memoire?.nextAttemptAt)
   })
 })

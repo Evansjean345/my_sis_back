@@ -88,6 +88,8 @@ const sisbmConfig = {
     retryIntervalSeconds: env.get('SCHEDULE_ENFORCE_RETRY_SECONDS', 60),
     /** Nouvelle tentative après un refus durable ou un échec d'émission. */
     backoffSeconds: env.get('SCHEDULE_ENFORCE_BACKOFF_SECONDS', 900),
+    /** Commandes moteur émises au plus par passage (limite REST flespi : 200/min en Free). */
+    maxCommandsPerPass: env.get('SCHEDULE_ENFORCE_MAX_COMMANDS_PER_PASS', 50),
   },
 
   /**

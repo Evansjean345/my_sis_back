@@ -146,8 +146,11 @@ export class HttpFlespiCommandGateway {
     }
   }
 
-  /** Résultats des commandes exécutées (acquittées ou refusées par le boîtier). */
-  async results(flespiDeviceId: number): Promise<FlespiCommandResult[]> {
+  /**
+   * Résultats des commandes exécutées (acquittées ou refusées par le boîtier).
+   * `flespiDeviceId` : un id, ou un sélecteur flespi « 1,2,3 » (un seul appel pour plusieurs boîtiers).
+   */
+  async results(flespiDeviceId: number | string): Promise<FlespiCommandResult[]> {
     const env = await this.client.request<FlespiCommandResult>(
       'GET',
       `/gw/devices/${flespiDeviceId}/commands-result`
@@ -155,8 +158,8 @@ export class HttpFlespiCommandGateway {
     return env.result
   }
 
-  /** Commandes encore en file chez flespi. */
-  async pending(flespiDeviceId: number): Promise<FlespiQueuedCommand[]> {
+  /** Commandes encore en file chez flespi (id ou sélecteur « 1,2,3 », comme `results`). */
+  async pending(flespiDeviceId: number | string): Promise<FlespiQueuedCommand[]> {
     const env = await this.client.request<FlespiQueuedCommand>(
       'GET',
       `/gw/devices/${flespiDeviceId}/commands-queue/all`
