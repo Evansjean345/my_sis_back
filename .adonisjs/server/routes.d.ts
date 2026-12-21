@@ -137,7 +137,15 @@ export type ScannedRoutes = {
     'driver.groups': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'driver.attach_groups': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'driver.detach_group': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'groupId': ParamValue} }
+    'driver_assignment.activity': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'driver_assignment.monthly': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'driver.vehicle_drivers': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'driver_assignment.index': { paramsTuple?: []; params?: {} }
+    'driver_assignment.store': { paramsTuple?: []; params?: {} }
+    'driver_assignment.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'driver_assignment.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'driver_assignment.ranking': { paramsTuple?: []; params?: {} }
+    'driver_assignment.rules': { paramsTuple?: []; params?: {} }
     'driver_group.index': { paramsTuple?: []; params?: {} }
     'driver_group.store': { paramsTuple?: []; params?: {} }
     'driver_group.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -290,6 +298,8 @@ export type ScannedRoutes = {
     'admin.driver.groups': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.driver.attach_groups': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.driver.detach_group': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'groupId': ParamValue} }
+    'admin.driver_assignment.activity': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.driver_assignment.monthly': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.driver_group.index_all': { paramsTuple?: []; params?: {} }
     'admin.driver_group.store_all': { paramsTuple?: []; params?: {} }
     'admin.driver_group.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -299,6 +309,13 @@ export type ScannedRoutes = {
     'admin.driver_group.assign': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.driver_group.unassign': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'memberId': ParamValue} }
     'admin.driver_group.audit_logs_of_group': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.driver_assignment.index_all': { paramsTuple?: []; params?: {} }
+    'admin.driver_assignment.store': { paramsTuple?: []; params?: {} }
+    'admin.driver_assignment.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.driver_assignment.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.driver_assignment.ranking_all': { paramsTuple?: []; params?: {} }
+    'admin.driver_assignment.rules': { paramsTuple?: []; params?: {} }
+    'admin.driver_assignment.update_rules': { paramsTuple?: []; params?: {} }
     'admin.sms.index': { paramsTuple?: []; params?: {} }
     'admin.sms.balance': { paramsTuple?: []; params?: {} }
     'admin.sms.top_up': { paramsTuple?: []; params?: {} }
@@ -426,7 +443,12 @@ export type ScannedRoutes = {
     'driver.index': { paramsTuple?: []; params?: {} }
     'driver.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'driver.groups': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'driver_assignment.activity': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'driver_assignment.monthly': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'driver.vehicle_drivers': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'driver_assignment.index': { paramsTuple?: []; params?: {} }
+    'driver_assignment.ranking': { paramsTuple?: []; params?: {} }
+    'driver_assignment.rules': { paramsTuple?: []; params?: {} }
     'driver_group.index': { paramsTuple?: []; params?: {} }
     'driver_group.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'driver_group.members': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -496,10 +518,15 @@ export type ScannedRoutes = {
     'admin.driver.index_all': { paramsTuple?: []; params?: {} }
     'admin.driver.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.driver.groups': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.driver_assignment.activity': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.driver_assignment.monthly': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.driver_group.index_all': { paramsTuple?: []; params?: {} }
     'admin.driver_group.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.driver_group.members': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.driver_group.audit_logs_of_group': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.driver_assignment.index_all': { paramsTuple?: []; params?: {} }
+    'admin.driver_assignment.ranking_all': { paramsTuple?: []; params?: {} }
+    'admin.driver_assignment.rules': { paramsTuple?: []; params?: {} }
     'admin.sms.index': { paramsTuple?: []; params?: {} }
     'admin.sms.balance': { paramsTuple?: []; params?: {} }
     'admin.offer.features': { paramsTuple?: []; params?: {} }
@@ -591,7 +618,12 @@ export type ScannedRoutes = {
     'driver.index': { paramsTuple?: []; params?: {} }
     'driver.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'driver.groups': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'driver_assignment.activity': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'driver_assignment.monthly': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'driver.vehicle_drivers': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'driver_assignment.index': { paramsTuple?: []; params?: {} }
+    'driver_assignment.ranking': { paramsTuple?: []; params?: {} }
+    'driver_assignment.rules': { paramsTuple?: []; params?: {} }
     'driver_group.index': { paramsTuple?: []; params?: {} }
     'driver_group.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'driver_group.members': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -661,10 +693,15 @@ export type ScannedRoutes = {
     'admin.driver.index_all': { paramsTuple?: []; params?: {} }
     'admin.driver.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.driver.groups': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.driver_assignment.activity': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.driver_assignment.monthly': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.driver_group.index_all': { paramsTuple?: []; params?: {} }
     'admin.driver_group.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.driver_group.members': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.driver_group.audit_logs_of_group': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.driver_assignment.index_all': { paramsTuple?: []; params?: {} }
+    'admin.driver_assignment.ranking_all': { paramsTuple?: []; params?: {} }
+    'admin.driver_assignment.rules': { paramsTuple?: []; params?: {} }
     'admin.sms.index': { paramsTuple?: []; params?: {} }
     'admin.sms.balance': { paramsTuple?: []; params?: {} }
     'admin.offer.features': { paramsTuple?: []; params?: {} }
@@ -752,6 +789,7 @@ export type ScannedRoutes = {
     'usage_schedule.attach_groups': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'driver.store': { paramsTuple?: []; params?: {} }
     'driver.attach_groups': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'driver_assignment.store': { paramsTuple?: []; params?: {} }
     'driver_group.store': { paramsTuple?: []; params?: {} }
     'driver_group.assign': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'client_subscription.store': { paramsTuple?: []; params?: {} }
@@ -797,6 +835,7 @@ export type ScannedRoutes = {
     'admin.driver.attach_groups': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.driver_group.store_all': { paramsTuple?: []; params?: {} }
     'admin.driver_group.assign': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.driver_assignment.store': { paramsTuple?: []; params?: {} }
     'admin.sms.top_up': { paramsTuple?: []; params?: {} }
     'admin.offer.store': { paramsTuple?: []; params?: {} }
     'admin.subscription.store': { paramsTuple?: []; params?: {} }
@@ -838,6 +877,7 @@ export type ScannedRoutes = {
     'driver.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'driver.delete_photo': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'driver.detach_group': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'groupId': ParamValue} }
+    'driver_assignment.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'driver_group.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'driver_group.unassign': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'memberId': ParamValue} }
     'client_subscription.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -860,6 +900,7 @@ export type ScannedRoutes = {
     'admin.driver.detach_group': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'groupId': ParamValue} }
     'admin.driver_group.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.driver_group.unassign': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'memberId': ParamValue} }
+    'admin.driver_assignment.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.offer.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.subscription.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'flespi_channel.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -873,6 +914,7 @@ export type ScannedRoutes = {
     'vehicle.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'usage_schedule.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'driver.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'driver_assignment.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'driver_group.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'client_subscription.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'geofence.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -889,6 +931,7 @@ export type ScannedRoutes = {
     'admin.usage_schedule.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.driver.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.driver_group.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.driver_assignment.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.offer.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.subscription.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.geofence.update_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -908,6 +951,7 @@ export type ScannedRoutes = {
     'admin.driver.assign_vehicle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.driver.upload_photo': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.driver.assign_organization': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.driver_assignment.update_rules': { paramsTuple?: []; params?: {} }
     'admin.notification_channel.update': { paramsTuple: [ParamValue]; params: {'channel': ParamValue} }
   }
 }

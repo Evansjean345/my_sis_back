@@ -23,6 +23,10 @@
 // Types de commandes nommées envoyées au tracker
 // ---------------------------------------------------------------------------
 
+/*
+commande pour le tracker 
+coupure moteur - restoration moteur - localisation - reboot - changement d'intervalle - commande personnalisée
+*/
 export const COMMAND_TYPES = [
   'engine_cut',
   'engine_restore',
@@ -38,12 +42,16 @@ export type CommandType = (typeof COMMAND_TYPES)[number]
  * (motif obligatoire, garde-fou de vitesse CM-07). Toute autre route doit
  * les refuser.
  */
+/*
+commande moteur qui ne passe que dans le contexte de sécurité (motif obligatoire, garde-fou de vitesse CM-07)
+*/
 export const ENGINE_COMMAND_TYPES = [
   'engine_cut',
   'engine_restore',
 ] as const satisfies readonly CommandType[]
 export type EngineCommandType = (typeof ENGINE_COMMAND_TYPES)[number]
 
+//fonctions traitant le type d'une commande
 export function isCommandType(value: unknown): value is CommandType {
   return typeof value === 'string' && (COMMAND_TYPES as readonly string[]).includes(value)
 }
@@ -51,6 +59,9 @@ export function isCommandType(value: unknown): value is CommandType {
 // ---------------------------------------------------------------------------
 // Statuts et origines
 // ---------------------------------------------------------------------------
+/*
+commande approuvée - en attente - envoyée - acquittée - échouée - annulée - expirée
+*/
 export const COMMAND_STATUSES = [
   'approved',
   'queued',
@@ -67,6 +78,9 @@ export type CommandStatus = (typeof COMMAND_STATUSES)[number]
  * (`node ace sisbm:schedules:enforce`). C'est elle qui autorise le moteur à
  * rétablir un véhicule : il ne libère jamais ce qu'un humain a coupé.
  */
+/*
+origine de la commande : manuelle - politique - api - planifiée
+*/
 export const COMMAND_ORIGINS = ['manual', 'policy', 'api', 'schedule'] as const
 export type CommandOrigin = (typeof COMMAND_ORIGINS)[number]
 

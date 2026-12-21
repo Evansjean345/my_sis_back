@@ -37,6 +37,14 @@ const UNIQUE_ACCOUNT_IDENTIFIERS: Record<string, { code: string; message: string
     code: 'E_DRIVER_EMPLOYEE_CODE_TAKEN',
     message: 'Ce matricule est déjà attribué à un conducteur de cette organisation',
   },
+  // Migration 052 : un véhicule n'a qu'un conducteur affecté à la fois (création
+  // d'affectation, ou ancien chemin PUT /drivers/:id/vehicle).
+  ex_driver_assignments_vehicle_overlap: {
+    code: 'E_DRIVER_ASSIGNMENT_OVERLAP',
+    message:
+      'Ce véhicule est déjà affecté à un conducteur sur cette période : ' +
+      'terminez cette affectation la veille ou choisissez d’autres dates',
+  },
 }
 
 /**

@@ -962,6 +962,27 @@ export class DeviceSchema extends BaseModel {
   declare updatedAt: DateTime
 }
 
+export class DriverAssignmentSchema extends BaseModel {
+  static $columns = ['createdAt', 'driverId', 'endsOn', 'id', 'kind', 'startsOn', 'updatedAt', 'vehicleId'] as const
+  $columns = DriverAssignmentSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare driverId: string
+  @column.date()
+  declare endsOn: DateTime | null
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare kind: string
+  @column.date()
+  declare startsOn: DateTime
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare vehicleId: string
+}
+
 export class DriverGroupMemberSchema extends BaseModel {
   static $columns = ['addedAt', 'driverGroupId', 'driverId'] as const
   $columns = DriverGroupMemberSchema.$columns
@@ -990,6 +1011,17 @@ export class DriverGroupSchema extends BaseModel {
   declare name: string
   @column()
   declare organizationId: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class DriverScoreRuleSchema extends BaseModel {
+  static $columns = ['criterion', 'points', 'updatedAt'] as const
+  $columns = DriverScoreRuleSchema.$columns
+  @column({ isPrimary: true })
+  declare criterion: string
+  @column()
+  declare points: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
 }

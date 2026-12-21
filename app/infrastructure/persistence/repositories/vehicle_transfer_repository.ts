@@ -1,4 +1,8 @@
 import db from '@adonisjs/lucid/services/db'
+import {
+  today,
+  yesterday,
+} from '#infrastructure/persistence/repositories/driver_assignment_repository'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { IN_FLIGHT_STATUSES } from '#domain/security/code_legacy/code_base'
 
@@ -133,7 +137,21 @@ export class LucidVehicleOrganizationTransfer {
       }
 
       // ---- détaché : appartient au client quitté
-      await trx.from('drivers').where('vehicle_id', v).update({ vehicle_id: null })
+      // Affectations du véhicule (migration 052) : celles à venir disparaissent,
+      // celles en cours se terminent la veille — elles visent l'ancienne
+      // organisation. `drivers.vehicle_id` (cache) suit par trigger ; seules
+      // les affectations de CE véhicule sont touchées.
+      await trx
+        .from('driver_assignments')
+        .where('vehicle_id', v)
+        .where('starts_on', '>=', today())
+        .delete()
+      await trx
+        .from('driver_assignments')
+        .where('vehicle_id', v)
+        .where('starts_on', '<', today())
+        .where((q) => q.whereNull('ends_on').orWhere('ends_on', '>=', today()))
+        .update({ ends_on: yesterday() })
       await trx.from('vehicle_group_members').where('vehicle_id', v).delete()
       await trx.from('geofence_assignments').where('vehicle_id', v).delete()
       await trx.from('geofence_states').where('vehicle_id', v).delete()

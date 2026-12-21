@@ -55,6 +55,9 @@ interface DeviceCommandProps {
 }
 
 /** Coupures décidées par le système : une seule validation, à la demande. */
+/*
+coupure automatique du système : schedule ou policy
+*/
 const AUTOMATIC_ORIGINS: readonly CommandOrigin[] = ['schedule', 'policy']
 
 /**

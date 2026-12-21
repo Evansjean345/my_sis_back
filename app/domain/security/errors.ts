@@ -72,6 +72,9 @@ export class InvalidTransitionError extends DomainError {
 }
 
 //expiration d'une commande
+/*
+commande expirée : la commande a dépassé son TTL et ne peut plus être exécutée. Émettre une nouvelle demande afin que la vitesse du véhicule soit revérifiée.
+*/
 export class CommandExpiredError extends DomainError {
   readonly code = 'E_COMMAND_EXPIRED'
   readonly httpStatus = 409
@@ -86,6 +89,9 @@ export class CommandExpiredError extends DomainError {
 }
 
 //immobilisation desactivé sur un véhicule
+/*
+immobilisation desactivée sur un véhicule
+*/
 export class ImmobilizationDisabledError extends DomainError {
   readonly code = 'E_IMMOBILIZATION_DISABLED'
   readonly httpStatus = 403
@@ -100,6 +106,9 @@ export class ImmobilizationDisabledError extends DomainError {
 }
 
 //traiter si le tracker installé à un relais de coupure moteur (true/false)
+/*
+le tracker a été ou n'a pas été installé sur un vehicule
+*/
 export class DeviceNotEquippedError extends DomainError {
   readonly code = 'E_DEVICE_NO_RELAY'
   readonly httpStatus = 422
