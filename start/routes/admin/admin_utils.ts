@@ -4,12 +4,16 @@ const OrganizationController = () =>
 const CommandController = () =>
   import('#presentation/http/controllers/fleet/device_command_controller')
 const AuditLogController = () => import('#presentation/http/controllers/audit/audit_log_controller')
+const GeocodingController = () =>
+  import('#presentation/http/controllers/telemetry/geocoding_controller')
 
 export const adminUtilRoutes = () => {
   router
     .group(() => {
       router.get('/overview', [OrganizationController, 'overviewAll'])
       router.get('/stats/activity', [OrganizationController, 'activityAll'])
+      // adresse d'un point (Nominatim auto-hébergé, migration 053)
+      router.get('/geocoding/reverse', [GeocodingController, 'reverse'])
       // ---- commandes : lecture
       router.get('/commands/stats', [CommandController, 'statsAll'])
       router.get('/commands', [CommandController, 'indexAll'])

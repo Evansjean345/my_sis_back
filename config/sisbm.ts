@@ -99,6 +99,35 @@ const sisbmConfig = {
    * (« Micodus MV730 ») : il est résolu DANS le protocole du canal, ce qui
    * interdit de créer un device d'un autre protocole que celui du canal.
    */
+  /**
+   * Géocodage inverse — serveur Nominatim AUTO-HÉBERGÉ (service Docker
+   * `nominatim`, données OpenStreetMap de la Côte d'Ivoire). Ni flespi ni le
+   * serveur public nominatim.openstreetmap.org (usage en flotte interdit).
+   *
+   * Sans NOMINATIM_URL, le géocodage est désactivé : `sisbm:geocode:addresses`
+   * refuse de démarrer et `GET /geocoding/reverse` répond 503.
+   */
+  geocoding: {
+    url: env.get('NOMINATIM_URL', ''),
+    /** Langue des noms (paramètre `accept-language`). */
+    language: env.get('NOMINATIM_LANGUAGE', 'fr'),
+    timeoutMs: env.get('NOMINATIM_TIMEOUT_MS', 5000),
+    /** Décimales de la clé de cache : 4 ≈ 11 m. */
+    cachePrecision: env.get('GEOCODING_CACHE_PRECISION', 4),
+    /** Durée de vie d'une adresse trouvée dans Redis (30 jours). */
+    cacheTtlSeconds: env.get('GEOCODING_CACHE_TTL_SECONDS', 30 * 86_400),
+    /** Période d'un passage de `sisbm:geocode:addresses --watch`. */
+    intervalSeconds: env.get('GEOCODING_INTERVAL_SECONDS', 30),
+    /** Cibles traitées au plus par type et par passage. */
+    batchSize: env.get('GEOCODING_BATCH_SIZE', 200),
+    /** Trajets et événements plus anciens ignorés (rattrapage de l'historique). */
+    backfillDays: env.get('GEOCODING_BACKFILL_DAYS', 30),
+    /** Dernière position : nouvelle adresse quand le véhicule a bougé de plus de… */
+    refreshMeters: env.get('GEOCODING_REFRESH_METERS', 100),
+    /** …et l'adresse affichée n'est plus montrée au-delà de cette distance. */
+    displayMaxMeters: env.get('GEOCODING_DISPLAY_MAX_METERS', 250),
+  },
+
   flespi: {
     token: env.get('FLESPI_TOKEN', ''),
     baseUrl: env.get('FLESPI_BASE_URL', 'https://flespi.io'),

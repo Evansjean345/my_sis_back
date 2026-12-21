@@ -21,6 +21,7 @@
   },
   "scripts": {
     "dev": "node ace serve --hmr",
+    "dev:workers": "node scripts/dev-workers.mjs",
     "build": "node ace build",
     "start": "node bin/server.js",
     "test": "node ace test",
@@ -36,6 +37,8 @@
     "arch": "bash scripts/check-architecture.sh",
     "docker:up": "docker compose --env-file .env -f docker/docker-compose.yml up -d postgres redis",
     "docker:up:all": "docker compose --env-file .env -f docker/docker-compose.yml --profile full up -d --build",
+    "docker:up:workers": "docker compose --env-file .env -f docker/docker-compose.yml up -d --no-deps ingest outbox schedules events subscriptions partitions",
+    "docker:up:adresses": "docker compose --env-file .env -f docker/docker-compose.yml up -d nominatim",
     "docker:ps": "docker compose --env-file .env -f docker/docker-compose.yml ps",
     "docker:logs": "docker compose --env-file .env -f docker/docker-compose.yml logs -f",
     "docker:stop": "docker compose --env-file .env -f docker/docker-compose.yml stop",

@@ -19,7 +19,7 @@ const COLONNES = `
   t.started_at, t.ended_at, COALESCE(t.last_point_at, t.ended_at, t.started_at) AS last_point_at,
   ST_Y(t.start_location::geometry) AS start_lat, ST_X(t.start_location::geometry) AS start_lng,
   ST_Y(t.end_location::geometry)   AS end_lat,   ST_X(t.end_location::geometry)   AS end_lng,
-  t.start_address, t.end_address, t.distance_m, t.duration_s, t.idle_duration_s,
+  NULLIF(t.start_address, '') AS start_address, NULLIF(t.end_address, '') AS end_address, t.distance_m, t.duration_s, t.idle_duration_s,
   t.max_speed_kph, t.avg_speed_kph, t.positions_count, t.close_reason`
 
 const iso = (v: unknown): string => new Date(v as string).toISOString()

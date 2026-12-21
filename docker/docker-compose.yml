@@ -144,6 +144,90 @@ services:
     container_name: sisbm_schedules
     command: ['node', 'ace', 'sisbm:schedules:enforce', '--watch']
 
+  # Surveillances sans trame : tracker hors ligne (30 min sans communication),
+  # abonnement expiré, coupures moteur en attente retentées ou abandonnées.
+  # Un passage par minute. Plusieurs instances ne dupliquent rien.
+  events:
+    <<: *background-process
+    container_name: sisbm_events
+    command: ['node', 'ace', 'sisbm:events:scan', '--watch']
+
+  # Échéances des souscriptions : rappels J-30 / J-7 / J-1, fin automatique
+  # et avis de fin. Un passage par heure (SUBSCRIPTION_DEADLINES_INTERVAL_SECONDS),
+  # une seule instance agit à la fois (verrou Redis).
+  subscriptions:
+    <<: *background-process
+    container_name: sisbm_subscriptions
+    command: ['node', 'ace', 'sisbm:subscriptions:deadlines', '--watch']
+
+  # Partitions mensuelles (positions, ingest_messages, audit_logs) : créées
+  # 12 mois à l'avance, vérifiées une fois par jour. Sans elles, PostgreSQL
+  # refuse toute nouvelle ligne le mois venu. Idempotent : sans danger si
+  # `ingest` fait la même vérification de son côté.
+  partitions:
+    <<: *background-process
+    container_name: sisbm_partitions
+    command: ['node', 'ace', 'sisbm:partitions:ensure', '--watch']
+
+  # Adresses lisibles (géocodage inverse) : remplit les adresses de début/fin
+  # de trajet, de dernière position et d'événement à partir du serveur
+  # Nominatim ci-dessous. Une seule instance agit à la fois (verrou Redis) ;
+  # si Nominatim est encore en import ou arrêté, le passage est simplement
+  # retenté plus tard — rien n'est écrit en base.
+  geocoder:
+    <<: *background-process
+    container_name: sisbm_geocoder
+    command: ['node', 'ace', 'sisbm:geocode:addresses', '--watch']
+    environment:
+      DB_HOST: postgres
+      REDIS_HOST: redis
+      RUN_MIGRATIONS: 'false'
+      NOMINATIM_URL: http://nominatim:8080
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      nominatim:
+        condition: service_started
+
+  # ---------------------------------------------------------- serveur d'adresses
+  # Nominatim auto-hébergé, limité à la Côte d'Ivoire (extrait Geofabrik).
+  # Remplace le plugin flespi « nominatim-reverse-geocoding » : aucune requête
+  # vers nominatim.openstreetmap.org (dont la charte interdit l'usage flotte).
+  #
+  # PREMIER DÉMARRAGE : téléchargement + import de l'extrait (≈ 20 à 60 min
+  # selon la machine). Suivre : docker logs -f sisbm_nominatim
+  # Les démarrages suivants trouvent la base dans le volume et servent en
+  # quelques secondes. Mises à jour OSM appliquées en continu (diffs Geofabrik).
+  #
+  # Aucun port publié : seule l'application l'interroge, sur le réseau interne.
+  nominatim:
+    image: mediagis/nominatim:5.3
+    container_name: sisbm_nominatim
+    restart: unless-stopped
+    shm_size: 1gb
+    environment:
+      PBF_URL: ${NOMINATIM_PBF_URL:-https://download.geofabrik.de/africa/ivory-coast-latest.osm.pbf}
+      REPLICATION_URL: ${NOMINATIM_REPLICATION_URL:-https://download.geofabrik.de/africa/ivory-coast-updates/}
+      UPDATE_MODE: ${NOMINATIM_UPDATE_MODE:-continuous}
+      # « full » (défaut de l'image) garde aussi les lieux nommés (écoles,
+      # marchés, stations) ; l'extrait ivoirien reste petit (≈ quelques Go).
+      IMPORT_STYLE: ${NOMINATIM_IMPORT_STYLE:-full}
+      NOMINATIM_PASSWORD: ${NOMINATIM_DB_PASSWORD:?mot de passe interne Nominatim requis}
+    volumes:
+      - nominatim_data:/var/lib/postgresql/16/main
+    # Développement seulement — décommenter pour tester depuis l'hôte :
+    # ports:
+    #   - '8080:8080'
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -fsS http://localhost:8080/status || exit 1']
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      # L'import initial est long : pas d'« unhealthy » pendant ce temps.
+      start_period: 90m
+
   # ---------------------------------------------------------------- broker MQTT
   # Image OFFICIELLE Docker. MQTT 5 requis pour le TTL par message.
   mosquitto:
@@ -183,3 +267,4 @@ volumes:
   postgres_data:
   redis_data:
   mosquitto_data:
+  nominatim_data:

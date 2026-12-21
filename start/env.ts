@@ -60,6 +60,22 @@ export default await Env.create(new URL('../', import.meta.url), {
   SCHEDULE_ENFORCE_BACKOFF_SECONDS: Env.schema.number.optional(),
   SCHEDULE_ENFORCE_MAX_COMMANDS_PER_PASS: Env.schema.number.optional(),
 
+  /*
+  |----------------------------------------------------------
+  | Géocodage inverse (Nominatim auto-hébergé, docker `nominatim`)
+  |----------------------------------------------------------
+  */
+  NOMINATIM_URL: Env.schema.string.optional(),
+  NOMINATIM_LANGUAGE: Env.schema.string.optional(),
+  NOMINATIM_TIMEOUT_MS: Env.schema.number.optional(),
+  GEOCODING_CACHE_PRECISION: Env.schema.number.optional(),
+  GEOCODING_CACHE_TTL_SECONDS: Env.schema.number.optional(),
+  GEOCODING_INTERVAL_SECONDS: Env.schema.number.optional(),
+  GEOCODING_BATCH_SIZE: Env.schema.number.optional(),
+  GEOCODING_BACKFILL_DAYS: Env.schema.number.optional(),
+  GEOCODING_REFRESH_METERS: Env.schema.number.optional(),
+  GEOCODING_DISPLAY_MAX_METERS: Env.schema.number.optional(),
+
   // ---------------------------------------------------------- ingestion
   INGEST_MAX_HDOP: Env.schema.number.optional(),
   INGEST_MIN_SATELLITES: Env.schema.number.optional(),

@@ -1,4 +1,5 @@
 import db from '@adonisjs/lucid/services/db'
+import sisbmConfig from '#config/sisbm'
 
 /**
  * =========================================================================
@@ -21,6 +22,12 @@ export interface VehicleLiveDetail {
     ignition: boolean | null
     recordedAt: Date
     connectionState: string | null
+    /**
+     * Adresse de la position (Nominatim, migration 053) : `null` tant qu'elle
+     * n'est pas calculée, ou si le véhicule s'est éloigné du point géocodé
+     * de plus de GEOCODING_DISPLAY_MAX_METERS (une nouvelle arrive au passage suivant).
+     */
+    address: string | null
   } | null
 }
 
@@ -50,7 +57,11 @@ export class LucidVehicleLiveReader {
         'p.recorded_at',
         'p.connection_state',
         db.raw('ST_Y(p.location::geometry) AS latitude'),
-        db.raw('ST_X(p.location::geometry) AS longitude')
+        db.raw('ST_X(p.location::geometry) AS longitude'),
+        db.raw(
+          `CASE WHEN ST_DWithin(p.location, p.address_location, ?) THEN NULLIF(p.address, '') END AS address`,
+          [sisbmConfig.geocoding.displayMaxMeters]
+        )
       )
 
     const parVehicule: Record<string, VehicleLiveDetail> = {}
@@ -67,6 +78,7 @@ export class LucidVehicleLiveReader {
               ignition: l.ignition,
               recordedAt: l.recorded_at,
               connectionState: l.connection_state,
+              address: l.address ?? null,
             }
           : null,
       }

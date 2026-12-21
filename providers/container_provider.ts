@@ -57,6 +57,10 @@ import {
 import { LucidAuditLogReader } from '#infrastructure/persistence/readers/audit_log_reader'
 import { CancelEngineCommand } from '#application/security/use_cases/cancel_engine_command'
 import { EnforceUsageSchedules } from '#application/scheduling/use_cases/enforce_usage_schedules'
+import { FillMissingAddresses } from '#application/geocoding/use_cases/fill_missing_addresses'
+import { NominatimReverseGeocoder } from '#infrastructure/geocoding/nominatim_reverse_geocoder'
+import { CachedReverseGeocoder } from '#infrastructure/geocoding/cached_reverse_geocoder'
+import { LucidAddressTargetRepository } from '#infrastructure/persistence/repositories/address_target_repository'
 import { UseCaseEngineCommandIssuer } from '#application/scheduling/engine_command_issuer'
 import { LucidUsageScheduleRepository } from '#infrastructure/persistence/repositories/usage_schedule_repository'
 import {
@@ -387,6 +391,36 @@ export default class ContainerProvider {
       () => new LucidUsageScheduleRepository()
     )
     this.app.container.singleton(LucidEnforcementReader, () => new LucidEnforcementReader())
+
+    // ---- Géocodage inverse : Nominatim auto-hébergé + cache Redis (migration 053)
+    const geocodage = sisbmConfig.geocoding
+    this.app.container.singleton(
+      CachedReverseGeocoder,
+      () =>
+        new CachedReverseGeocoder(
+          new NominatimReverseGeocoder({
+            url: geocodage.url,
+            language: geocodage.language,
+            timeoutMs: geocodage.timeoutMs,
+          }),
+          {
+            language: geocodage.language,
+            precision: geocodage.cachePrecision,
+            ttlSeconds: geocodage.cacheTtlSeconds,
+          }
+        )
+    )
+    this.app.container.singleton(
+      FillMissingAddresses,
+      async (resolver) =>
+        new FillMissingAddresses(
+          await resolver.make(CachedReverseGeocoder),
+          new LucidAddressTargetRepository({
+            backfillDays: geocodage.backfillDays,
+            refreshMeters: geocodage.refreshMeters,
+          })
+        )
+    )
 
     this.app.container.singleton(EnforceUsageSchedules, async (resolver) => {
       const issuer = new UseCaseEngineCommandIssuer(

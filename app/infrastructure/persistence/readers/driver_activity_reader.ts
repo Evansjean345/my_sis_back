@@ -214,7 +214,8 @@ export class LucidDriverActivityReader {
     const r = await db.rawQuery(
       `WITH ${cte}
        SELECT tr.id, tr.vehicle_id, a.registration, tr.started_at, tr.ended_at,
-              tr.start_address, tr.end_address, tr.distance_m, tr.max_speed_kph,
+              NULLIF(tr.start_address, '') AS start_address, NULLIF(tr.end_address, '') AS end_address,
+              tr.distance_m, tr.max_speed_kph,
               COALESCE(tr.duration_s, EXTRACT(EPOCH FROM (tr.last_point_at - tr.started_at))) AS duration_s
          FROM a
          JOIN trips tr ON tr.vehicle_id = a.vehicle_id AND tr.status <> 'orphan'

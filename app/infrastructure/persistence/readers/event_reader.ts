@@ -38,7 +38,7 @@ const familyOf = (type: string, stored: unknown): EventFamily | null =>
 const EVENT_COLUMNS = `
   e.id, e.organization_id, e.event_type, e.family, e.severity, e.vehicle_id, v.registration,
   e.device_id, e.geofence_id, e.occurred_at, e.received_at, e.speed_kph, e.threshold_value,
-  e.actual_value, e.subject_key, e.payload,
+  e.actual_value, e.subject_key, e.payload, NULLIF(e.address, '') AS address,
   ST_Y(e.location::geometry) AS lat, ST_X(e.location::geometry) AS lng`
 
 const ALERT_COLUMNS = `
@@ -54,8 +54,10 @@ const ALERT_JOINS = `
   LEFT JOIN vehicles v      ON v.id = a.vehicle_id
   LEFT JOIN incidents i     ON i.id = a.incident_id`
 
-function eventView(r: any): EventView {
+/** Adresse du lieu (géocodage Nominatim, migration 053) : `null` tant qu'elle n'est pas calculée. */
+function eventView(r: any): EventView & { address: string | null } {
   return {
+    address: r.address ?? null,
     id: r.id,
     organizationId: r.organization_id,
     type: r.event_type as EventCode,

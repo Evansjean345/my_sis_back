@@ -1070,10 +1070,12 @@ export class DriverSchema extends BaseModel {
 }
 
 export class EventSchema extends BaseModel {
-  static $columns = ['actualValue', 'createdAt', 'dedupKey', 'deviceId', 'eventType', 'family', 'geofenceId', 'id', 'location', 'occurredAt', 'organizationId', 'payload', 'positionId', 'receivedAt', 'severity', 'speedKph', 'subjectKey', 'thresholdValue', 'tripId', 'vehicleId'] as const
+  static $columns = ['actualValue', 'address', 'createdAt', 'dedupKey', 'deviceId', 'eventType', 'family', 'geofenceId', 'id', 'location', 'occurredAt', 'organizationId', 'payload', 'positionId', 'receivedAt', 'severity', 'speedKph', 'subjectKey', 'thresholdValue', 'tripId', 'vehicleId'] as const
   $columns = EventSchema.$columns
   @column()
   declare actualValue: string | null
+  @column()
+  declare address: string | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()
@@ -3550,10 +3552,12 @@ export class VehicleGroupSchema extends BaseModel {
 }
 
 export class VehicleLastPositionSchema extends BaseModel {
-  static $columns = ['address', 'batteryPct', 'connectionState', 'deviceId', 'externalVoltageV', 'gsmSignal', 'headingDeg', 'ignition', 'location', 'movement', 'organizationId', 'receivedAt', 'recordedAt', 'speedKph', 'updatedAt', 'vehicleId'] as const
+  static $columns = ['address', 'addressLocation', 'batteryPct', 'connectionState', 'deviceId', 'externalVoltageV', 'gsmSignal', 'headingDeg', 'ignition', 'location', 'movement', 'organizationId', 'receivedAt', 'recordedAt', 'speedKph', 'updatedAt', 'vehicleId'] as const
   $columns = VehicleLastPositionSchema.$columns
   @column()
   declare address: string | null
+  @column()
+  declare addressLocation: any | null
   @column()
   declare batteryPct: string | null
   @column()
