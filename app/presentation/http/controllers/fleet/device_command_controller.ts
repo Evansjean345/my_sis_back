@@ -38,6 +38,7 @@ import {
 import { authorize } from '#presentation/http/support/authorize'
 import { toExecutionContext } from '#presentation/http/support/execution_context'
 import DeviceCommandModel from '#infrastructure/persistence/models/device_command_model'
+import { listCommandsValidator } from '#presentation/http/validators/fleet/stats_validators'
 import {
   adminListCommandsValidator,
   adminOrganizationFilterValidator,
@@ -206,6 +207,54 @@ export default class DeviceCommandController {
   // =========================================================================
   //  TABLEAU DE BORD ADMIN — toutes organisations (joker `*` exigé)
   // =========================================================================
+
+  /**
+   * GET /api/v1/commands ?deviceId=&vehicleId=&status=&commandType=&from=&to=&page=&perPage=
+   *
+   * Journal des commandes de l'organisation, du plus récent au plus ancien.
+   * Chaque ligne porte l'immatriculation et l'IMEI : le tableau de bord
+   * l'affiche sans requête par ligne.
+   */
+  async index(ctx: HttpContext) {
+    await authorize(ctx, 'viewVehicles')
+    const f = await ctx.request.validateUsing(listCommandsValidator)
+    const org = toExecutionContext(ctx).organizationId
+
+    const query = DeviceCommandModel.query()
+      .where('organization_id', org)
+      .orderBy('requested_at', 'desc')
+    if (f.deviceId) query.where('device_id', f.deviceId)
+    if (f.vehicleId) query.where('vehicle_id', f.vehicleId)
+    if (f.status) query.where('status', f.status)
+    if (f.commandType) query.where('command_type', f.commandType)
+    if (f.from) query.where('requested_at', '>=', new Date(f.from))
+    if (f.to) query.where('requested_at', '<=', new Date(f.to))
+
+    const resultat = await query.paginate(f.page ?? 1, Math.min(f.perPage ?? 25, 100))
+    const lignes = resultat.all()
+
+    const vehiculeIds = [...new Set(lignes.map((c) => c.vehicleId).filter((v): v is string => !!v))]
+    const deviceIds = [...new Set(lignes.map((c) => c.deviceId))]
+    const { vehicles: v, devices: d } = await this.journal.labelsFor(org, vehiculeIds, deviceIds)
+
+    return ctx.response.ok({
+      meta: resultat.getMeta(),
+      data: lignes.map((c) => ({
+        ...c.serialize(),
+        vehicle: c.vehicleId && v[c.vehicleId] ? v[c.vehicleId] : null,
+        device: d[c.deviceId] ?? null,
+      })),
+    })
+  }
+
+  /**
+   * GET /api/v1/commands/stats — commandes de l'organisation sur 24 h par
+   * statut et par type, plus les commandes EN VOL (toutes dates).
+   */
+  async stats(ctx: HttpContext) {
+    await authorize(ctx, 'viewVehicles')
+    return this.statistiques(ctx, ownScope(ctx))
+  }
 
   /**
    * GET /api/v1/admin/commands

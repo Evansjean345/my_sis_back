@@ -10,10 +10,10 @@ const GeocodingController = () =>
 export const getUtilsRoutes = () => {
   router
     .group(() => {
-      router.get('/commands/stats', [CommandController, 'stats' as never])
-      router.get('/commands', [CommandController, 'index' as never])
-      router.get('/stats/activity', [OrganizationController, 'dailyActivity' as never])
-      router.get('/overview', [OrganizationController, 'overview' as never])
+      router.get('/commands/stats', [CommandController, 'stats'])
+      router.get('/commands', [CommandController, 'index'])
+      router.get('/stats/activity', [OrganizationController, 'dailyActivity'])
+      router.get('/overview', [OrganizationController, 'overview'])
       // adresse d'un point (Nominatim auto-hébergé, migration 053)
       router.get('/geocoding/reverse', [GeocodingController, 'reverse'])
     })

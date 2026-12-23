@@ -55,6 +55,8 @@ export interface DriverEventRow {
   vehicleId: string
   registration: string
   geofenceName: string | null
+  /** Adresse lisible du lieu (géocodage inverse), `null` tant qu'elle n'est pas connue. */
+  address: string | null
   speedKph: number | null
   thresholdValue: number | null
   actualValue: number | null
@@ -247,7 +249,8 @@ export class LucidDriverActivityReader {
     const r = await db.rawQuery(
       `WITH ${cte}
        SELECT e.id, e.event_type, e.severity, e.occurred_at, e.vehicle_id, a.registration,
-              g.name AS geofence_name, e.speed_kph, e.threshold_value, e.actual_value
+              g.name AS geofence_name, NULLIF(e.address, '') AS address,
+              e.speed_kph, e.threshold_value, e.actual_value
          FROM a
          JOIN events e ON e.vehicle_id = a.vehicle_id
                       AND e.occurred_at >= a.w_from AND e.occurred_at < a.w_to
@@ -265,6 +268,7 @@ export class LucidDriverActivityReader {
       vehicleId: String(l.vehicle_id),
       registration: String(l.registration),
       geofenceName: (l.geofence_name as string | null) ?? null,
+      address: (l.address as string | null) ?? null,
       speedKph: numOrNull(l.speed_kph),
       thresholdValue: numOrNull(l.threshold_value),
       actualValue: numOrNull(l.actual_value),

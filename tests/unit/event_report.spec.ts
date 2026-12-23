@@ -6,10 +6,8 @@ import {
   ExportEventReport,
   PreviewEventReport,
 } from '#application/report/use_cases/event_report_use_cases'
-import {
-  EVENT_REPORT_DEFAULT_COLUMNS,
-  EVENT_REPORT_MAX_ROWS,
-} from '#domain/report/code_legacy/report/event_report'
+import { EVENT_REPORT_MAX_ROWS } from '#domain/report/code_legacy/report/event_report'
+import { EVENT_REPORT_DEFAULT_COLUMNS } from '#domain/report/event_report_columns'
 import {
   emptyEventReportTotals,
   eventReportCell,
@@ -49,6 +47,7 @@ const ligne = (over: Partial<EventReportRow> = {}): EventReportRow => ({
   type: 'overspeed',
   severity: 'warning',
   detail: 'Autoroute du Nord',
+  address: 'Boulevard Latrille, Cocody, Abidjan',
   latitude: 5.33641,
   longitude: -4.02672,
   speedKph: 112.5,
@@ -154,6 +153,8 @@ test.group('rapports d’événements · règles', () => {
     assert.equal(eventReportCell(l, 'location').texte, '5.33641, -4.02672')
     assert.equal(eventReportCell(l, 'speed').valeur, 112.5)
     assert.equal(eventReportCell(ligne({ latitude: null }), 'location').texte, '')
+    assert.equal(eventReportCell(l, 'address').texte, 'Boulevard Latrille, Cocody, Abidjan')
+    assert.equal(eventReportCell(ligne({ address: null }), 'address').texte, '')
     const r = resolveEventReport(demande({ template: 'security', format: 'pdf' }), ORG)
     assert.equal(
       r.ok ? eventReportFileName(r.value) : '',
@@ -170,6 +171,11 @@ test.group('rapports d’événements · règles', () => {
       36
     )
     assert.deepEqual(o.formats, ['xlsx', 'pdf'])
+    // Colonne « Adresse » (géocodage) : juste avant la position, cochée par défaut.
+    const cles = o.columns.map((c) => c.value)
+    assert.equal(cles.indexOf('address'), cles.indexOf('location') - 1)
+    assert.include(o.defaultColumns, 'address')
+    assert.equal(o.columns.find((c) => c.value === 'address')?.label, 'Adresse')
   })
 })
 

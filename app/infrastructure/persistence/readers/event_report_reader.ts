@@ -92,7 +92,7 @@ export class LucidEventReportReader implements EventReportReader {
     const r = await db.rawQuery(
       `SELECT e.event_type, e.family, e.severity, e.occurred_at, e.received_at,
               e.speed_kph, e.threshold_value, e.actual_value,
-              e.payload ->> 'detail' AS detail,
+              e.payload ->> 'detail' AS detail, NULLIF(e.address, '') AS address,
               o.name AS organization_name, v.registration,
               ST_Y(e.location::geometry) AS lat, ST_X(e.location::geometry) AS lng
          FROM events e
@@ -112,6 +112,7 @@ export class LucidEventReportReader implements EventReportReader {
       type: l.event_type,
       severity: l.severity,
       detail: typeof l.detail === 'string' && l.detail.trim() ? l.detail : null,
+      address: typeof l.address === 'string' && l.address.trim() ? l.address : null,
       latitude: numOrNull(l.lat),
       longitude: numOrNull(l.lng),
       speedKph: numOrNull(l.speed_kph),

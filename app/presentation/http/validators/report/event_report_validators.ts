@@ -3,11 +3,11 @@ import { EVENT_CODES } from '#domain/event/code_legacy/event/event_codes'
 import { EVENT_FAMILIES } from '#domain/event/code_legacy/event/event_families'
 import { EVENT_SEVERITIES } from '#domain/event/code_legacy/event/event_severities'
 import {
-  EVENT_REPORT_COLUMNS,
   EVENT_REPORT_FORMATS,
   EVENT_REPORT_MAX_VEHICLES,
   STANDARD_EVENT_REPORT_KEYS,
 } from '#domain/report/code_legacy/report/event_report'
+import { EVENT_REPORT_COLUMNS } from '#domain/report/event_report_columns'
 
 /**
  * Rapports d'événements — FORME des requêtes. La période (≤ 93 jours), les

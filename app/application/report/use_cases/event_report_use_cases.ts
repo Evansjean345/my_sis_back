@@ -5,9 +5,9 @@ import {
   EVENT_REPORT_CONTENT_TYPES,
   EVENT_REPORT_MAX_ROWS,
   EVENT_REPORT_PREVIEW_ROWS,
-  type EventReportColumn,
   type EventReportFormat,
 } from '#domain/report/code_legacy/report/event_report'
+import { type EventReportColumn } from '#domain/report/event_report_columns'
 import {
   eventReportCell,
   eventReportFileName,

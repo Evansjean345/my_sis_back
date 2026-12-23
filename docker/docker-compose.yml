@@ -217,9 +217,9 @@ services:
       NOMINATIM_PASSWORD: ${NOMINATIM_DB_PASSWORD:?mot de passe interne Nominatim requis}
     volumes:
       - nominatim_data:/var/lib/postgresql/16/main
-    # Développement seulement — décommenter pour tester depuis l'hôte :
-    # ports:
-    #   - '8080:8080'
+      # Développement seulement — décommenter pour tester depuis l'hôte :
+    ports:
+      - '127.0.0.1:${NOMINATIM_PORT:-8089}:8080'
     healthcheck:
       test: ['CMD-SHELL', 'curl -fsS http://localhost:8080/status || exit 1']
       interval: 30s

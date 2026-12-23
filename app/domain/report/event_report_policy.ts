@@ -11,9 +11,6 @@ import {
   type EventSeverity,
 } from '#domain/event/code_legacy/event/event_severities'
 import {
-  EVENT_REPORT_COLUMN_LABELS,
-  EVENT_REPORT_COLUMNS,
-  EVENT_REPORT_DEFAULT_COLUMNS,
   EVENT_FAMILY_SHORT_LABELS,
   EVENT_REPORT_FORMATS,
   EVENT_REPORT_MAX_DAYS,
@@ -21,10 +18,15 @@ import {
   EVENT_SEVERITY_LABELS,
   STANDARD_EVENT_REPORT_KEYS,
   STANDARD_EVENT_REPORTS,
-  type EventReportColumn,
   type EventReportFormat,
   type StandardEventReportKey,
 } from '#domain/report/code_legacy/report/event_report'
+import {
+  EVENT_REPORT_COLUMN_LABELS,
+  EVENT_REPORT_COLUMNS,
+  EVENT_REPORT_DEFAULT_COLUMNS,
+  type EventReportColumn,
+} from '#domain/report/event_report_columns'
 
 /**
  * =========================================================================
@@ -88,6 +90,8 @@ export interface EventReportRow {
   type: string
   severity: EventSeverity
   detail: string | null
+  /** Adresse lisible (géocodage inverse), `null` tant qu'elle n'est pas connue. */
+  address: string | null
   latitude: number | null
   longitude: number | null
   speedKph: number | null
@@ -258,6 +262,8 @@ export function eventReportCell(
       return { texte: nombre(row.thresholdValue, 2), valeur: row.thresholdValue }
     case 'actual':
       return { texte: nombre(row.actualValue, 2), valeur: row.actualValue }
+    case 'address':
+      return { texte: row.address ?? '', valeur: row.address }
     case 'location': {
       if (row.latitude === null || row.longitude === null) return { texte: '', valeur: null }
       const texte = `${row.latitude.toFixed(5)}, ${row.longitude.toFixed(5)}`

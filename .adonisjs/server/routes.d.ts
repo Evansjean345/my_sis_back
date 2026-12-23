@@ -106,6 +106,7 @@ export type ScannedRoutes = {
     'command.index': { paramsTuple?: []; params?: {} }
     'organization.daily_activity': { paramsTuple?: []; params?: {} }
     'organization.overview': { paramsTuple?: []; params?: {} }
+    'geocoding.reverse': { paramsTuple?: []; params?: {} }
     'immobilization.store': { paramsTuple?: []; params?: {} }
     'immobilization.dispatch': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'immobilization.restore': { paramsTuple?: []; params?: {} }
@@ -268,6 +269,7 @@ export type ScannedRoutes = {
     'admin.user.destroy_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.organization.overview_all': { paramsTuple?: []; params?: {} }
     'admin.organization.activity_all': { paramsTuple?: []; params?: {} }
+    'admin.geocoding.reverse': { paramsTuple?: []; params?: {} }
     'admin.command.stats_all': { paramsTuple?: []; params?: {} }
     'admin.command.index_all': { paramsTuple?: []; params?: {} }
     'admin.audit_log.index': { paramsTuple?: []; params?: {} }
@@ -433,6 +435,7 @@ export type ScannedRoutes = {
     'command.index': { paramsTuple?: []; params?: {} }
     'organization.daily_activity': { paramsTuple?: []; params?: {} }
     'organization.overview': { paramsTuple?: []; params?: {} }
+    'geocoding.reverse': { paramsTuple?: []; params?: {} }
     'usage_schedule.index': { paramsTuple?: []; params?: {} }
     'usage_schedule.analytics': { paramsTuple?: []; params?: {} }
     'usage_schedule.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -506,6 +509,7 @@ export type ScannedRoutes = {
     'admin.user.show_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.organization.overview_all': { paramsTuple?: []; params?: {} }
     'admin.organization.activity_all': { paramsTuple?: []; params?: {} }
+    'admin.geocoding.reverse': { paramsTuple?: []; params?: {} }
     'admin.command.stats_all': { paramsTuple?: []; params?: {} }
     'admin.command.index_all': { paramsTuple?: []; params?: {} }
     'admin.audit_log.index': { paramsTuple?: []; params?: {} }
@@ -608,6 +612,7 @@ export type ScannedRoutes = {
     'command.index': { paramsTuple?: []; params?: {} }
     'organization.daily_activity': { paramsTuple?: []; params?: {} }
     'organization.overview': { paramsTuple?: []; params?: {} }
+    'geocoding.reverse': { paramsTuple?: []; params?: {} }
     'usage_schedule.index': { paramsTuple?: []; params?: {} }
     'usage_schedule.analytics': { paramsTuple?: []; params?: {} }
     'usage_schedule.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -681,6 +686,7 @@ export type ScannedRoutes = {
     'admin.user.show_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.organization.overview_all': { paramsTuple?: []; params?: {} }
     'admin.organization.activity_all': { paramsTuple?: []; params?: {} }
+    'admin.geocoding.reverse': { paramsTuple?: []; params?: {} }
     'admin.command.stats_all': { paramsTuple?: []; params?: {} }
     'admin.command.index_all': { paramsTuple?: []; params?: {} }
     'admin.audit_log.index': { paramsTuple?: []; params?: {} }
