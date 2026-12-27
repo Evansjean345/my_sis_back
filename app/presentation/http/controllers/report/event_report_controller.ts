@@ -61,7 +61,7 @@ export default class EventReportController {
 
   /** POST /reports/events/export — fichier Excel ou PDF. */
   async export(ctx: HttpContext) {
-    await authorize(ctx, 'viewReports')
+    await authorize(ctx, 'exportReports')
     const f = await ctx.request.validateUsing(eventReportValidator)
     return this.exporter(ctx, ownScope(ctx).organizationId, f)
   }

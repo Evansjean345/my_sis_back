@@ -102,7 +102,12 @@ export interface AuditLogger {
  */
 //lecture des permissions d'un user
 export interface PermissionReader {
-  readPermissions(roleId: string): Promise<string[]>
+  /**
+   * Permissions EFFECTIVES d'un compte : celles de son rôle, corrigées selon
+   * son organisation (joker `*` réservé à la plateforme, accès plateforme des
+   * rôles personnalisés SISBM — voir `effectivePermissions`).
+   */
+  readPermissions(roleId: string, organizationId: string): Promise<string[]>
 }
 
 // ---------------------------------------------------------------------------

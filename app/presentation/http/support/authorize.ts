@@ -2,6 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import app from '@adonisjs/core/services/app'
 import { ForbiddenError } from '#domain/kernel'
 import { covers } from '#domain/identity/role_policy'
+import { writeActionOf } from '#domain/identity/permission_catalog'
 import type { PermissionReader } from '#application/ports'
 import { LucidPermissionReader } from '#infrastructure/persistence/readers/permission_reader'
 import type UserModel from '#infrastructure/persistence/models/user_model'
@@ -39,6 +40,9 @@ export type Permission =
   | 'viewDistributorClients'
   | 'manageDistributorClients'
   | 'viewReports'
+  | 'viewUsers'
+  | 'viewCommands'
+  | 'exportReports'
 
 /**
  * Matrice des rôles système : migration 046 (super_admin `*` ; end_client sans
@@ -105,6 +109,12 @@ const PERMISSION_MAP: Record<Permission, string> = {
    * distributor, migration 046) et `*` (super_admin).
    */
   viewReports: 'report:read',
+  /** Consulter les comptes de l'organisation (liste, fiche, rôles disponibles). */
+  viewUsers: 'user:read',
+  /** Journal des commandes envoyées aux boîtiers. */
+  viewCommands: 'command:read',
+  /** Exporter un rapport en Excel ou PDF (« créer » un fichier). `report:*` le couvre. */
+  exportReports: 'report:create',
 }
 
 /** Cache par instance d'utilisateur, donc par requête. */
@@ -113,7 +123,13 @@ const cache = new WeakMap<object, string[]>()
 export async function authorize(ctx: HttpContext, permission: Permission): Promise<void> {
   const granted = await permissionsOf(ctx)
 
-  const required = PERMISSION_MAP[permission]
+  // `x:write` se précise selon la route : POST → create, PUT/PATCH (ou POST
+  // sur `/:id`) → update, DELETE → delete. Un rôle personnalisé peut ainsi
+  // créer sans supprimer ; `x:*` et les rôles système restent inchangés.
+  const mapped = PERMISSION_MAP[permission]
+  const required = mapped.endsWith(':write')
+    ? `${mapped.slice(0, -':write'.length)}:${writeActionOf(ctx.request.method(), ctx.route?.pattern ?? '')}`
+    : mapped
   // Même règle de couverture que la non-escalade des rôles : une seule définition.
   if (!covers(granted, required)) {
     throw new ForbiddenError("Vous n'avez pas l'habilitation requise", { required })
@@ -136,7 +152,7 @@ export async function permissionsOf(ctx: HttpContext): Promise<string[]> {
   let granted = cache.get(user)
   if (!granted) {
     const reader = (await app.container.make(LucidPermissionReader)) as PermissionReader
-    granted = await reader.readPermissions(user.roleId)
+    granted = await reader.readPermissions(user.roleId, user.organizationId)
     cache.set(user, granted)
   }
   return granted

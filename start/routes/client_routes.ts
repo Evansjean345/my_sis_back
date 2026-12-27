@@ -8,6 +8,7 @@ import { deviceRoutes } from '#start/routes/client/devices'
 import { fleetRoutes } from '#start/routes/client/fleet'
 import { organizationRoutes } from '#start/routes/client/organizations'
 import { userRoles, userRoutes } from '#start/routes/client/users'
+import { customRoleRoutes } from '#start/routes/client/roles'
 import { vehicleRoutes } from '#start/routes/client/vehicles'
 import { vehicleGroupRoutes } from '#start/routes/client/vehicle_group'
 import { getUtilsRoutes } from '#start/routes/client/utils'
@@ -31,6 +32,7 @@ export const clientRoutes = () => {
       fleetRoutes()
       organizationRoutes()
       userRoles()
+      customRoleRoutes()
       userRoutes()
       vehicleRoutes()
       getUtilsRoutes()

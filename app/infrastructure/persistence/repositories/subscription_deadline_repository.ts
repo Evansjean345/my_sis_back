@@ -85,6 +85,17 @@ export class LucidSubscriptionDeadlineRepository implements SubscriptionDeadline
     return lignes.map((l) => ({ userId: l.id, email: l.email, name: l.full_name }))
   }
 
+  async members(organizationId: string): Promise<(EmailRecipient & { userId: string })[]> {
+    const lignes: { id: string; email: string; full_name: string }[] = await db
+      .from('users')
+      .where('organization_id', organizationId)
+      .whereNull('deleted_at')
+      .where('status', 'active')
+      .orderBy('created_at')
+      .select('id', 'email', 'full_name')
+    return lignes.map((l) => ({ userId: l.id, email: l.email, name: l.full_name }))
+  }
+
   async contact(organizationId: string): Promise<{ name: string; email: string | null } | null> {
     const l = await db
       .from('organizations')

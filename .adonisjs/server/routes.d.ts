@@ -84,6 +84,10 @@ export type ScannedRoutes = {
     'organizations.deviceGroups.index': { paramsTuple: [ParamValue]; params: {'organizationId': ParamValue} }
     'organizations.deviceGroups.store': { paramsTuple: [ParamValue]; params: {'organizationId': ParamValue} }
     'user.roles': { paramsTuple?: []; params?: {} }
+    'role.catalog': { paramsTuple?: []; params?: {} }
+    'role.store': { paramsTuple?: []; params?: {} }
+    'role.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'role.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'user.change_password': { paramsTuple?: []; params?: {} }
     'push_token.store': { paramsTuple?: []; params?: {} }
     'push_token.destroy': { paramsTuple?: []; params?: {} }
@@ -267,6 +271,12 @@ export type ScannedRoutes = {
     'admin.user.suspend_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.user.activate_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.user.destroy_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.role.catalog_all': { paramsTuple?: []; params?: {} }
+    'admin.role.index_all': { paramsTuple?: []; params?: {} }
+    'admin.role.store_all': { paramsTuple?: []; params?: {} }
+    'admin.role.show_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.role.update_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.role.destroy_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.organization.overview_all': { paramsTuple?: []; params?: {} }
     'admin.organization.activity_all': { paramsTuple?: []; params?: {} }
     'admin.geocoding.reverse': { paramsTuple?: []; params?: {} }
@@ -424,6 +434,7 @@ export type ScannedRoutes = {
     'organizations.vehicleGroups.index': { paramsTuple: [ParamValue]; params: {'organizationId': ParamValue} }
     'organizations.deviceGroups.index': { paramsTuple: [ParamValue]; params: {'organizationId': ParamValue} }
     'user.roles': { paramsTuple?: []; params?: {} }
+    'role.catalog': { paramsTuple?: []; params?: {} }
     'user.stats': { paramsTuple?: []; params?: {} }
     'user.index': { paramsTuple?: []; params?: {} }
     'user.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -507,6 +518,9 @@ export type ScannedRoutes = {
     'admin.user.stats_all': { paramsTuple?: []; params?: {} }
     'admin.user.index_all': { paramsTuple?: []; params?: {} }
     'admin.user.show_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.role.catalog_all': { paramsTuple?: []; params?: {} }
+    'admin.role.index_all': { paramsTuple?: []; params?: {} }
+    'admin.role.show_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.organization.overview_all': { paramsTuple?: []; params?: {} }
     'admin.organization.activity_all': { paramsTuple?: []; params?: {} }
     'admin.geocoding.reverse': { paramsTuple?: []; params?: {} }
@@ -601,6 +615,7 @@ export type ScannedRoutes = {
     'organizations.vehicleGroups.index': { paramsTuple: [ParamValue]; params: {'organizationId': ParamValue} }
     'organizations.deviceGroups.index': { paramsTuple: [ParamValue]; params: {'organizationId': ParamValue} }
     'user.roles': { paramsTuple?: []; params?: {} }
+    'role.catalog': { paramsTuple?: []; params?: {} }
     'user.stats': { paramsTuple?: []; params?: {} }
     'user.index': { paramsTuple?: []; params?: {} }
     'user.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -684,6 +699,9 @@ export type ScannedRoutes = {
     'admin.user.stats_all': { paramsTuple?: []; params?: {} }
     'admin.user.index_all': { paramsTuple?: []; params?: {} }
     'admin.user.show_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.role.catalog_all': { paramsTuple?: []; params?: {} }
+    'admin.role.index_all': { paramsTuple?: []; params?: {} }
+    'admin.role.show_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.organization.overview_all': { paramsTuple?: []; params?: {} }
     'admin.organization.activity_all': { paramsTuple?: []; params?: {} }
     'admin.geocoding.reverse': { paramsTuple?: []; params?: {} }
@@ -779,6 +797,7 @@ export type ScannedRoutes = {
     'organization.store_user': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'organizations.vehicleGroups.store': { paramsTuple: [ParamValue]; params: {'organizationId': ParamValue} }
     'organizations.deviceGroups.store': { paramsTuple: [ParamValue]; params: {'organizationId': ParamValue} }
+    'role.store': { paramsTuple?: []; params?: {} }
     'user.change_password': { paramsTuple?: []; params?: {} }
     'push_token.store': { paramsTuple?: []; params?: {} }
     'user.store': { paramsTuple?: []; params?: {} }
@@ -834,6 +853,7 @@ export type ScannedRoutes = {
     'admin.user.store_all': { paramsTuple?: []; params?: {} }
     'admin.user.suspend_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.user.activate_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.role.store_all': { paramsTuple?: []; params?: {} }
     'admin.usage_schedule.store_all': { paramsTuple?: []; params?: {} }
     'admin.usage_schedule.attach_vehicles': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.usage_schedule.attach_groups': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -874,6 +894,7 @@ export type ScannedRoutes = {
     'vehicle_group.unassign': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'memberId': ParamValue} }
     'devices.destroyForbidden': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'device.unassign': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'role.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'push_token.destroy': { paramsTuple?: []; params?: {} }
     'user.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'vehicle.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -897,6 +918,7 @@ export type ScannedRoutes = {
     'admin.device.destroy_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.device.unassign_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.user.destroy_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.role.destroy_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.usage_schedule.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.usage_schedule.detach_vehicle': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'memberId': ParamValue} }
     'admin.usage_schedule.detach_group': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'memberId': ParamValue} }
@@ -916,6 +938,7 @@ export type ScannedRoutes = {
     'vehicle_group.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'device.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'organization.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'role.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'user.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'vehicle.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'usage_schedule.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -934,6 +957,7 @@ export type ScannedRoutes = {
     'admin.device.update_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.organization.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.user.update_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.role.update_all': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.usage_schedule.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.driver.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.driver_group.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

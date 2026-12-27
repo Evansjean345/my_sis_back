@@ -5,8 +5,8 @@ import { EVENT_SEVERITIES } from '#domain/event/code_legacy/event/event_severiti
 import {
   EVENT_FAMILY_SHORT_LABELS,
   EVENT_SEVERITY_LABELS,
-  type EventReportColumn,
 } from '#domain/report/code_legacy/report/event_report'
+import { type EventReportColumn } from '#domain/report/event_report_columns'
 import {
   eventReportCell,
   eventReportHeaders,
@@ -32,6 +32,7 @@ const POIDS: Readonly<Record<EventReportColumn, number>> = {
   speed: 0.75,
   threshold: 0.7,
   actual: 0.8,
+  address: 2.2,
   location: 1.45,
   receivedAt: 1.25,
 }

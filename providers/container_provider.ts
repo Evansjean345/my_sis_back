@@ -71,6 +71,12 @@ import {
 import logger from '@adonisjs/core/services/logger'
 import env from '#start/env'
 import { SuspendUserAccount } from '#application/identity/use_cases/suspend_user_account'
+import {
+  CreateCustomRole,
+  DeleteCustomRole,
+  UpdateCustomRole,
+} from '#application/identity/use_cases/manage_custom_roles'
+import { LucidCustomRoleRepository } from '#infrastructure/persistence/repositories/custom_role_repository'
 import { RequestPasswordReset } from '#application/identity/use_cases/request_password_reset'
 import { VerifyPasswordResetCode } from '#application/identity/use_cases/verify_password_reset_code'
 import { ResetPassword } from '#application/identity/use_cases/reset_password'
@@ -797,6 +803,28 @@ export default class ContainerProvider {
         new LucidAuditLogger()
       )
     })
+
+    // ---- rôles personnalisés (catalogue fermé, non-escalade, audit)
+    const customRoles = new LucidCustomRoleRepository()
+    this.app.container.singleton(
+      CreateCustomRole,
+      () =>
+        new CreateCustomRole(
+          new LucidUnitOfWork(),
+          organizations,
+          customRoles,
+          new UuidGenerator(),
+          new LucidAuditLogger()
+        )
+    )
+    this.app.container.singleton(
+      UpdateCustomRole,
+      () => new UpdateCustomRole(new LucidUnitOfWork(), customRoles, new LucidAuditLogger())
+    )
+    this.app.container.singleton(
+      DeleteCustomRole,
+      () => new DeleteCustomRole(new LucidUnitOfWork(), customRoles, new LucidAuditLogger())
+    )
 
     // ---- cycle de vie : suspension (événement → SMS par l'outbox)
     this.app.container.singleton(SuspendUserAccount, () => {

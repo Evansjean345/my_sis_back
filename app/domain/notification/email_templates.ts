@@ -1,4 +1,11 @@
 import { escapeHtml } from '#domain/notification/email_message'
+import {
+  formaterDateFr,
+  lienCarte,
+  localisationTexte,
+  profilsPourEmail,
+  type DrivingAlertFacts,
+} from '#domain/notification/rule_alert_message'
 
 /**
  * =========================================================================
@@ -208,38 +215,67 @@ ${p.resolution ? `<div style="margin:0;padding:12px 16px;background:#f0fdf4;bord
     }
   },
 
-  /** Règle du moteur de règles déclenchée, pour les utilisateurs du client (migration 042). */
-  ruleTriggered(p: {
-    brand: string
-    ruleName: string
-    severityLabel: string
-    eventLabel: string
-    detail: string | null
-    organizationName: string
-    vehicleRegistration: string | null
-    occurredAt: string
-    location: { lat: number; lng: number } | null
-    /** Coupure moteur demandée par la même règle. */
-    engineCut: boolean
-  }): RenderedEmail {
-    const subject = `${p.brand} - ${p.eventLabel}${p.vehicleRegistration ? ` (${p.vehicleRegistration})` : ''} : règle « ${p.ruleName} »`
-    const carte = p.location
-      ? `https://www.openstreetmap.org/?mlat=${p.location.lat}&mlon=${p.location.lng}#map=16/${p.location.lat}/${p.location.lng}`
-      : null
+  /**
+   * ALERTE DE CONDUITE — règle du moteur de règles déclenchée, envoyée à tous
+   * les membres actifs de l'organisation (migration 042).
+   *
+   *   SISBM CORE – ALERTE DE CONDUITE
+   *   · Nom de l'alerte · Référence · Niveau de criticité · Nature de l'événement
+   *   · Profil concerné · Client · Immatriculation · Conducteur
+   *   · Date et heure (JJ/MM/AAAA à HH:mm) · Localisation
+   */
+  ruleTriggered(p: DrivingAlertFacts & { engineCut: boolean }): RenderedEmail {
+    const titre = `${p.brand} – ALERTE DE CONDUITE`
+    const subject = `${titre} – ${p.reference} ${p.nature}${p.vehicleRegistration ? ` (${p.vehicleRegistration})` : ''}`
+    const carte = lienCarte(p.location)
+    const lieu = localisationTexte(p.address, p.location)
+    const date = formaterDateFr(p.occurredAt)
+    const profil = profilsPourEmail(p.profiles)
+    const nonRenseigne = 'Non renseigné'
     const coupure =
       "La règle demande aussi la coupure du moteur : elle n'est envoyée qu'une fois le véhicule à l'arrêt."
-    const text = `${p.severityLabel} : ${p.eventLabel}${p.detail ? ` (${p.detail})` : ''}\nRègle : ${p.ruleName}\nClient : ${p.organizationName}${p.vehicleRegistration ? `\nVéhicule : ${p.vehicleRegistration}` : ''}\nLe : ${p.occurredAt}${carte ? `\nPosition : ${carte}` : ''}${p.engineCut ? `\n\n${coupure}` : ''}\n\n${p.brand}`
+
+    const lignes: [string, string | null][] = [
+      ["Nom de l'alerte", p.ruleName],
+      ['Référence', p.reference],
+      ['Niveau de criticité', p.severityLabel],
+      ["Nature de l'événement", p.nature],
+      ['Profil concerné', profil],
+      ['Client', p.organizationName],
+      ['Immatriculation', p.vehicleRegistration],
+      ['Conducteur', p.driverName],
+      ['Date et heure', date],
+      ['Localisation', lieu],
+    ]
+
+    const text = `${titre}\n\n${lignes
+      .map(([l, v]) => `· ${l} : ${v ?? nonRenseigne}`)
+      .join(
+        '\n'
+      )}${carte ? `\n  Voir sur la carte : ${carte}` : ''}${p.engineCut ? `\n\n${coupure}` : ''}\n\n${p.brand}`
+
     const ligne = (l: string, v: string) =>
-      `<tr><td style="padding:4px 16px 4px 0;color:#6b7280">${l}</td><td style="padding:4px 0">${v}</td></tr>`
-    const contenu = `<p style="margin:0 0 16px;font-weight:bold;color:#0b3d63">${escapeHtml(p.severityLabel)} : ${escapeHtml(p.eventLabel)}${p.detail ? ` (${escapeHtml(p.detail)})` : ''}</p>
+      `<tr><td style="padding:6px 16px 6px 0;color:#6b7280;vertical-align:top;white-space:nowrap">· ${escapeHtml(l)}</td><td style="padding:6px 0;font-weight:bold">${v}</td></tr>`
+    const valeur = (v: string | null) =>
+      v ? escapeHtml(v) : `<span style="color:#9ca3af;font-weight:normal">${nonRenseigne}</span>`
+    const corps = lignes
+      .map(([l, v]) => {
+        if (l === 'Localisation' && carte) {
+          return ligne(
+            l,
+            `${valeur(v)}<br><a href="${carte}" style="color:#0b3d63;font-weight:normal">Voir sur la carte</a>`
+          )
+        }
+        return ligne(l, valeur(v))
+      })
+      .join('\n')
+    const couleur = p.severityLabel === 'Critique' ? '#b42318' : '#0b3d63'
+    const contenu = `<p style="margin:0 0 16px;font-size:16px;font-weight:bold;letter-spacing:.3px;color:${couleur}">${escapeHtml(titre)}</p>
 <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 16px;font-size:14px">
-${ligne('Règle', escapeHtml(p.ruleName))}
-${ligne('Client', escapeHtml(p.organizationName))}
-${p.vehicleRegistration ? ligne('Véhicule', escapeHtml(p.vehicleRegistration)) : ''}
-${ligne('Le', escapeHtml(p.occurredAt))}
-${carte ? ligne('Position', `<a href="${carte}" style="color:#0b3d63">Voir sur la carte</a>`) : ''}
+${corps}
 </table>
 ${p.engineCut ? `<p style="margin:0;padding:12px;background:#fef3f2;border-radius:6px;color:#b42318">${escapeHtml(coupure)}</p>` : ''}`
+
     return {
       templateCode: 'rule.email',
       subject,

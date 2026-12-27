@@ -4,7 +4,13 @@ import { DateTime } from 'luxon'
 import UserModel from '#infrastructure/persistence/models/user_model'
 import RoleModel from '#infrastructure/persistence/models/role_model'
 import OrganizationModel from '#infrastructure/persistence/models/organization_model'
-import { isPlatformOperator } from '#domain/identity/role_policy'
+import {
+  effectivePermissions,
+  isPlatformOperator,
+  isSuperAdmin,
+} from '#domain/identity/role_policy'
+import { PLATFORM_REACH } from '#domain/identity/permission_catalog'
+import type { OrganizationKind } from '#domain/identity/code_legacy/roles'
 import { unwrap } from '#domain/kernel'
 import {
   forgotPasswordValidator,
@@ -133,14 +139,20 @@ export default class AuthController {
     const [role, organisation] = await Promise.all([
       RoleModel.query()
         .where('id', user.roleId)
-        .select('id', 'code', 'name', 'permissions')
+        .select('id', 'code', 'name', 'permissions', 'organization_id', 'is_system')
         .first(),
       OrganizationModel.query()
         .where('id', user.organizationId)
         .select('id', 'code', 'name', 'is_active', 'kind', 'distributor_id')
         .first(),
     ])
-    const permissions = role?.permissions ?? []
+    // Permissions EFFECTIVES (même calcul que l'API) : `*` ignoré hors
+    // plateforme, accès plateforme des rôles personnalisés SISBM.
+    const effectives = effectivePermissions(role?.permissions ?? [], {
+      organizationKind: (organisation?.kind as OrganizationKind | undefined) ?? null,
+      roleIsCustom: !!role && role.organizationId !== null,
+    })
+    const permissions = effectives.filter((p) => p !== PLATFORM_REACH)
 
     return response.ok({
       data: {
@@ -162,9 +174,14 @@ export default class AuthController {
               distributorId: organisation.distributorId ?? null,
             }
           : null,
-        role: role ? { id: role.id, code: role.code, name: role.name } : null,
+        role: role
+          ? { id: role.id, code: role.code, name: role.name, isSystem: role.isSystem }
+          : null,
         permissions,
-        isPlatform: isPlatformOperator(permissions),
+        /** Accès au tableau de bord plateforme (super_admin ou rôle personnalisé SISBM). */
+        isPlatform: isPlatformOperator(effectives),
+        /** Pleins pouvoirs (joker `*`) : organisations, offres, réglages… */
+        isSuperAdmin: isSuperAdmin(effectives),
       },
     })
   }

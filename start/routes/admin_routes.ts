@@ -5,6 +5,7 @@ import { adminDeviceCommandsGroup } from '#start/routes/admin/admin_device_comma
 import { adminDeviceRoutes } from '#start/routes/admin/admin_device'
 import { adminOrgRoutes } from '#start/routes/admin/admin_organizations'
 import { adminUsersRoutes } from '#start/routes/admin/admin_users'
+import { adminRoleRoutes } from '#start/routes/admin/admin_roles'
 import { adminUtilRoutes } from '#start/routes/admin/admin_utils'
 import { adminVehicleGroupRoutes } from '#start/routes/admin/admin_vehicle_group'
 import { adminDeviceGroupRoutes } from '#start/routes/admin/admin_device_group'
@@ -31,6 +32,7 @@ export const adminRoutes = () => {
       adminDeviceRoutes()
       adminOrgRoutes()
       adminUsersRoutes()
+      adminRoleRoutes()
       adminUtilRoutes()
       adminUsageScheduleRoutes()
       adminDriverRoutes()

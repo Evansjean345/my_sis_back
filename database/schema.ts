@@ -2110,7 +2110,7 @@ export class PolicyEngineCutSchema extends BaseModel {
 }
 
 export class PolicyExecutionSchema extends BaseModel {
-  static $columns = ['actionsResult', 'context', 'dedupKey', 'errorMessage', 'eventId', 'finishedAt', 'id', 'organizationId', 'policyId', 'policyVersion', 'startedAt', 'status', 'triggerType', 'vehicleId'] as const
+  static $columns = ['actionsResult', 'context', 'dedupKey', 'errorMessage', 'eventId', 'finishedAt', 'id', 'organizationId', 'policyId', 'policyVersion', 'reference', 'startedAt', 'status', 'triggerType', 'vehicleId'] as const
   $columns = PolicyExecutionSchema.$columns
   @column()
   declare actionsResult: any
@@ -2132,6 +2132,8 @@ export class PolicyExecutionSchema extends BaseModel {
   declare policyId: string
   @column()
   declare policyVersion: number
+  @column()
+  declare reference: string | null
   @column.dateTime()
   declare startedAt: DateTime
   @column()

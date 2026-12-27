@@ -16,10 +16,17 @@
 /*
 Joker du superAdmin : réservé à l'exploitant de la plateforme
 */
+/*
+permission joker : le superAdmin peut tout faire sur toutes 
+les organisations et tous les comptes
+*/
 export const PLATFORM_WILDCARD = '*'
 
 /*
 codes des rôles système (roles.code, organization_id IS NULL)
+*/
+/*
+roles du système : superAdmin , distributeur et client_final
 */
 export const SYSTEM_ROLE_CODES = {
   superAdmin: 'super_admin',
@@ -39,17 +46,26 @@ export const RETIRED_ROLE_CODES = {
 /*
 types d'organisation (organizations.kind, CHECK de la migration 040)
 */
+/*
+types d'organisations : pltaform (distributeur) et client_final
+*/
 export const ORGANIZATION_KINDS = ['platform', 'distributor', 'end_client'] as const
 export type OrganizationKind = (typeof ORGANIZATION_KINDS)[number]
 
 /*
 types qu'une API peut créer : l'organisation plateforme existe déjà
 */
+/*
+type d'organisation que l'API peut créer : distributeur et client_final
+*/
 export const CREATABLE_ORGANIZATION_KINDS = ['distributor', 'end_client'] as const
 export type CreatableOrganizationKind = (typeof CREATABLE_ORGANIZATION_KINDS)[number]
 
 /*
 rôle attribué au premier compte d'une organisation, selon son type
+*/
+/*
+roles attribués au premier compte d'une organisation 
 */
 export const ORGANIZATION_OWNER_ROLES: Record<OrganizationKind, SystemRoleCode> = {
   platform: SYSTEM_ROLE_CODES.superAdmin,

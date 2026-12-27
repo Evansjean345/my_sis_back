@@ -30,8 +30,12 @@ export class RoleAssignment {
     roleId: string
     targetOrganizationId: string
     actorPermissions: readonly string[]
-    /** Type de l'organisation cible : borne les rôles système utilisables (migration 040). */
-    targetOrganizationKind?: OrganizationKind
+    /**
+     * Type de l'organisation cible : borne les rôles système utilisables
+     * (migration 040) et réserve le joker `*` à la plateforme. OBLIGATOIRE :
+     * l'omettre désactivait silencieusement ce contrôle.
+     */
+    targetOrganizationKind: OrganizationKind
     /**
      * Attribution faite par le DISTRIBUTEUR de l'organisation cible : la
      * non-escalade est remplacée par la liste fermée `canDistributorProvision`.
@@ -58,8 +62,9 @@ export class RoleAssignment {
       if (missing.length > 0) return Err(new RoleEscalationError(role.code, missing))
     }
 
-    // Rôle système hors de son type d'organisation (migration 040).
-    if (input.targetOrganizationKind && !isRoleAllowedForKind(role, input.targetOrganizationKind)) {
+    // Rôle système hors de son type d'organisation (migration 040), ou rôle
+    // portant le joker `*` hors de l'organisation plateforme.
+    if (!isRoleAllowedForKind(role, input.targetOrganizationKind)) {
       return Err(new RoleNotAllowedForKindError(role.code, input.targetOrganizationKind))
     }
 

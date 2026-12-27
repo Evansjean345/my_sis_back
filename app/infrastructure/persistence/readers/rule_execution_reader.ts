@@ -1,3 +1,7 @@
+import {
+  RULE_EXECUTION_REFERENCE_SQL,
+  type RuleExecutionEntryWithReference,
+} from '#domain/policy/rule_execution_reference'
 import db from '@adonisjs/lucid/services/db'
 import type {
   RuleExecutionEntry,
@@ -46,7 +50,8 @@ export class LucidRuleExecutionReader {
         binds
       ),
       db.rawQuery(
-        `SELECT e.id, e.status, e.started_at, e.finished_at, e.context, e.actions_result,
+        `SELECT e.id, ${RULE_EXECUTION_REFERENCE_SQL} AS reference,
+                e.status, e.started_at, e.finished_at, e.context, e.actions_result,
                 p.id AS rule_id, p.name AS rule_name, COALESCE(e.trigger_type, p.trigger_type) AS trigger,
                 p.severity,
                 o.id AS org_id, o.name AS org_name, o.code AS org_code,
@@ -94,8 +99,9 @@ export class LucidRuleExecutionReader {
     }
 
     return {
-      data: lignes.rows.map((r: any): RuleExecutionEntry => ({
+      data: lignes.rows.map((r: any): RuleExecutionEntryWithReference => ({
         id: String(r.id),
+        reference: String(r.reference),
         rule: { id: r.rule_id, name: r.rule_name, trigger: r.trigger, severity: r.severity },
         organization: { id: r.org_id, name: r.org_name, code: r.org_code },
         vehicle: r.vehicle_id ? { id: r.vehicle_id, registration: r.registration } : null,

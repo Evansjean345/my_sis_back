@@ -2,10 +2,8 @@ import ExcelJS from 'exceljs'
 import type { EventReportDocument, EventReportRenderer } from '#application/report/ports'
 import { EVENT_FAMILIES, EVENT_FAMILY_LABELS } from '#domain/event/code_legacy/event/event_families'
 import { EVENT_SEVERITIES } from '#domain/event/code_legacy/event/event_severities'
-import {
-  EVENT_SEVERITY_LABELS,
-  type EventReportColumn,
-} from '#domain/report/code_legacy/report/event_report'
+import { EVENT_SEVERITY_LABELS } from '#domain/report/code_legacy/report/event_report'
+import { type EventReportColumn } from '#domain/report/event_report_columns'
 import {
   eventReportCell,
   eventReportHeaders,
@@ -28,6 +26,7 @@ const LARGEURS: Readonly<Record<EventReportColumn, number>> = {
   speed: 14,
   threshold: 12,
   actual: 15,
+  address: 40,
   location: 24,
   receivedAt: 20,
 }

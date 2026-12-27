@@ -196,3 +196,60 @@ export class DistributorNotAllowedError extends DomainError {
     super(`Une organisation de type « ${kind} » ne peut pas dépendre d'un distributeur`, { kind })
   }
 }
+
+// ---------------------------------------------------------------------------
+// Rôles personnalisés (non système)
+// ---------------------------------------------------------------------------
+
+/** Permissions hors du catalogue des rôles personnalisés (`permission_catalog`). */
+export class InvalidRolePermissionsError extends DomainError {
+  readonly code = 'E_INVALID_ROLE_PERMISSIONS'
+  readonly httpStatus = 422
+
+  constructor(invalid: string[]) {
+    super('Permissions inconnues ou non attribuables à un rôle personnalisé', { invalid })
+  }
+}
+
+/** Un rôle personnalisé doit accorder au moins une permission. */
+export class EmptyRolePermissionsError extends DomainError {
+  readonly code = 'E_EMPTY_ROLE_PERMISSIONS'
+  readonly httpStatus = 422
+
+  constructor() {
+    super('Sélectionnez au moins une permission pour ce rôle')
+  }
+}
+
+/** Nom de rôle déjà utilisé dans l'organisation. */
+export class RoleNameTakenError extends DomainError {
+  readonly code = 'E_ROLE_NAME_TAKEN'
+  readonly httpStatus = 409
+
+  constructor(name: string) {
+    super(`Un rôle « ${name} » existe déjà dans cette organisation`, { name })
+  }
+}
+
+/** Les rôles système (super_admin, end_client, distributor) ne se modifient pas. */
+export class SystemRoleReadOnlyError extends DomainError {
+  readonly code = 'E_SYSTEM_ROLE_READ_ONLY'
+  readonly httpStatus = 409
+
+  constructor(roleCode: string) {
+    super(`Le rôle système « ${roleCode} » ne peut être ni modifié ni supprimé`, { roleCode })
+  }
+}
+
+/** Suppression refusée : des comptes portent encore ce rôle. */
+export class RoleInUseError extends DomainError {
+  readonly code = 'E_ROLE_IN_USE'
+  readonly httpStatus = 409
+
+  constructor(roleCode: string, users: number) {
+    super(
+      `Le rôle « ${roleCode} » est attribué à ${users} compte(s) : réattribuez-les avant de le supprimer`,
+      { roleCode, users }
+    )
+  }
+}

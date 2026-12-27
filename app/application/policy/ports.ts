@@ -1,3 +1,4 @@
+import type { SelectedProfile } from '#domain/notification/rule_alert_message'
 import type { RuleTrigger } from '#domain/policy/code_legacy/rule/rule_event_types'
 import type {
   RuleActionPlan,
@@ -137,6 +138,15 @@ export interface RuleNotificationContext {
   notify: Extract<RuleActionResult, { type: 'notify' }> | null
   /** La règle coupe aussi le moteur (mention dans l'e-mail). */
   engineCut: boolean
+  /** Référence de l'alerte de conduite (`AL-2026-0412`, migration 054). */
+  reference: string
+  /** Profils concernés : politique de vitesse, zone, calendrier (nom + paramètre). */
+  profiles: SelectedProfile[]
+  /** Conducteur affecté au véhicule le jour de l'événement. */
+  driverName: string | null
+  /** Lieu : adresse géocodée et point (événement, sinon dernière position connue). */
+  address: string | null
+  location: { lat: number; lng: number } | null
 }
 
 /** Destinataires : utilisateurs ACTIFS de l'organisation (tous rôles) et contact du client. */

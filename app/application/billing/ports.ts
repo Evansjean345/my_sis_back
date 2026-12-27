@@ -37,6 +37,11 @@ export interface SubscriptionDeadlineRepository {
   expire(subscriptionId: string, today: string): Promise<boolean>
   /** Comptes propriétaires actifs de l'organisation (`end_client`, `distributor`). */
   owners(organizationId: string): Promise<(EmailRecipient & { userId: string })[]>
+  /**
+   * TOUS les comptes actifs de l'organisation, quel que soit leur rôle : les
+   * échéances de souscription sont annoncées à chaque membre du client.
+   */
+  members(organizationId: string): Promise<(EmailRecipient & { userId: string })[]>
   /** Contact e-mail et nom d'une organisation (le distributeur d'un client final). */
   contact(organizationId: string): Promise<{ name: string; email: string | null } | null>
 }

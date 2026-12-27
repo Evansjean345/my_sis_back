@@ -190,7 +190,10 @@ export class ProcessSubscriptionDeadlines implements UseCase<
     return Ok(rapport)
   }
 
-  /** Envoie l'e-mail au client (contact + propriétaires) et, à part, à son distributeur. */
+  /**
+   * Envoie l'e-mail au client — son contact et TOUS ses membres actifs, quel
+   * que soit leur rôle — et, à part, aux propriétaires de son distributeur.
+   */
   private async annoncer(
     s: SubscriptionDeadline,
     entree: DeadlineEntry,
@@ -199,13 +202,13 @@ export class ProcessSubscriptionDeadlines implements UseCase<
   ) {
     if (!this.config.emails) return
 
-    const proprietaires = await this.deadlines.owners(s.organizationId)
+    const membres = await this.deadlines.members(s.organizationId)
     const client = subscriptionNoticeRecipients({
       organizationContactEmail: s.organizationContactEmail,
       organizationName: s.organizationName,
-      owners: proprietaires,
+      owners: membres,
     })
-    await this.envoyer(s, entree, client, rendre(false), cle, proprietaires)
+    await this.envoyer(s, entree, client, rendre(false), cle, membres)
 
     if (!s.distributorId) return
     const distributeur = await this.deadlines.contact(s.distributorId)

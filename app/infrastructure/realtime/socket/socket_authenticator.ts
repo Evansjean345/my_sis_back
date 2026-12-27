@@ -36,7 +36,7 @@ export class SocketAuthenticator {
     return {
       userId: compte.id,
       organizationId: compte.organizationId,
-      permissions: await this.#permissions.readPermissions(compte.roleId),
+      permissions: await this.#permissions.readPermissions(compte.roleId, compte.organizationId),
       expiresAt: jeton.expiresAt ?? null,
     }
   }

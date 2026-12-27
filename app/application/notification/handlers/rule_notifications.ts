@@ -8,10 +8,15 @@ import { EmailTemplates } from '#domain/notification/email_templates'
 import {
   ruleRecipients,
   rulePushMessage,
-  ruleSeverityLabel,
-  ruleSmsBody,
   type RuleNotificationFacts,
 } from '#domain/notification/rule_notification_policy'
+import {
+  criticiteLabel,
+  natureOf,
+  ruleAlertPush,
+  ruleAlertSms,
+  type DrivingAlertFacts,
+} from '#domain/notification/rule_alert_message'
 import {
   RULE_TEMPLATE_CODES,
   RULE_TRIGGERED_TOPIC,
@@ -82,12 +87,28 @@ export class RuleNotifications implements OutboxHandler {
       organizationName: exec.organizationName,
       vehicleRegistration: exec.vehicleRegistration,
       occurredAt: dateFr(exec.context.occurredAt),
-      location: exec.context.location,
+      location: exec.location,
+    }
+    // Alerte de conduite : référence, nature, profil, conducteur, lieu.
+    const alerte: DrivingAlertFacts = {
+      brand: this.config.brand,
+      reference: exec.reference,
+      ruleName: exec.ruleName,
+      severityLabel: criticiteLabel(exec.severity),
+      nature: natureOf(exec.context.eventCode ?? exec.trigger, exec.context.eventLabel),
+      profiles: exec.profiles,
+      organizationName: exec.organizationName,
+      vehicleRegistration: exec.vehicleRegistration,
+      driverName: exec.driverName,
+      occurredAt: exec.context.occurredAt,
+      address: exec.address,
+      location: exec.location,
     }
     const lien = {
       outboxId: message.id,
       topic: message.topic,
       executionId: exec.executionId,
+      reference: exec.reference,
       ruleId: exec.ruleId,
     }
     const cle = (canal: string, adresse: string) =>
@@ -110,7 +131,12 @@ export class RuleNotifications implements OutboxHandler {
 
     if (canaux.includes('push')) {
       const jetons = await this.deps.tokens.ofOrganizations([exec.organizationId])
-      const contenu = rulePushMessage(this.config.brand, faits)
+      const base = rulePushMessage(this.config.brand, faits)
+      const contenu = {
+        ...base,
+        ...ruleAlertPush(alerte),
+        data: { ...base.data, reference: exec.reference },
+      }
       for (const j of jetons) {
         compter(
           'push',
@@ -127,7 +153,7 @@ export class RuleNotifications implements OutboxHandler {
     }
 
     if (canaux.includes('sms')) {
-      const corps = ruleSmsBody(this.config.brand, faits)
+      const corps = ruleAlertSms(alerte)
       for (const t of phones) {
         compter(
           'sms',
@@ -145,18 +171,7 @@ export class RuleNotifications implements OutboxHandler {
     }
 
     if (canaux.includes('email')) {
-      const rendu = EmailTemplates.ruleTriggered({
-        brand: this.config.brand,
-        ruleName: exec.ruleName,
-        severityLabel: ruleSeverityLabel(exec.severity),
-        eventLabel: faits.eventLabel,
-        detail: faits.detail,
-        organizationName: exec.organizationName,
-        vehicleRegistration: exec.vehicleRegistration,
-        occurredAt: faits.occurredAt,
-        location: faits.location,
-        engineCut: exec.engineCut,
-      })
+      const rendu = EmailTemplates.ruleTriggered({ ...alerte, engineCut: exec.engineCut })
       for (const d of emails) {
         compter(
           'email',

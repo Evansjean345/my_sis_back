@@ -1,6 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { ForbiddenError } from '#domain/kernel'
-import { isPlatformOperator } from '#domain/identity/role_policy'
+import { covers, isPlatformOperator, isSuperAdmin } from '#domain/identity/role_policy'
+import { platformPermissionFor } from '#domain/identity/permission_catalog'
 import OrganizationModel from '#infrastructure/persistence/models/organization_model'
 import { permissionsOf } from '#presentation/http/support/authorize'
 import { toExecutionContext } from '#presentation/http/support/execution_context'
@@ -11,9 +12,13 @@ import { toExecutionContext } from '#presentation/http/support/execution_context
  * =========================================================================
  *
  * Les routes `/api/v1/admin/*` lisent et modifient les ressources de TOUTES
- * les organisations. Elles sont réservées au détenteur du joker `*`
- * (super_admin) : un `admin` d'organisation, même avec `user:write`, reste
- * cloisonné à son client.
+ * les organisations. Elles sont réservées à l'organisation plateforme :
+ *   - le super_admin (joker `*`) y a tous les droits ;
+ *   - un rôle PERSONNALISÉ de SISBM (marqueur `platform:reach`) n'atteint que
+ *     les ressources du catalogue que ses permissions couvrent, action par
+ *     action (`platformPermissionFor`) ; le reste (organisations, offres,
+ *     souscriptions, réglages…) demeure réservé au super_admin.
+ * Un `end_client`, même avec `user:write`, reste cloisonné à son client.
  *
  * Le contrôle est fait deux fois, volontairement :
  *   ① par le middleware `platformAdmin` posé sur le groupe de routes ;
@@ -38,11 +43,22 @@ export function ownScope(ctx: HttpContext): TenantScope {
   return { organizationId: toExecutionContext(ctx).organizationId }
 }
 
-/** Refuse (403) quiconque ne détient pas le joker plateforme `*`. */
+/**
+ * Refuse (403) quiconque n'est pas opérateur plateforme, ou dont le rôle
+ * personnalisé ne couvre pas la ressource et l'action de la route.
+ */
 export async function authorizePlatform(ctx: HttpContext): Promise<void> {
   const granted = await permissionsOf(ctx)
   if (!isPlatformOperator(granted)) {
     throw new ForbiddenError('Réservé à l’administration de la plateforme', { required: '*' })
+  }
+  if (isSuperAdmin(granted)) return
+
+  const required = platformPermissionFor(ctx.request.method(), ctx.route?.pattern ?? '')
+  if (required === null || !covers(granted, required)) {
+    throw new ForbiddenError("Vous n'avez pas l'habilitation requise", {
+      required: required ?? '*',
+    })
   }
 }
 

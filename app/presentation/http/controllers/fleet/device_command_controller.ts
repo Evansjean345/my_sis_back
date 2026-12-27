@@ -216,7 +216,7 @@ export default class DeviceCommandController {
    * l'affiche sans requête par ligne.
    */
   async index(ctx: HttpContext) {
-    await authorize(ctx, 'viewVehicles')
+    await authorize(ctx, 'viewCommands')
     const f = await ctx.request.validateUsing(listCommandsValidator)
     const org = toExecutionContext(ctx).organizationId
 
@@ -252,7 +252,7 @@ export default class DeviceCommandController {
    * statut et par type, plus les commandes EN VOL (toutes dates).
    */
   async stats(ctx: HttpContext) {
-    await authorize(ctx, 'viewVehicles')
+    await authorize(ctx, 'viewCommands')
     return this.statistiques(ctx, ownScope(ctx))
   }
 

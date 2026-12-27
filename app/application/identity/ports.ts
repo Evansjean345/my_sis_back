@@ -93,6 +93,47 @@ export interface UserAccountRepository {
   insert(id: string, data: UserAccountData, tx?: TransactionScope): Promise<UserAccountRecord>
 }
 
+/** Rôle tel que le stocke la table `roles` (système ou personnalisé). */
+export interface RoleRecord {
+  id: string
+  organizationId: string | null
+  code: string
+  name: string
+  description: string | null
+  permissions: string[]
+  isSystem: boolean
+}
+
+export interface CustomRoleData {
+  organizationId: string
+  code: string
+  name: string
+  description: string | null
+  permissions: string[]
+}
+
+/** Écriture des rôles PERSONNALISÉS (les rôles système ne passent jamais ici). */
+export interface CustomRoleRepository {
+  findById(id: string, tx?: TransactionScope): Promise<RoleRecord | null>
+  codeExists(organizationId: string, code: string, tx?: TransactionScope): Promise<boolean>
+  /** Nom déjà pris dans l'organisation (insensible à la casse), hors `exceptId`. */
+  nameExists(
+    organizationId: string,
+    name: string,
+    exceptId?: string,
+    tx?: TransactionScope
+  ): Promise<boolean>
+  insert(id: string, data: CustomRoleData, tx?: TransactionScope): Promise<RoleRecord>
+  update(
+    id: string,
+    patch: Partial<Pick<CustomRoleData, 'name' | 'description' | 'permissions'>>,
+    tx?: TransactionScope
+  ): Promise<RoleRecord>
+  delete(id: string, tx?: TransactionScope): Promise<void>
+  /** Comptes portant ce rôle (y compris supprimés : la clé étrangère les retient). */
+  countUsers(id: string, tx?: TransactionScope): Promise<number>
+}
+
 export interface RoleCatalog {
   findById(roleId: string, tx?: TransactionScope): Promise<AssignableRole | null>
   /** Rôle système (global) par son code : `super_admin`, `end_client`, `distributor`. */

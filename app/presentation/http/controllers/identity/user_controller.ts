@@ -11,6 +11,7 @@ import hash from '@adonisjs/core/services/hash'
 import UserModel from '#infrastructure/persistence/models/user_model'
 import RoleModel from '#infrastructure/persistence/models/role_model'
 import { isRoleAllowedForKind, missingPermissions } from '#domain/identity/role_policy'
+import type { OrganizationKind } from '#domain/identity/code_legacy/roles'
 import { CreateOrganizationUser } from '#application/identity/use_cases/create_organization_user'
 import { RoleAssignment } from '#application/identity/services/role_assignment'
 import { SuspendUserAccount } from '#application/identity/use_cases/suspend_user_account'
@@ -69,7 +70,7 @@ export default class UserController {
    */
   /* Fonction restreinte à l'execution contexte renvoyant les users d'une organisation d'un admin */
   async index(ctx: HttpContext) {
-    await authorize(ctx, 'manageUsers')
+    await authorize(ctx, 'viewUsers')
     const {
       page = 1,
       perPage = 25,
@@ -102,7 +103,7 @@ export default class UserController {
   /** GET /api/v1/users/stats — comptes de l'organisation par statut et par rôle. */
   /* définir après avoir lu stats */
   async stats(ctx: HttpContext) {
-    await authorize(ctx, 'manageUsers')
+    await authorize(ctx, 'viewUsers')
     return this.statistiques(ctx, ownScope(ctx))
   }
 
@@ -119,7 +120,7 @@ export default class UserController {
   /** GET /api/v1/users/:id */
   //Fonction permettant de retrouver un user d'une organisation
   async show(ctx: HttpContext) {
-    await authorize(ctx, 'manageUsers')
+    await authorize(ctx, 'viewUsers')
     return this.afficher(ctx, ownScope(ctx))
   }
 
@@ -454,7 +455,8 @@ export default class UserController {
         roleId: payload.roleId,
         targetOrganizationId: utilisateur.organizationId,
         actorPermissions: await permissionsOf(ctx),
-        targetOrganizationKind: organisation?.kind,
+        // Organisation introuvable : on applique le type le plus restrictif.
+        targetOrganizationKind: organisation?.kind ?? ('end_client' as OrganizationKind),
       })
       if (!controle.ok) {
         return ctx.response
@@ -575,7 +577,7 @@ export default class UserController {
    */
   //fonction gérant les roles d'un user dans le conexte de son organisation ainsi que ses permisisons
   async roles(ctx: HttpContext) {
-    await authorize(ctx, 'manageUsers')
+    await authorize(ctx, 'viewUsers')
     const org = toExecutionContext(ctx).organizationId
     const granted = await permissionsOf(ctx)
     const [lignes, organisation] = await Promise.all([
