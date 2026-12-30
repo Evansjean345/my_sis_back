@@ -40,7 +40,8 @@ export class ProvisioningError extends Error {
 }
 
 export interface ProvisionInput {
-  imei: string
+  /** Facultatif (migration 055) : sans IMEI, l'ident vient de `flespiIdent` ou `terminalId`. */
+  imei?: string | null
   model: string
   channelId: number
   deviceType: string | number
@@ -169,7 +170,7 @@ export class FlespiProvisioning {
 
     // ---- 6. création
     const device = await this.devices.create({
-      name: input.name ?? `${input.model} ${input.imei}`,
+      name: input.name ?? `${input.model} ${input.imei ?? ident}`,
       deviceTypeId: type.id,
       ident,
       // Schéma flespi : +9 à 15 chiffres, ou ICCID de 19-20 chiffres.

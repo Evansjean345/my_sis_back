@@ -41,7 +41,8 @@ export class FlespiIdentError extends Error {
 }
 
 export interface IdentInput {
-  imei: string
+  /** Facultatif (migration 055) : sans IMEI, il faut `flespiIdent` ou `terminalId`. */
+  imei?: string | null
   /** ID constructeur imprimé sur l'étiquette (Micodus : « ID »). */
   terminalId?: string | null
   /** Ident explicite, déjà au format flespi : prioritaire sur tout le reste. */
@@ -72,7 +73,15 @@ export function buildFlespiIdent(protocolName: string, input: IdentInput): strin
   }
 
   // concox, jimi, teltonika… : IMEI nu.
-  return input.imei.trim()
+  const imei = input.imei?.trim()
+  if (!imei) {
+    throw new FlespiIdentError(
+      `Protocole ${protocole} : l'ident flespi est l'IMEI, absent de ce tracker. ` +
+        'Renseigner `imei` ou `flespiIdent`.',
+      'Brancher le boîtier sur le canal puis lire GET /api/v1/flespi/channels/:id/idents'
+    )
+  }
+  return imei
 }
 
 /**

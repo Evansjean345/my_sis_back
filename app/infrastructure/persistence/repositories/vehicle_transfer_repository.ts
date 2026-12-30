@@ -39,7 +39,8 @@ export interface VehicleTransferEffects {
   /** Tracker monté, transféré avec le véhicule. */
   device: {
     id: string
-    imei: string
+    /** Facultatif (migration 055). */
+    imei: string | null
     flespiIdent: string | null
     flespiDeviceId: number | null
   } | null
@@ -307,7 +308,7 @@ export class LucidVehicleOrganizationTransfer {
       device: device
         ? {
             id: String(device.id),
-            imei: String(device.imei),
+            imei: device.imei ? String(device.imei) : null,
             flespiIdent: device.flespi_ident ?? null,
             flespiDeviceId: device.flespi_device_id ? Number(device.flespi_device_id) : null,
           }

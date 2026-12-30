@@ -106,8 +106,14 @@ export const createDeviceValidator = vine.compile(
     /**
      * Chiffres uniquement, SANS limite de longueur : les Micodus font 15
      * caractères, d'autres constructeurs non.
+     *
+     * FACULTATIF (migration 055) : un boîtier peut être reconnu par son ident
+     * flespi (`flespiIdent`) ou son ID constructeur (`terminalId`, Micodus),
+     * ou être saisi en stock et complété plus tard (PATCH /devices/:id).
+     * Sans IMEI, la création chez flespi (`syncFlespi`) exige `flespiIdent`
+     * ou, pour le protocole micodus, `terminalId`.
      */
-    imei: vine.string().trim().regex(/^\d+$/),
+    imei: vine.string().trim().regex(/^\d+$/).optional(),
     //.regex(/^\d{15}$/),
     serialNumber: vine.string().trim().maxLength(40).optional(),
     manufacturer: vine.enum(MANUFACTURERS).optional(),
@@ -152,7 +158,7 @@ export const createDeviceValidator = vine.compile(
      * (défaut : FLESPI_CHANNEL_ID).
      */
     syncFlespi: vine.boolean().optional(),
-    /** Nom affiché chez flespi (défaut : « <modèle> <IMEI> »). */
+    /** Nom affiché chez flespi (défaut : « <modèle> <IMEI ou ident> »). */
     name: vine.string().trim().minLength(2).maxLength(255).optional(),
     /**
      * Type de boîtier flespi : id numérique, `name` ou `title`
@@ -189,6 +195,11 @@ export const syncDeviceFlespiValidator = vine.compile(
 
 export const updateDeviceValidator = vine.compile(
   vine.object({
+    /**
+     * Compléter l'IMEI d'un tracker créé sans : accepté UNIQUEMENT s'il n'en a
+     * pas encore. Un IMEI déjà renseigné reste immuable (409 E_IMEI_IMMUTABLE).
+     */
+    imei: vine.string().trim().regex(/^\d+$/).optional(),
     serialNumber: vine.string().trim().maxLength(40).optional(),
     model: vine.string().trim().minLength(2).maxLength(40).optional(),
     protocol: vine.string().trim().maxLength(40).optional(),

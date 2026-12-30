@@ -9,7 +9,8 @@ export default class DeviceModel extends BaseModel {
 
   @column({ isPrimary: true }) declare id: string
   @column({ columnName: 'organization_id' }) declare organizationId: string
-  @column() declare imei: string
+  /** Facultatif (migration 055) : un boîtier peut être identifié par son ident flespi ou son ID constructeur. */
+  @column() declare imei: string | null
   @column({ columnName: 'serial_number' }) declare serialNumber: string | null
   @column() declare manufacturer: string
   @column() declare model: string

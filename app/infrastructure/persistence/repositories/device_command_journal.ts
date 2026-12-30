@@ -55,7 +55,7 @@ export interface QueuedCommandRecord {
 
 export interface CommandLabels {
   vehicles: Record<string, { id: string; registration: string; label: string | null }>
-  devices: Record<string, { id: string; imei: string; model: string | null }>
+  devices: Record<string, { id: string; imei: string | null; model: string | null }>
 }
 
 /** Colonnes de l'historique d'un boîtier (contrat de GET /devices/:id/commands/history). */

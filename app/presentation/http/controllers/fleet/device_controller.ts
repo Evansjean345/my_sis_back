@@ -88,7 +88,10 @@ export default class DeviceController {
   /*
   methode permettant d'invalider le cache d'un boitier (ident) dans le cache mémoire et Redis
   */
-  private async invalider(device: { imei: string; flespiIdent: string | null }): Promise<void> {
+  private async invalider(device: {
+    imei: string | null
+    flespiIdent: string | null
+  }): Promise<void> {
     const resolver = this.resolver
     await Promise.all(
       [device.imei, device.flespiIdent]
@@ -118,10 +121,18 @@ export default class DeviceController {
     const query = DeviceModel.query()
       .where('organization_id', org)
       .whereNull('deleted_at')
-      .orderBy('imei')
+      .orderByRaw('imei NULLS LAST, created_at DESC')
 
     if (status) query.where('status', status)
-    if (search) query.whereILike('imei', `%${search}%`)
+    // IMEI facultatif (migration 055) : on cherche aussi l'ident flespi et le n° de série.
+    if (search) {
+      query.where((q) =>
+        q
+          .whereILike('imei', `%${search}%`)
+          .orWhereILike('flespi_ident', `%${search}%`)
+          .orWhereILike('serial_number', `%${search}%`)
+      )
+    }
 
     // Boîtiers en stock, non montés : la question la plus fréquente en
     // exploitation avant une installation.
@@ -295,10 +306,20 @@ export default class DeviceController {
       organizationId,
     } = await ctx.request.validateUsing(adminListDevicesValidator)
 
-    const query = DeviceModel.query().whereNull('deleted_at').orderBy('imei')
+    const query = DeviceModel.query()
+      .whereNull('deleted_at')
+      .orderByRaw('imei NULLS LAST, created_at DESC')
     if (organizationId) query.where('organization_id', organizationId)
     if (status) query.where('status', status)
-    if (search) query.whereILike('imei', `%${search}%`)
+    // IMEI facultatif (migration 055) : on cherche aussi l'ident flespi et le n° de série.
+    if (search) {
+      query.where((q) =>
+        q
+          .whereILike('imei', `%${search}%`)
+          .orWhereILike('flespi_ident', `%${search}%`)
+          .orWhereILike('serial_number', `%${search}%`)
+      )
+    }
     if (linked === true) query.whereNotNull('flespi_device_id')
     if (linked === false) query.whereNull('flespi_device_id')
     if (unassigned) {
@@ -560,7 +581,8 @@ export default class DeviceController {
 
     try {
       const device = await DeviceModel.create({
-        imei: payload.imei,
+        // Facultatif (migration 055) : complétable plus tard par PATCH.
+        imei: payload.imei ?? null,
         serialNumber: payload.serialNumber ?? null,
         manufacturer: payload.manufacturer ?? 'micodus',
         model: payload.model,
@@ -672,7 +694,8 @@ export default class DeviceController {
     })
   }
 
-  //update d'un boitier : nom, téléphone, ident flespi, notes. IMEI et SIM sont immuables.
+  //update d'un boitier : nom, téléphone, ident flespi, notes. SIM immuable ; IMEI
+  //immuable une fois renseigné, mais complétable sur un tracker créé sans (migration 055).
   private async updateScoped(
     ctx: HttpContext,
     scope: TenantScope,
@@ -681,8 +704,19 @@ export default class DeviceController {
     const device = await this.trouver(ctx, scope)
     if (!device) return this.introuvable(ctx)
 
-    const { name, flespiIdent, ...local } = payload
+    const { name, flespiIdent, imei, ...local } = payload
     const ancien = { imei: device.imei, flespiIdent: device.flespiIdent }
+
+    const imeiAjoute = imei !== undefined && imei !== device.imei
+    if (imeiAjoute && device.imei) {
+      return ctx.response.conflict({
+        error: {
+          code: 'E_IMEI_IMMUTABLE',
+          message: `L'IMEI de ce tracker est déjà renseigné (${device.imei}) : il ne se modifie pas`,
+          details: { imei: device.imei },
+        },
+      })
+    }
 
     /**
      * Répercussion chez flespi AVANT la base : nom, téléphone (requis pour les
@@ -701,8 +735,10 @@ export default class DeviceController {
     //update local device
     device.merge(local)
     if (flespiIdent !== undefined) device.flespiIdent = flespiIdent
+    if (imeiAjoute) device.imei = imei
     await device.save()
-    if (identChange) {
+    // Un IMEI ajouté devient un ident reconnu : on purge un éventuel « inconnu » en cache.
+    if (identChange || imeiAjoute) {
       await this.invalider(ancien)
       await this.invalider(device)
     }

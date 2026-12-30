@@ -14,7 +14,7 @@ import sisbmConfig from '#config/sisbm'
  */
 
 export interface VehicleLiveDetail {
-  device: { id: string; imei: string; model: string | null; hasRelay: boolean } | null
+  device: { id: string; imei: string | null; model: string | null; hasRelay: boolean } | null
   lastPosition: {
     latitude: number
     longitude: number

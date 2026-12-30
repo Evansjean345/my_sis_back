@@ -931,7 +931,7 @@ export class DeviceSchema extends BaseModel {
   @column({ isPrimary: true })
   declare id: string
   @column()
-  declare imei: string
+  declare imei: string | null
   @column()
   declare lastBatteryPct: string | null
   @column()

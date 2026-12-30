@@ -332,6 +332,19 @@ test.group('flespi · règle d’ident', () => {
     assert.equal(buildFlespiIdent('concox', { imei: '864356060535359' }), '864356060535359')
   })
 
+  test('IMEI facultatif (migration 055) : ident flespi ou ID constructeur suffisent', ({
+    assert,
+  }) => {
+    assert.equal(buildFlespiIdent('micodus', { terminalId: '7301151405' }), '7301151405')
+    assert.equal(
+      buildFlespiIdent('concox', { imei: null, flespiIdent: '864356060535359' }),
+      '864356060535359'
+    )
+    // concox sans IMEI ni ident explicite : erreur explicite (→ 422 E_FLESPI_IDENT).
+    assert.throws(() => buildFlespiIdent('concox', { imei: null }), FlespiIdentError as never)
+    assert.throws(() => buildFlespiIdent('concox', {}), FlespiIdentError as never)
+  })
+
   test('le schéma du type 350 (Concox AT6) refuse un ident préfixé de 0', ({ assert }) => {
     const schema: JsonSchema = {
       type: 'object',
